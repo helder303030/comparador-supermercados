@@ -19,7 +19,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] 3€/30€ repete a cada 30€ completos; 15/15 limitado a 100€ por cartão
 - [x] Limite de saldo do cartão presente (ex.: 200€ em ACP)
 - [x] Os 3€ do Poupa Mais são saldo em combustível
-- [ ] Validar as contas com um talão real de cada loja
+- [x] Regras do 15/15 e do Poupa Mais confirmadas pelo utilizador (talão real dispensado)
 
 ## Fase 2: PWA com 5 separadores
 
