@@ -1,0 +1,54 @@
+# Modelo de dados
+
+Valores em euros nos dados; o motor calcula em cêntimos. Chave de preços: `produto_id::variante` (`_` sem variante).
+
+## Produto
+
+`metrica` (`kg`, `L`, `dose`, `rolo`, `un`) é a unidade de comparação. `usa_peso_escorrido` compara pelo peso escorrido. `doses_por_litro` (opcional) converte doses em litros quando o site não indica doses.
+
+## Item da lista
+
+`{ produto_id, variante, quantidade, unidade }`. A unidade pode ser a métrica do produto ou `emb` (embalagens).
+
+## Oferta (preço numa loja)
+
+```json
+{
+  "id": "x", "loja": "continente", "produto_id": "atum", "variante": "Azeite",
+  "marca": "…", "nome": "…", "data": "2027-01-01",
+  "preco_normal": 1.99, "preco_imediato": 1.49, "retorno_cartao": 0.2,
+  "embalagem": { "peso_kg": 0.12, "peso_escorrido_kg": 0.085 },
+  "promocao_quantidade": { "tipo": "leve_pague", "leve": 3, "pague": 2 },
+  "a_peso": false, "esgotado": false, "patrocinado": false
+}
+```
+
+- `embalagem`: `peso_kg`, `peso_escorrido_kg`, `volume_l`, `doses`, `rolos`, `unidades`.
+- `retorno_cartao`: euros por embalagem (por kg se `a_peso`).
+- Outra promoção: `{ "tipo": "n_unidade", "n": 2, "desconto_pct": 50 }`.
+
+## Cupão
+
+`{ id, loja, ambito, alvo, tipo, valor, minimo_compra, acumula, validade, ativo }`
+
+- `alvo`: id da categoria, ou `{ produto_id?, variante?, marca? }` para `produto_especifico`.
+- `acumula: false`: não se junta a outro cupão no mesmo artigo.
+- Artigos com `excluido_campanha` não contam para mínimos nem para cupões de loja inteira.
+
+## Perfil
+
+- `camada_a`: `{ modo: "percentagem"|"valor", valor, reduz_elegivel }`. Usar `reduz_elegivel: true` só para descontos imediatos; `false` para cartão presente e vales.
+- `camada_b`: cashback, sobre o Valor de Caixa (inclui a taxa de entrega).
+- `camada_c.percentagens`: saldo em cartão, sobre o valor elegível.
+- `camada_c.patamares`: `{ limiar, retorno_loja, retorno_combustivel, repetir_a_cada_patamar, max_por_cartao }`. `max_por_cartao` é o total em euros (loja + combustível) por talão.
+- `acumula_com_cupoes: false`: não se junta a cupões de loja inteira; o motor escolhe o melhor.
+
+## Definições
+
+- `criterio_comparacao`: `com_combustivel`, `sem_combustivel` ou `caixa`.
+- `teto_compras` por loja, medido antes do cartão presente. Com `teto_rigido: false` só avisa; com `true` o excedente é reencaminhado.
+- `poupanca_minima_dividir`: abaixo deste valor, comprar tudo numa loja.
+
+## Limites do motor
+
+A divisão de talões é exata para 2 cartões quando não há cupões. Com cupões, com 3 ou mais cartões e na divisão entre lojas, a pesquisa é aproximada: pode, em casos raros, existir uma solução ligeiramente melhor.

@@ -1,0 +1,7 @@
+// Motor de cálculo partilhado pela PWA (browser) e pelo servidor MCP (Node.js).
+// Sem dependências, sem acesso a rede ou ficheiros: recebe dados e devolve contas.
+export { calcularOrcamento, calcularLoja, perfilAtivo } from "./orcamento.js";
+export { escolherVencedor, textoPrecoUnitario } from "./ofertas.js";
+export { dividirTaloes, retornoPatamar } from "./taloes.js";
+export { cupaoValido } from "./descontos.js";
+export { chaveProduto } from "./util.js";

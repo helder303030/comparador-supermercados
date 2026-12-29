@@ -1,0 +1,178 @@
+import { cent, pct, soma, repartir } from "./util.js";
+import { cupaoAbrange } from "./ofertas.js";
+import { dividirTaloes, retornoPatamar } from "./taloes.js";
+
+const MAX_COMBINACOES = 4096;
+const ORDEM_AMBITO = { produto_especifico: 0, categoria: 1, loja_inteira: 2 };
+const ativo = (x) => x.ativo !== false;
+
+/** Cupão ativo, desta loja e dentro da validade (o próprio dia ainda conta). `hoje`: AAAA-MM-DD. */
+export const cupaoValido = (c, loja, hoje) =>
+  ativo(c) && c.loja === loja && (!c.validade || c.validade >= hoje);
+
+export const custoPor = (criterio, r) =>
+  criterio === "caixa" ? r.caixa : criterio === "sem_combustivel" ? r.liquido : r.liquido_total;
+
+/** Dois cupões colidem se algum não acumula e ambos tocam no mesmo artigo. */
+const colidem = (a, b, grupos) => (!a.acumula || !b.acumula) &&
+  grupos.some((g) => cupaoAbrange(a, g.produto, g.oferta) && cupaoAbrange(b, g.produto, g.oferta));
+
+/** Contas de um talão. Devolve null se a combinação de cupões não for permitida. */
+export function calcularTalao(grupos, cupoes, perfil, fixos = {}) {
+  const resto = grupos.map((g) => g.valor);
+  const elegivelGrupo = (i) => !grupos[i].produto.excluido_campanha;
+  const abrangidos = new Map();
+  for (let i = 0; i < cupoes.length; i++) {
+    const c = cupoes[i];
+    const idx = grupos.flatMap((g, j) => (cupaoAbrange(c, g.produto, g.oferta) ? [j] : []));
+    const base = soma(idx.filter(elegivelGrupo), (j) => grupos[j].valor);
+    if (!idx.length || base < cent(c.minimo_compra)) return null;
+    for (let j = 0; j < i; j++) if (colidem(c, cupoes[j], grupos)) return null;
+    abrangidos.set(c, idx);
+  }
+  const descontar = (idx, valor) => repartir(valor, idx.map((j) => resto[j]))
+    .forEach((d, k) => { resto[idx[k]] -= d; });
+  const valorSobre = (c, idx) => {
+    const base = soma(idx, (j) => resto[j]);
+    return c.tipo.startsWith("percentagem") ? pct(base, c.valor) : cent(c.valor);
+  };
+
+  // 1. Descontos imediatos: baixam o Valor de Caixa e o valor elegível.
+  const ordenados = [...cupoes].sort((a, b) => ORDEM_AMBITO[a.ambito] - ORDEM_AMBITO[b.ambito]);
+  for (const c of ordenados.filter((x) => x.tipo.endsWith("_imediato"))) {
+    const idx = abrangidos.get(c);
+    descontar(idx, valorSobre(c, idx));
+  }
+  const camadaA = (perfil.camada_a ?? []).filter(ativo);
+  const idxElegiveis = grupos.map((_, i) => i).filter(elegivelGrupo);
+  const consumirFixo = (d, disponivel) => {
+    const usado = Math.min(fixos[d.id] ?? cent(d.valor), disponivel);
+    fixos[d.id] = (fixos[d.id] ?? cent(d.valor)) - usado; // um vale só se gasta uma vez por loja
+    return usado;
+  };
+  for (const d of camadaA.filter((x) => x.reduz_elegivel)) {
+    const base = soma(idxElegiveis, (j) => resto[j]);
+    descontar(idxElegiveis, d.modo === "percentagem" ? pct(base, d.valor) : consumirFixo(d, base));
+  }
+  const elegivel = soma(idxElegiveis, (j) => resto[j]);
+  const valor_compras = soma(resto);
+
+  // 2. Meios de pagamento (vales, depois cartão presente): baixam só o Valor de Caixa.
+  let caixa = valor_compras;
+  const pagamento = camadaA.filter((x) => !x.reduz_elegivel);
+  for (const d of pagamento.filter((x) => x.modo === "valor")) caixa -= consumirFixo(d, caixa);
+  for (const d of pagamento.filter((x) => x.modo === "percentagem")) caixa -= pct(caixa, d.valor);
+
+  // 3. Cashback do cartão de crédito: sempre sobre o Valor de Caixa efetivo.
+  const cashback = soma((perfil.camada_b ?? []).filter(ativo), (b) => pct(caixa, b.valor));
+
+  // 4. Saldo em loja e combustível.
+  let retorno_loja = soma(grupos, (g) => g.retorno);
+  for (const c of ordenados.filter((x) => x.tipo.endsWith("_cartao"))) {
+    retorno_loja += valorSobre(c, abrangidos.get(c));
+  }
+  for (const p of (perfil.camada_c?.percentagens ?? []).filter(ativo)) {
+    const r = pct(elegivel, p.valor);
+    retorno_loja += p.max_por_cartao == null ? r : Math.min(r, cent(p.max_por_cartao));
+  }
+  let retorno_combustivel = 0;
+  const patamares = (perfil.camada_c?.patamares ?? []).filter(ativo).map((p) => {
+    const r = retornoPatamar(p, elegivel);
+    retorno_loja += r.loja;
+    retorno_combustivel += r.combustivel;
+    return { id: p.id, ...r };
+  });
+  const liquido = caixa - cashback - retorno_loja;
+  return { grupos, cupoes: cupoes.map((c) => c.id), resto, valor_compras, elegivel, caixa, cashback,
+    retorno_loja, retorno_combustivel, liquido, liquido_total: liquido - retorno_combustivel, patamares };
+}
+
+const CAMPOS = ["valor_compras", "elegivel", "caixa", "cashback", "retorno_loja", "retorno_combustivel",
+  "liquido", "liquido_total"];
+
+function avaliar(taloes, atribuicao, cupoes, perfil) {
+  const fixos = {};
+  const resultado = { taloes: [] };
+  for (let t = 0; t < taloes.length; t++) {
+    const r = calcularTalao(taloes[t], cupoes.filter((_, i) => atribuicao[i] === t + 1), perfil, fixos);
+    if (!r) return null;
+    resultado.taloes.push(r);
+  }
+  for (const campo of CAMPOS) resultado[campo] = soma(resultado.taloes, (t) => t[campo]);
+  resultado.cupoes = resultado.taloes.flatMap((t) => t.cupoes);
+  return resultado;
+}
+
+/** Melhor uso dos cupões (cada um é gasto num só talão). Exaustivo; só com muitos cupões é aproximado. */
+function melhorAtribuicao(taloes, cupoes, perfil, criterio) {
+  const opcoes = taloes.length + 1;
+  let atribuicao = cupoes.map(() => 0);
+  let melhor = avaliar(taloes, atribuicao, cupoes, perfil);
+  const tentar = (a) => {
+    const r = avaliar(taloes, a, cupoes, perfil);
+    if (!r || custoPor(criterio, r) >= custoPor(criterio, melhor)) return false;
+    melhor = r;
+    atribuicao = a;
+    return true;
+  };
+  const total = opcoes ** cupoes.length;
+  if (total <= MAX_COMBINACOES) {
+    for (let n = 1; n < total; n++) {
+      let x = n;
+      tentar(cupoes.map(() => { const d = x % opcoes; x = Math.floor(x / opcoes); return d; }));
+    }
+    return melhor;
+  }
+  let melhorou = true;
+  while (melhorou) {
+    melhorou = false;
+    for (let i = 0; i < cupoes.length; i++) {
+      for (let o = 0; o < opcoes; o++) {
+        if (o === atribuicao[i]) continue;
+        const a = atribuicao.with(i, o);
+        // Ao ativar um cupão, retirar do mesmo talão os que colidem com ele.
+        if (o) cupoes.forEach((c, j) => {
+          if (j !== i && a[j] === o && colidem(c, cupoes[i], taloes[o - 1])) a[j] = 0;
+        });
+        if (tentar(a)) melhorou = true;
+      }
+    }
+  }
+  return melhor;
+}
+
+/** Descontos que não acumulam com cupões de loja inteira (ex.: Carrega 10% vs. cupão 15%). */
+function semNaoAcumulaveis(perfil) {
+  const filtrar = (l) => (l ?? []).filter((d) => d.acumula_com_cupoes !== false);
+  return { ...perfil, camada_a: filtrar(perfil.camada_a),
+    camada_c: { ...perfil.camada_c, percentagens: filtrar(perfil.camada_c?.percentagens) } };
+}
+
+/** Escolhe em conjunto a divisão de talões e os cupões com menor custo. */
+export function otimizarDescontos(grupos, cupoes, perfil, criterio) {
+  const relevantes = cupoes.filter((c) => grupos.some((g) => cupaoAbrange(c, g.produto, g.oferta)));
+  const temExclusivos = [...(perfil.camada_a ?? []), ...(perfil.camada_c?.percentagens ?? [])]
+    .some((d) => ativo(d) && d.acumula_com_cupoes === false);
+  const cenarios = temExclusivos && relevantes.some((c) => c.ambito === "loja_inteira")
+    ? [[perfil, relevantes.filter((c) => c.ambito !== "loja_inteira")], [semNaoAcumulaveis(perfil), relevantes]]
+    : [[perfil, relevantes]];
+  let melhor = null;
+  for (const [p, cs] of cenarios) {
+    let atual = melhorAtribuicao([grupos], cs, p, criterio);
+    const guardar = (r) => {
+      if (!melhor || custoPor(criterio, r) < custoPor(criterio, melhor)) melhor = r;
+    };
+    guardar(atual);
+    if (!(perfil.num_cartoes > 1) || criterio === "caixa") continue;
+    const patamares = (p.camada_c?.patamares ?? []).filter(ativo);
+    // Duas passagens: a 2.ª já usa os valores depois dos cupões imediatos.
+    for (let passo = 0; passo < 2; passo++) {
+      const planos = atual.taloes.flatMap((t) => t.grupos.map((g, i) => ({ g, resto: t.resto[i] })));
+      const divisao = dividirTaloes(planos.map((x) => (x.g.produto.excluido_campanha ? 0 : x.resto)),
+        perfil.num_cartoes, patamares, criterio !== "sem_combustivel");
+      atual = melhorAtribuicao(divisao.map((t) => t.map((i) => planos[i].g)), cs, p, criterio);
+      guardar(atual);
+    }
+  }
+  return melhor;
+}

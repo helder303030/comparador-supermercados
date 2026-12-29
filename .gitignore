@@ -1,0 +1,14 @@
+node_modules/
+
+# Chave privada da Service Account: NUNCA publicar
+*service-account*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+.env
+.env.*
+
+# Dados pessoais: compras, histórico, talões e sessões do browser
+backups/
+data/*.local.json
+taloes/
+perfil-browser/

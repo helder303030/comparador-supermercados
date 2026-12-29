@@ -9,7 +9,22 @@ PWA mobile-first (GitHub Pages) + Servidor MCP local (Node.js + Playwright) para
 ## Dados
 
 - **Firebase Firestore** (plano Spark, gratuito): sincronização em tempo real entre o telemóvel do utilizador, o da mulher e o PC.
-- `data/db.json` e Exportar/Importar JSON: **apenas** como backup offline.
+- `data/db.json` é público: contém **apenas** o catálogo genérico inicial e perfis de exemplo. Compras, preços, histórico, cupões pessoais e talões ficam só no Firestore e em backups locais (Exportar/Importar JSON), fora do Git.
+- Formato dos dados: `docs/modelo-dados.md`.
+
+## Segurança
+
+- Login Google, com acesso apenas às duas contas autorizadas, imposto pelas regras do Firestore. Um PIN na app não conta como proteção.
+- O servidor MCP usa uma Service Account guardada só no PC. A chave nunca vai para o Git.
+- Não escrever emails, NIF nem números de cartão no repositório.
+
+## Arquitetura
+
+- `motor/`: motor de cálculo partilhado pela PWA e pelo MCP, sem dependências. As regras de cálculo vivem **só** aqui, com testes (`npm test`).
+- `app/`: PWA. `mcp-server/`: servidor local. Não duplicam cálculos.
+- A PWA não fala diretamente com o MCP: deixa o pedido no Firestore, tratado quando o PC e o Claude estiverem ligados.
+- Talões e cupões: ler texto colado e PDF com texto; fotos exigem sempre confirmação do utilizador.
+- Os preços podem sempre ser introduzidos à mão: a recolha automática é frágil. Não contornar bloqueios dos sites. O pagamento é sempre feito pelo utilizador.
 
 ## Regras críticas
 
@@ -18,14 +33,20 @@ PWA mobile-first (GitHub Pages) + Servidor MCP local (Node.js + Playwright) para
 3. **Conservas e congelados:** calcular `€/kg` pelo peso escorrido.
 4. **Preços separados:** separar sempre `preco_normal`, `preco_imediato` e `retorno_cartao`.
 5. **Cashback de cartão de crédito:** incide SEMPRE sobre o Valor de Caixa efetivo (após descontos imediatos/cartão presente).
+   - O cartão presente (ex.: ACP) é um meio de pagamento: baixa o Valor de Caixa, mas **não** o valor elegível para patamares.
 6. **Vários cartões:** quando `num_cartoes > 1`, dividir automaticamente a lista em Talão 1, Talão 2, etc., e calcular os patamares (ex.: 15/15 e 3€/30€) individualmente por talão.
-7. **Cupões:** cupões com `acumula: false` não se somam; testar automaticamente e aplicar apenas o melhor.
+   - Escolher a divisão com **maior benefício**, não a mais equilibrada (130€ = 100€ + 30€, e não 65€ + 65€), sem separar grupos "Leve X Pague Y".
+   - 15/15: 15€ em loja + 15€ em combustível por cada 100€ elegíveis, contados antes do ACP.
+   - Só contam blocos completos. `repetir_a_cada_patamar` define se o bónus se repete e `max_por_cartao` limita-o por talão.
+7. **Cupões:** cupões com `acumula: false` não se somam; testar automaticamente e aplicar apenas o melhor. Cada cupão é usado num só talão.
 8. **Nada hardcoded:** todos os descontos, perfis, cupões ativos e tetos por loja são dinâmicos.
 9. **Regras anti-artimanhas:**
    - Leve X Pague Y (+ aviso de oportunidade);
    - histórico de preços/reduflação;
    - formatos "poupança" enganosos;
    - alerta de "falta pouco para o patamar", com sugestões de `enchimento_patamar`.
+10. **Quantidades:** cada item da lista tem quantidade e unidade (ex.: 2 kg, 40 doses), para comparar embalagens diferentes.
+11. **Orçamento:** mostrar o cabaz completo em cada loja e, à parte, a melhor divisão entre lojas. Uma loja com preços em falta nunca é apresentada como a mais barata.
 
 ## Regra de trabalho
 

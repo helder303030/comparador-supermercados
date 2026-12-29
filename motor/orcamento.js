@@ -1,0 +1,168 @@
+import { cent, euros, pct, soma } from "./util.js";
+import { escolherVencedor, textoPrecoUnitario } from "./ofertas.js";
+import { cupaoValido, custoPor, otimizarDescontos } from "./descontos.js";
+
+const SEM_DESCONTOS = { id: "sem-descontos", num_cartoes: 1 };
+
+export function perfilAtivo(db, loja) {
+  const id = db.definicoes?.perfis_ativos?.[loja];
+  if (!id) return SEM_DESCONTOS;
+  const perfil = db.perfis?.find((p) => p.id === id && (!p.loja || p.loja === loja));
+  if (!perfil) throw new Error(`Perfil "${id}" não existe para a loja "${loja}"`);
+  return perfil;
+}
+
+function obterProduto(db, item) {
+  const produto = db.produtos.find((p) => p.id === item.produto_id);
+  if (!produto) throw new Error(`Produto desconhecido: ${item.produto_id}`);
+  return produto;
+}
+
+/** Contas internas (cêntimos) de um cabaz numa loja. */
+function calcularInterno(db, loja, itens, hoje) {
+  const criterio = db.definicoes?.criterio_comparacao ?? "com_combustivel";
+  const perfil = perfilAtivo(db, loja);
+  const cupoes = (db.cupoes ?? []).filter((c) => cupaoValido(c, loja, hoje));
+  const ofertas = (db.ofertas ?? []).filter((o) => o.loja === loja);
+  // Cupões de produto/categoria podem mudar o vencedor. Parte-se de todos e retiram-se
+  // os que afinal não são aplicados (mínimo não atingido, preteridos por outro melhor).
+  let assumidos = cupoes.filter((c) => c.ambito !== "loja_inteira");
+  let linhas, em_falta, r;
+  for (;;) {
+    linhas = [];
+    em_falta = [];
+    for (const item of itens) {
+      const linha = escolherVencedor(item, obterProduto(db, item), ofertas, assumidos);
+      if (linha) linhas.push(linha);
+      else em_falta.push(item);
+    }
+    r = otimizarDescontos(linhas.flatMap((l) => l.grupos), cupoes, perfil, criterio);
+    const usados = assumidos.filter((c) => r.cupoes.includes(c.id));
+    if (usados.length === assumidos.length) break;
+    assumidos = usados;
+  }
+  const taxa_entrega = linhas.length ? cent(db.definicoes?.lojas?.[loja]?.taxa_entrega) : 0;
+  const cashbackTaxa = soma((perfil.camada_b ?? []).filter((b) => b.ativo !== false), (b) => pct(taxa_entrega, b.valor));
+  const teto = db.definicoes?.lojas?.[loja]?.teto_compras;
+  return { ...r, loja, linhas, em_falta, taxa_entrega,
+    caixa: r.caixa + taxa_entrega, cashback: r.cashback + cashbackTaxa,
+    liquido: r.liquido + taxa_entrega - cashbackTaxa,
+    liquido_total: r.liquido_total + taxa_entrega - cashbackTaxa,
+    excesso_teto: teto == null ? 0 : Math.max(0, r.valor_compras - cent(teto)) };
+}
+
+const totais = (r) => ({
+  valor_compras: euros(r.valor_compras), valor_elegivel: euros(r.elegivel), valor_caixa: euros(r.caixa),
+  cashback: euros(r.cashback), retorno_loja: euros(r.retorno_loja),
+  retorno_combustivel: euros(r.retorno_combustivel), custo_liquido: euros(r.liquido),
+  custo_liquido_total: euros(r.liquido_total),
+});
+
+function apresentar(r) {
+  const avisos = r.linhas.flatMap((l) => l.avisos);
+  if (r.excesso_teto) {
+    avisos.push({ tipo: "acima_do_teto", excesso: euros(r.excesso_teto),
+      mensagem: "Compras acima do teto definido para esta loja" });
+  }
+  return {
+    loja: r.loja, completo: r.em_falta.length === 0, em_falta: r.em_falta, ...totais(r),
+    taxa_entrega: euros(r.taxa_entrega), cupoes_aplicados: r.cupoes, avisos,
+    linhas: r.linhas.map((l) => ({
+      produto_id: l.produto.id, variante: l.item.variante ?? null, categoria: l.produto.categoria,
+      oferta_id: l.oferta.id, nome: l.oferta.nome, marca: l.oferta.marca ?? null,
+      embalagens: l.embalagens, valor: euros(l.valor), metrica: l.metrica,
+      precos_unitarios: l.precos_unitarios, texto_preco_unitario: textoPrecoUnitario(l),
+    })),
+    taloes: r.taloes.map((t, i) => {
+      const artigos = new Map();
+      for (const g of t.grupos) {
+        const a = artigos.get(g.oferta) ??
+          { produto_id: g.produto.id, variante: g.oferta.variante ?? null, oferta_id: g.oferta.id, embalagens: 0 };
+        a.embalagens += g.unidades;
+        artigos.set(g.oferta, a);
+      }
+      return { nome: `Talão ${i + 1}`, ...totais(t), cupoes_aplicados: t.cupoes,
+        patamares: t.patamares.map((p) => ({ id: p.id, blocos: p.blocos, retorno_loja: euros(p.loja),
+          retorno_combustivel: euros(p.combustivel) })), artigos: [...artigos.values()] };
+    }),
+  };
+}
+
+const hojeLocal = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Lisbon" });
+
+export const calcularLoja = (db, loja, itens, { hoje = hojeLocal() } = {}) =>
+  apresentar(calcularInterno(db, loja, itens, hoje));
+
+/**
+ * Comparativo do cabaz completo em cada loja e, à parte, a melhor divisão entre lojas.
+ * A divisão é uma pesquisa local a partir de vários pontos: ótima ou muito próxima disso.
+ */
+export function calcularOrcamento(db, itens, { hoje = hojeLocal() } = {}) {
+  const def = db.definicoes ?? {};
+  const criterio = def.criterio_comparacao ?? "com_combustivel";
+  const lojas = db.lojas.map((l) => l.id);
+  const cache = new Map();
+  const calc = (loja, indices) => {
+    const chave = `${loja}|${indices.join()}`;
+    if (!cache.has(chave)) cache.set(chave, calcularInterno(db, loja, indices.map((i) => itens[i]), hoje));
+    return cache.get(chave);
+  };
+  // Teto rígido: ultrapassá-lo é sempre pior do que qualquer diferença de preço.
+  const custo = (r) => custoPor(criterio, r) +
+    (def.lojas?.[r.loja]?.teto_rigido ? r.excesso_teto * 1e6 : 0);
+
+  const completas = lojas.map((l) => calc(l, itens.map((_, i) => i)));
+  const disponivel = itens.map((_, i) => lojas.filter((l) => !calc(l, [i]).em_falta.length));
+  const possiveis = itens.map((_, i) => i).filter((i) => disponivel[i].length);
+  const impossiveis = itens.filter((_, i) => !disponivel[i].length);
+  const unica = completas.filter((r) => r.linhas.length && r.linhas.length === possiveis.length)
+    .sort((a, b) => custo(a) - custo(b))[0] ?? null;
+
+  const daLoja = (plano, l) => possiveis.filter((i) => plano[i] === l);
+  const custoPlano = (plano) => soma(lojas, (l) => custo(calc(l, daLoja(plano, l))));
+  const maisBarata = (i) => disponivel[i].toSorted((a, b) => custo(calc(a, [i])) - custo(calc(b, [i])))[0];
+  const base = itens.map((_, i) => maisBarata(i));
+  const partidas = [base, ...lojas.map((l) => base.map((b, i) => (disponivel[i].includes(l) ? l : b)))];
+  let melhor = null;
+  for (const partida of partidas) {
+    let plano = partida;
+    let valor = custoPlano(plano);
+    for (let melhorou = true; melhorou;) {
+      melhorou = false;
+      for (const i of possiveis) {
+        for (const l of disponivel[i]) {
+          if (l === plano[i]) continue;
+          const novo = plano.with(i, l);
+          const origem = plano[i];
+          const v = valor - custo(calc(origem, daLoja(plano, origem))) - custo(calc(l, daLoja(plano, l))) +
+            custo(calc(origem, daLoja(novo, origem))) + custo(calc(l, daLoja(novo, l)));
+          if (v < valor) {
+            plano = novo;
+            valor = v;
+            melhorou = true;
+          }
+        }
+      }
+    }
+    if (!melhor || valor < melhor.valor) melhor = { plano, valor };
+  }
+
+  const partes = lojas.map((l) => calc(l, daLoja(melhor.plano, l))).filter((r) => r.linhas.length);
+  const poupanca = unica ? custo(unica) - melhor.valor : null;
+  const dividir = partes.length > 1 &&
+    (poupanca === null || (poupanca > 0 && poupanca >= cent(def.poupanca_minima_dividir)));
+  const escolhidas = dividir ? partes : unica ? [unica] : partes;
+  const resumo = (rs) => ({
+    valor_caixa: euros(soma(rs, (r) => r.caixa)), custo_liquido: euros(soma(rs, (r) => r.liquido)),
+    custo_liquido_total: euros(soma(rs, (r) => r.liquido_total)),
+  });
+  return {
+    criterio, sem_preco: impossiveis,
+    lojas: completas.map(apresentar),
+    melhor_loja_unica: unica?.loja ?? null,
+    divisao: { ...resumo(partes), lojas: partes.map(apresentar),
+      // Diferença real em euros, sem a penalização interna do teto rígido.
+      poupanca: unica ? euros(custoPor(criterio, unica) - soma(partes, (r) => custoPor(criterio, r))) : null },
+    recomendacao: { dividir, ...resumo(escolhidas), lojas: escolhidas.map((r) => r.loja) },
+  };
+}

@@ -1,0 +1,287 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { calcularLoja, calcularOrcamento, dividirTaloes, escolherVencedor, textoPrecoUnitario, cupaoValido } from "../motor/index.js";
+
+const semente = JSON.parse(readFileSync(new URL("../data/db.json", import.meta.url)));
+const hoje = "2027-01-02";
+const PD = "pingo-doce";
+const nova = (ofertas = [], mudar = () => {}) => {
+  const db = structuredClone(semente);
+  db.ofertas = ofertas.map((o, i) => ({ id: `o${i}`, loja: PD, variante: null, retorno_cartao: 0, preco_imediato: null, ...o }));
+  mudar(db);
+  return db;
+};
+// Artigo genérico vendido à unidade, com o preço indicado.
+const artigo = (produto_id, preco, extra = {}) => ({ produto_id, nome: produto_id, preco_normal: preco,
+  embalagem: { peso_kg: 1, volume_l: 1, unidades: 1, rolos: 1 }, ...extra });
+const pedir = (produto_id, quantidade = 1, extra = {}) => ({ produto_id, quantidade, unidade: "emb", ...extra });
+const usarPerfil = (db, id, loja = PD) => { db.definicoes.perfis_ativos[loja] = id; return db.perfis.find((p) => p.id === id); };
+const cupao = (o) => ({ id: "c", loja: PD, ambito: "loja_inteira", tipo: "percentagem_cartao", valor: 10, minimo_compra: 0, acumula: false, ...o });
+
+test("db.json: ids únicos, categorias válidas e sem dados pessoais", () => {
+  assert.equal(new Set(semente.produtos.map((p) => p.id)).size, semente.produtos.length);
+  const cats = new Set(semente.categorias.map((c) => c.id));
+  for (const p of semente.produtos) assert.ok(cats.has(p.categoria), p.id);
+  assert.deepEqual([semente.ofertas, semente.cupoes], [[], []]);
+});
+
+test("ACP baixa o Valor de Caixa mas não o elegível; cashback incide sobre a caixa", () => {
+  const db = nova([artigo("arroz-agulha", 100)], (d) => usarPerfil(d, "pd-fds-15-15"));
+  const r = calcularLoja(db, PD, [pedir("arroz-agulha")], { hoje });
+  assert.equal(r.valor_elegivel, 100);
+  assert.equal(r.valor_caixa, 90);
+  assert.equal(r.cashback, 2.7);
+  assert.equal(r.retorno_loja, 15);
+  assert.equal(r.retorno_combustivel, 24); // 15 + 3 blocos de 3€
+  assert.equal(r.custo_liquido, 72.3);
+  assert.equal(r.custo_liquido_total, 48.3);
+});
+
+test("repetir_a_cada_patamar: false dá o bónus uma só vez; blocos incompletos não contam", () => {
+  const calc = (preco, repetir) => calcularLoja(nova([artigo("arroz-agulha", preco)], (d) => {
+    usarPerfil(d, "pd-fds-15-15").camada_c.patamares[1].repetir_a_cada_patamar = repetir;
+  }), PD, [pedir("arroz-agulha")], { hoje }).retorno_combustivel;
+  assert.equal(calc(90, false), 3);
+  assert.equal(calc(90, true), 9);
+  assert.equal(calc(89.99, true), 6);
+  assert.equal(calc(29.99, true), 0);
+});
+
+test("divisão de talões maximiza o bónus em vez de equilibrar", () => {
+  const db = nova([artigo("arroz-agulha", 10)], (d) => {
+    usarPerfil(d, "pd-fds-15-15").camada_c.patamares[1].repetir_a_cada_patamar = false;
+  });
+  const r = calcularLoja(db, PD, [pedir("arroz-agulha", 13)], { hoje });
+  assert.equal(r.taloes.length, 2);
+  assert.equal(r.taloes.filter((t) => t.valor_elegivel >= 100).length, 1);
+  assert.equal(r.retorno_loja, 15);
+  assert.equal(r.retorno_combustivel, 21);
+  const r2 = calcularLoja(db, PD, [pedir("arroz-agulha", 20)], { hoje });
+  assert.deepEqual(r2.taloes.map((t) => t.valor_elegivel), [100, 100]);
+});
+
+test("dividirTaloes coincide com força bruta para 2 cartões", () => {
+  const pat = [{ limiar: 10, retorno_loja: 3, repetir_a_cada_patamar: true, max_por_cartao: 3 },
+    { limiar: 3, retorno_loja: 0.5, repetir_a_cada_patamar: false }];
+  const f = (e) => (e >= 1000 ? 300 : 0) + (e >= 300 ? 50 : 0);
+  let x = 7;
+  for (let k = 0; k < 200; k++) {
+    const v = Array.from({ length: 9 }, () => (x = (x * 16807) % 2147483647) % 450);
+    const total = v.reduce((a, b) => a + b);
+    let max = 0;
+    for (let m = 0; m < 512; m++) {
+      const s = v.reduce((a, b, i) => a + ((m >> i) & 1 ? b : 0), 0);
+      max = Math.max(max, f(s) + f(total - s));
+    }
+    const d = dividirTaloes(v, 2, pat);
+    assert.deepEqual(d.flat().sort((a, b) => a - b), v.map((_, i) => i));
+    assert.equal(d.reduce((t, idx) => t + f(idx.reduce((a, i) => a + v[i], 0)), 0), max);
+  }
+});
+
+test("três cartões chegam a três patamares", () => {
+  const pat = [{ limiar: 100, retorno_loja: 15, max_por_cartao: 15 }];
+  assert.equal(dividirTaloes(Array(6).fill(5000), 3, pat).length, 3);
+});
+
+test("excluido_campanha soma à caixa mas não ao patamar", () => {
+  const db = nova([artigo("arroz-agulha", 95), artigo("sal", 10)], (d) => {
+    usarPerfil(d, "pd-fds-15-15");
+    d.produtos.find((p) => p.id === "sal").excluido_campanha = true;
+  });
+  const r = calcularLoja(db, PD, [pedir("arroz-agulha"), pedir("sal")], { hoje });
+  assert.equal(r.valor_compras, 105);
+  assert.equal(r.valor_elegivel, 95);
+  assert.equal(r.retorno_loja, 0);
+});
+
+test("Leve 3 Pague 2: só grupos completos, com aviso de oportunidade", () => {
+  const promo = { promocao_quantidade: { tipo: "leve_pague", leve: 3, pague: 2 } };
+  const calc = (n) => calcularLoja(nova([artigo("arroz-agulha", 1.5, promo)]), PD, [pedir("arroz-agulha", n)], { hoje });
+  assert.equal(calc(3).valor_caixa, 3);
+  assert.equal(calc(4).valor_caixa, 4.5);
+  assert.equal(calc(3).avisos.length, 0);
+  assert.match(calc(2).avisos[0].mensagem, /\+1 un para ativar Leve 3 Pague 2/);
+  assert.equal(calc(2).avisos[0].custo_extra, 0);
+});
+
+test("2.ª unidade -50%", () => {
+  const o = artigo("arroz-agulha", 2, { promocao_quantidade: { tipo: "n_unidade", n: 2, desconto_pct: 50 } });
+  assert.equal(calcularLoja(nova([o]), PD, [pedir("arroz-agulha", 5)], { hoje }).valor_caixa, 8);
+});
+
+test("um grupo Leve X Pague Y nunca é separado por talões", () => {
+  const db = nova([artigo("arroz-agulha", 60, { promocao_quantidade: { tipo: "leve_pague", leve: 4, pague: 3.5 } })],
+    (d) => usarPerfil(d, "pd-fds-15-15"));
+  const r = calcularLoja(db, PD, [pedir("arroz-agulha", 4)], { hoje });
+  assert.equal(r.taloes.length, 1);
+});
+
+test("quantidade pedida em kg/L converte para embalagens", () => {
+  const db = nova([artigo("arroz-agulha", 0.8, { embalagem: { peso_kg: 0.5 } })]);
+  const r = calcularLoja(db, PD, [{ produto_id: "arroz-agulha", quantidade: 1.2, unidade: "kg" }], { hoje });
+  assert.equal(r.linhas[0].embalagens, 3);
+  const peso = nova([artigo("bananas", 1.2, { a_peso: true })]);
+  assert.equal(calcularLoja(peso, PD, [{ produto_id: "bananas", quantidade: 1.5, unidade: "kg" }], { hoje }).valor_caixa, 1.8);
+});
+
+const vencedor = (id, ofertas, item = {}, cupoes = []) => {
+  const db = nova(ofertas);
+  return escolherVencedor({ produto_id: id, variante: null, ...item }, db.produtos.find((p) => p.id === id), db.ofertas, cupoes);
+};
+
+test("detergentes: vence €/dose e mostra €/dose + €/L", () => {
+  const v = vencedor("amaciador", [
+    artigo("amaciador", 3, { marca: "Dose", embalagem: { volume_l: 1, doses: 50 } }),
+    artigo("amaciador", 3, { marca: "Litro", embalagem: { volume_l: 2, doses: 40 } }),
+  ], { quantidade: 50, unidade: "dose" });
+  assert.equal(v.oferta.marca, "Dose");
+  assert.equal(textoPrecoUnitario(v), "0,06 €/dose (3,00 €/L · 50 doses)");
+});
+
+test("detergente sem doses: fallback para €/L com aviso", () => {
+  const v = vencedor("amaciador", [artigo("amaciador", 3, { embalagem: { volume_l: 1.5 } })], { quantidade: 40, unidade: "dose" });
+  assert.equal(textoPrecoUnitario(v), "2,00 €/L");
+  assert.deepEqual(v.avisos.map((a) => a.tipo), ["sem_doses", "quantidade_estimada"]);
+});
+
+test("conservas: €/kg pelo peso escorrido", () => {
+  const v = vencedor("atum", [
+    artigo("atum", 1, { variante: "Água", marca: "A", embalagem: { peso_kg: 0.2, peso_escorrido_kg: 0.1 } }),
+    artigo("atum", 1, { variante: "Água", marca: "B", embalagem: { peso_kg: 0.16, peso_escorrido_kg: 0.125 } }),
+    artigo("atum", 0.1, { variante: "Azeite", marca: "Outra variante" }),
+  ], { variante: "Água", unidade: "emb" });
+  assert.equal(v.oferta.marca, "B");
+  assert.equal(v.preco_comparacao, 8);
+});
+
+test("embalagem grande não vence se o preço unitário for pior; esgotados são ignorados", () => {
+  const v = vencedor("arroz-agulha", [
+    artigo("arroz-agulha", 6, { marca: "5kg", embalagem: { peso_kg: 5 } }),
+    artigo("arroz-agulha", 1.1, { marca: "1kg" }),
+    artigo("arroz-agulha", 0.5, { marca: "Esgotado", esgotado: true }),
+  ], { quantidade: 5, unidade: "kg" });
+  assert.equal(v.oferta.marca, "1kg");
+});
+
+test("cupão pessoal de marca pode vencer a marca branca", () => {
+  const db = nova([artigo("cafe", 4, { variante: "Moído", marca: "Branca" }), artigo("cafe", 5, { variante: "Moído", marca: "Delta" })]);
+  const itens = [pedir("cafe", 1, { variante: "Moído" })];
+  assert.equal(calcularLoja(db, PD, itens, { hoje }).linhas[0].marca, "Branca");
+  db.cupoes = [cupao({ ambito: "produto_especifico", alvo: { marca: "Delta" }, tipo: "percentagem_imediato", valor: 30 })];
+  const r = calcularLoja(db, PD, itens, { hoje });
+  assert.equal(r.linhas[0].marca, "Delta");
+  assert.equal(r.valor_caixa, 3.5);
+  db.cupoes[0].minimo_compra = 20; // mínimo não atingido: volta à marca branca
+  assert.equal(calcularLoja(db, PD, itens, { hoje }).linhas[0].marca, "Branca");
+});
+
+test("cupões que não acumulam: só o melhor; os que acumulam somam", () => {
+  const db = nova([artigo("arroz-agulha", 50)]);
+  db.cupoes = [cupao({ id: "a", valor: 10 }), cupao({ id: "b", valor: 15 })];
+  let r = calcularLoja(db, PD, [pedir("arroz-agulha")], { hoje });
+  assert.deepEqual(r.cupoes_aplicados, ["b"]);
+  assert.equal(r.retorno_loja, 7.5);
+  db.cupoes.forEach((c) => { c.acumula = true; });
+  r = calcularLoja(db, PD, [pedir("arroz-agulha")], { hoje });
+  assert.equal(r.retorno_loja, 12.5);
+});
+
+test("um cupão só é usado num talão", () => {
+  const db = nova([artigo("arroz-agulha", 100)], (d) => usarPerfil(d, "pd-fds-15-15"));
+  db.cupoes = [cupao({ tipo: "valor_fixo_cartao", valor: 5 })];
+  const r = calcularLoja(db, PD, [pedir("arroz-agulha", 2)], { hoje });
+  assert.equal(r.taloes.length, 2);
+  assert.equal(r.retorno_loja, 35);
+});
+
+test("cupão 15% prevalece sobre o Carrega 10% (não acumulam)", () => {
+  const db = nova([artigo("arroz-agulha", 100, { loja: "continente" })], (d) => usarPerfil(d, "continente-carrega-10", "continente"));
+  const calc = () => calcularLoja(db, "continente", [pedir("arroz-agulha")], { hoje });
+  assert.equal(calc().valor_caixa, 90);
+  db.cupoes = [cupao({ loja: "continente", valor: 15 })];
+  assert.equal(calc().valor_caixa, 100);
+  assert.equal(calc().custo_liquido, 82);
+  db.cupoes[0].valor = 5; // agora compensa o Carrega
+  assert.equal(calc().valor_caixa, 90);
+});
+
+test("validade do cupão inclui o próprio dia", () => {
+  assert.ok(cupaoValido(cupao({ validade: hoje }), PD, hoje));
+  assert.ok(!cupaoValido(cupao({ validade: "2027-01-01" }), PD, hoje));
+});
+
+test("muitos cupões: pesquisa aproximada continua a aplicar os acumuláveis", () => {
+  const db = nova([artigo("arroz-agulha", 100)]);
+  db.cupoes = Array.from({ length: 15 }, (_, i) => cupao({ id: `c${i}`, tipo: "valor_fixo_cartao", valor: 1, acumula: true }));
+  assert.equal(calcularLoja(db, PD, [pedir("arroz-agulha")], { hoje }).retorno_loja, 15);
+});
+
+const duasLojas = (mudar) => nova([
+  artigo("arroz-agulha", 10), artigo("sal", 10),
+  artigo("arroz-agulha", 13, { loja: "continente" }), artigo("sal", 6, { loja: "continente" }),
+], mudar);
+const cabaz = [pedir("arroz-agulha"), pedir("sal")];
+
+test("dividir entre lojas só acima da poupança mínima", () => {
+  let r = calcularOrcamento(duasLojas(), cabaz, { hoje });
+  assert.equal(r.melhor_loja_unica, "continente");
+  assert.equal(r.divisao.poupanca, 3);
+  assert.deepEqual([r.recomendacao.dividir, r.recomendacao.custo_liquido_total], [false, 19]);
+  r = calcularOrcamento(duasLojas((d) => { d.definicoes.poupanca_minima_dividir = 2; }), cabaz, { hoje });
+  assert.deepEqual([r.recomendacao.dividir, r.recomendacao.custo_liquido_total], [true, 16]);
+});
+
+test("taxa de entrega conta na decisão de dividir", () => {
+  const r = calcularOrcamento(duasLojas((d) => {
+    d.definicoes.poupanca_minima_dividir = 0;
+    d.definicoes.lojas[PD].taxa_entrega = 4;
+  }), cabaz, { hoje });
+  assert.equal(r.recomendacao.dividir, false);
+});
+
+test("teto: flexível só avisa; rígido reencaminha o excedente", () => {
+  const criar = (rigido) => nova([
+    artigo("arroz-agulha", 10), artigo("sal", 10),
+    artigo("arroz-agulha", 13, { loja: "continente" }), artigo("sal", 12, { loja: "continente" }),
+  ], (d) => Object.assign(d.definicoes.lojas[PD], { teto_compras: 10, teto_rigido: rigido }));
+  const flex = calcularOrcamento(criar(false), cabaz, { hoje });
+  assert.deepEqual(flex.recomendacao.lojas, [PD]);
+  assert.ok(flex.lojas.find((l) => l.loja === PD).avisos.some((a) => a.tipo === "acima_do_teto"));
+  // Poupa 3€ face a comprar tudo no Continente: abaixo dos 5€ mínimos, não divide.
+  assert.deepEqual(calcularOrcamento(criar(true), cabaz, { hoje }).recomendacao.lojas, ["continente"]);
+  const db = criar(true);
+  db.definicoes.poupanca_minima_dividir = 3;
+  const rig = calcularOrcamento(db, cabaz, { hoje });
+  assert.equal(rig.recomendacao.dividir, true);
+  assert.equal(rig.recomendacao.custo_liquido_total, 22);
+});
+
+test("loja sem todos os preços não é tratada como a mais barata", () => {
+  const db = nova([artigo("arroz-agulha", 10), artigo("sal", 10), artigo("sal", 1, { loja: "auchan" })]);
+  const r = calcularOrcamento(db, [...cabaz, pedir("alho")], { hoje });
+  const auchan = r.lojas.find((l) => l.loja === "auchan");
+  assert.equal(auchan.completo, false);
+  assert.equal(r.melhor_loja_unica, PD);
+  assert.deepEqual(r.sem_preco.map((i) => i.produto_id), ["alho"]);
+});
+
+test("lista vazia e catálogo sem preços não rebentam", () => {
+  assert.equal(calcularOrcamento(nova(), [], { hoje }).recomendacao.valor_caixa, 0);
+  assert.equal(calcularOrcamento(nova(), cabaz, { hoje }).sem_preco.length, 2);
+});
+
+test("cabaz completo com talões e cupões é calculado depressa", () => {
+  const lojas = semente.lojas.map((l) => l.id);
+  const db = nova(semente.produtos.flatMap((p, i) => lojas.map((loja, j) => artigo(p.id, 2 + ((i * 37 + j * 53) % 60) / 10,
+    { loja, variante: p.variante_padrao, embalagem: { peso_kg: 1, peso_escorrido_kg: 0.8, volume_l: 1, unidades: 1, rolos: 1, doses: 20 } }))),
+  (d) => usarPerfil(d, "pd-fds-15-15"));
+  db.cupoes = [cupao({ id: "a", valor: 5 }), cupao({ id: "b", ambito: "categoria", alvo: "mercearia", acumula: true })];
+  const inicio = performance.now();
+  const r = calcularOrcamento(db, semente.produtos.map((p) => pedir(p.id, 1, { variante: p.variante_padrao })), { hoje });
+  const ms = performance.now() - inicio;
+  console.log(`cabaz completo: ${Math.round(ms)} ms`);
+  assert.ok(r.divisao.poupanca >= 0);
+  assert.ok(ms < 10000);
+});

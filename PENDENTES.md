@@ -11,31 +11,44 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 
 ## Fase 1: Estrutura e dados
 
-- [ ] Estrutura de pastas
-- [ ] `data/db.json` (~45 produtos, variantes e presets)
-- [ ] `firebase-config.example.js`
+- [x] Estrutura de pastas
+- [x] `data/db.json` (51 produtos, variantes e presets)
+- [x] `firebase-config.example.js`
+- [x] Motor de cálculo partilhado (`motor/`) com testes
+- [x] Formato dos dados documentado (`docs/modelo-dados.md`)
+- [ ] Confirmar a regra 3€/30€ do Poupa Mais (repete? loja ou combustível?) e o limite do 15/15 por cartão
+- [ ] Validar as contas com um talão real de cada loja
 
 ## Fase 2: PWA com 5 separadores
 
-- [ ] Lista de Compras
+- [ ] Lista de Compras (quantidade + unidade)
 - [ ] Catálogo & Gestão
 - [ ] Descontos/Perfis/Cupões Ativos
+- [ ] Introdução manual de preços
 - [ ] Orçamento Comparativo
 - [ ] Lista por Supermercado, com corredores e divisão de talões
+- [ ] Exportar/Importar JSON (backup local)
+- [ ] Registo de talão por texto colado ou PDF, com confirmação
 
 ## Fase 3: Regras anti-artimanhas
 
-- [ ] Regras anti-artimanhas (Leve X Pague Y, histórico/reduflação, formatos "poupança" enganosos)
+- [x] Leve X Pague Y / 2.ª unidade, com aviso de oportunidade (feito no motor)
+- [ ] Histórico, reduflação e falsas promoções
+- [ ] Alerta de formatos "poupança" enganosos
 - [ ] Alerta de enchimento de patamar
 
-## Fase 4: Sincronização e publicação
+## Fase 4: Login, sincronização e publicação
 
+- [ ] Login Google
+- [ ] Regras do Firestore: acesso só às duas contas autorizadas
 - [ ] Ligação ao Firebase Firestore em tempo real
 - [ ] Publicação no GitHub Pages
 
 ## Fase 5: Servidor MCP local + Playwright
 
-- [ ] Servidor MCP local com Playwright
+- [ ] Servidor MCP local com Playwright e Service Account
+- [ ] Links de pesquisa por loja
+- [ ] Fila de pedidos da PWA no Firestore
 - [ ] `atualizar_precos`
 - [ ] `calcular_orcamento`
 - [ ] `adicionar_ao_carrinho`
