@@ -42,7 +42,7 @@ function calcularInterno(db, loja, itens, hoje) {
     assumidos = usados;
   }
   const taxa_entrega = linhas.length ? cent(db.definicoes?.lojas?.[loja]?.taxa_entrega) : 0;
-  const cashbackTaxa = soma((perfil.camada_b ?? []).filter((b) => b.ativo !== false), (b) => pct(taxa_entrega, b.valor));
+  const cashbackTaxa = soma((perfil.camada_b ?? []).filter((b) => b.ativo !== false && b.aplica_a !== "cartao_presente"), (b) => pct(taxa_entrega, b.valor));
   const teto = db.definicoes?.lojas?.[loja]?.teto_compras;
   return { ...r, loja, linhas, em_falta, taxa_entrega,
     caixa: r.caixa + taxa_entrega, cashback: r.cashback + cashbackTaxa,

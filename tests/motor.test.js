@@ -4,10 +4,13 @@ import { readFileSync } from "node:fs";
 import { calcularLoja, calcularOrcamento, dividirTaloes, escolherVencedor, textoPrecoUnitario, cupaoValido } from "../motor/index.js";
 
 const semente = JSON.parse(readFileSync(new URL("../data/db.json", import.meta.url)));
+const exemplos = JSON.parse(readFileSync(new URL("./perfis-exemplo.json", import.meta.url)));
 const hoje = "2027-01-02";
 const PD = "pingo-doce";
 const nova = (ofertas = [], mudar = () => {}) => {
   const db = structuredClone(semente);
+  db.perfis.push(...structuredClone(exemplos));
+  db.definicoes.perfis_ativos = {};
   db.ofertas = ofertas.map((o, i) => ({ id: `o${i}`, loja: PD, variante: null, retorno_cartao: 0, preco_imediato: null, ...o }));
   mudar(db);
   return db;
@@ -128,6 +131,43 @@ test("ACP limitado a 200€: o excedente paga-se sem desconto", () => {
   assert.equal(caixa(20), 180);
   assert.equal(caixa(25), 230);
   assert.equal(caixa(5), 45);
+});
+
+const habitual = (n, mudar) => {
+  const db = nova([artigo("arroz-agulha", 10)], (d) => {
+    const p = usarPerfil(d, "base-pingo-doce");
+    const ligar = (id, x = {}) => Object.assign([...p.camada_a, ...p.camada_b, ...p.camada_c.patamares].find((y) => y.id === id), { ativo: true, ...x });
+    mudar(ligar);
+  });
+  return calcularLoja(db, PD, [pedir("arroz-agulha", n)], { hoje });
+};
+test("Pingo Doce sem 15/15: só o Poupa Mais, que está sempre ligado", () => {
+  const r = habitual(10, () => {});
+  assert.deepEqual([r.valor_caixa, r.cashback, r.retorno_loja, r.retorno_combustivel], [100, 0, 0, 9]);
+});
+test("cashback só na compra do cartão presente, ou na compra toda", () => {
+  const acp = (l) => l("acp", { valor_maximo: 200 });
+  // 250€: 200€ em cartões ACP custam 180€; os outros 50€ vão a débito.
+  assert.deepEqual([habitual(25, (l) => { acp(l); l("cb"); })].map((r) => [r.valor_caixa, r.cashback]), [[230, 5.4]]);
+  assert.equal(habitual(25, (l) => { acp(l); l("cb", { aplica_a: "tudo" }); }).cashback, 6.9);
+  assert.equal(habitual(25, (l) => { acp(l); l("cb", { aplica_a: "loja" }); }).cashback, 1.5); // só os 50€ na caixa
+  assert.equal(habitual(25, (l) => { l("cb", { aplica_a: "loja" }); }).cashback, 7.5);
+  assert.equal(habitual(25, (l) => { acp(l); }).cashback, 0);
+  assert.equal(habitual(25, (l) => { l("cb"); }).cashback, 0);
+  assert.equal(habitual(25, (l) => { l("cb", { aplica_a: "tudo" }); }).cashback, 7.5);
+});
+test("todas as escolhas ligadas repetem o exemplo dos 200€", () => {
+  const r = habitual(20, (l) => { l("acp"); l("cb"); l("15-15"); });
+  assert.deepEqual([r.valor_caixa, r.custo_liquido, r.custo_liquido_total], [180, 144.6, 96.6]);
+});
+test("Continente: cupão 15% e Carrega 10% ligados não somam, usa-se o melhor", () => {
+  const db = nova([artigo("arroz-agulha", 100, { loja: "continente" })], (d) => {
+    const p = usarPerfil(d, "base-continente", "continente");
+    p.camada_a[0].ativo = true;
+    p.camada_c.percentagens[0].ativo = true;
+  });
+  const r = calcularLoja(db, "continente", [pedir("arroz-agulha")], { hoje });
+  assert.deepEqual([r.valor_caixa, r.retorno_loja, r.custo_liquido], [100, 15, 85]);
 });
 
 test("um grupo Leve X Pague Y nunca é separado por talões", () => {

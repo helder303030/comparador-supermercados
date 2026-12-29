@@ -111,20 +111,51 @@
   ],
   "perfis": [
     {
-      "id": "sem-descontos",
-      "nome": "Sem descontos",
-      "loja": null,
+      "id": "base-continente",
+      "nome": "Habitual",
+      "loja": "continente",
       "num_cartoes": 1,
-      "camada_a": [],
-      "camada_b": [],
+      "camada_a": [
+        {
+          "id": "carrega-10",
+          "nome": "Continente Carrega (carregamento)",
+          "tipo": "cartao_presente",
+          "modo": "percentagem",
+          "valor": 10,
+          "valor_maximo": null,
+          "ativo": false,
+          "reduz_elegivel": false,
+          "acumula_com_cupoes": false,
+          "grupo_exclusivo": "exclusivos"
+        }
+      ],
+      "camada_b": [
+        {
+          "id": "cb",
+          "nome": "Cartão de crédito com cashback",
+          "valor": 3,
+          "aplica_a": "tudo",
+          "ativo": false
+        }
+      ],
       "camada_c": {
-        "percentagens": [],
+        "percentagens": [
+          {
+            "id": "cupao-15",
+            "nome": "Cupão 15% em toda a loja",
+            "valor": 15,
+            "max_por_cartao": null,
+            "ativo": false,
+            "acumula_com_cupoes": false,
+            "grupo_exclusivo": "exclusivos"
+          }
+        ],
         "patamares": []
       }
     },
     {
-      "id": "pd-fds-15-15",
-      "nome": "PD: Fim de semana 15/15 + ACP + 3€ Poupa Mais + 3% CB",
+      "id": "base-pingo-doce",
+      "nome": "Habitual",
       "loja": "pingo-doce",
       "num_cartoes": 2,
       "camada_a": [
@@ -135,7 +166,7 @@
           "modo": "percentagem",
           "valor": 10,
           "valor_maximo": null,
-          "ativo": true,
+          "ativo": false,
           "reduz_elegivel": false,
           "acumula_com_cupoes": true
         }
@@ -143,120 +174,51 @@
       "camada_b": [
         {
           "id": "cb",
-          "nome": "Cashback cartão de crédito",
+          "nome": "Cartão de crédito com cashback",
           "valor": 3,
-          "ativo": true
+          "aplica_a": "cartao_presente",
+          "ativo": false
         }
       ],
       "camada_c": {
         "percentagens": [],
         "patamares": [
           {
-            "id": "15-15",
-            "nome": "15/15",
-            "limiar": 100,
-            "retorno_loja": 15,
-            "retorno_combustivel": 15,
-            "repetir_a_cada_patamar": true,
-            "max_por_cartao": 30,
-            "ativo": true
-          },
-          {
             "id": "poupa-mais-3-30",
-            "nome": "3€ Poupa Mais por 30€",
+            "nome": "Poupa Mais",
             "limiar": 30,
             "retorno_loja": 0,
             "retorno_combustivel": 3,
             "repetir_a_cada_patamar": true,
             "max_por_cartao": null,
             "ativo": true
+          },
+          {
+            "id": "15-15",
+            "nome": "Promoção 15/15",
+            "limiar": 100,
+            "retorno_loja": 15,
+            "retorno_combustivel": 15,
+            "repetir_a_cada_patamar": true,
+            "max_por_cartao": 30,
+            "ativo": false
           }
         ]
       }
     },
     {
-      "id": "pd-normal-acp",
-      "nome": "PD: Dia normal só ACP + 3% CB",
-      "loja": "pingo-doce",
-      "num_cartoes": 1,
-      "camada_a": [
-        {
-          "id": "acp",
-          "nome": "Cartão presente ACP",
-          "tipo": "cartao_presente",
-          "modo": "percentagem",
-          "valor": 10,
-          "valor_maximo": null,
-          "ativo": true,
-          "reduz_elegivel": false,
-          "acumula_com_cupoes": true
-        }
-      ],
-      "camada_b": [
-        {
-          "id": "cb",
-          "nome": "Cashback cartão de crédito",
-          "valor": 3,
-          "ativo": true
-        }
-      ],
-      "camada_c": {
-        "percentagens": [],
-        "patamares": []
-      }
-    },
-    {
-      "id": "continente-cupao-15",
-      "nome": "Continente: Cupão 15% + 3% CB",
-      "loja": "continente",
+      "id": "base-auchan",
+      "nome": "Habitual",
+      "loja": "auchan",
       "num_cartoes": 1,
       "camada_a": [],
       "camada_b": [
         {
           "id": "cb",
-          "nome": "Cashback cartão de crédito",
+          "nome": "Cartão de crédito com cashback",
           "valor": 3,
-          "ativo": true
-        }
-      ],
-      "camada_c": {
-        "percentagens": [
-          {
-            "id": "cupao-15",
-            "nome": "Cupão 15% em cartão",
-            "valor": 15,
-            "max_por_cartao": null,
-            "ativo": true,
-            "acumula_com_cupoes": false
-          }
-        ],
-        "patamares": []
-      }
-    },
-    {
-      "id": "continente-carrega-10",
-      "nome": "Continente: Carregamento 10% + 3% CB",
-      "loja": "continente",
-      "num_cartoes": 1,
-      "camada_a": [
-        {
-          "id": "carrega-10",
-          "nome": "Continente Carrega 10%",
-          "tipo": "cartao_presente",
-          "modo": "percentagem",
-          "valor": 10,
-          "valor_maximo": null,
-          "ativo": true,
-          "reduz_elegivel": false,
-          "acumula_com_cupoes": false
-        }
-      ],
-      "camada_b": [
-        {
-          "id": "cb",
-          "nome": "Cashback cartão de crédito",
-          "valor": 3,
-          "ativo": true
+          "aplica_a": "tudo",
+          "ativo": false
         }
       ],
       "camada_c": {
@@ -271,9 +233,9 @@
     "criterio_comparacao": "com_combustivel",
     "poupanca_minima_dividir": 5,
     "perfis_ativos": {
-      "continente": "sem-descontos",
-      "pingo-doce": "sem-descontos",
-      "auchan": "sem-descontos"
+      "continente": "base-continente",
+      "pingo-doce": "base-pingo-doce",
+      "auchan": "base-auchan"
     },
     "lojas": {
       "continente": {

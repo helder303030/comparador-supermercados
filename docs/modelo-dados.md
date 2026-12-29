@@ -38,7 +38,9 @@ Valores em euros nos dados; o motor calcula em cêntimos. Chave de preços: `pro
 ## Perfil
 
 - `camada_a`: `{ modo: "percentagem"|"valor", valor, reduz_elegivel }`. Usar `reduz_elegivel: true` só para descontos imediatos; `false` para cartão presente e vales. `valor_maximo` (opcional) limita o saldo com desconto por loja, ex.: 200€ em cartões ACP.
-- `camada_b`: cashback, sobre o Valor de Caixa (inclui a taxa de entrega).
+- `camada_b`: cashback, com `aplica_a`: `cartao_presente` (só o que custou o cartão presente), `loja` (só o que se paga na caixa) ou `tudo`. A taxa de entrega conta em `loja` e `tudo`.
+- `grupo_exclusivo`: dos descontos ligados com o mesmo grupo, o motor usa só o melhor (ex.: cupão 15% e Carrega 10%).
+- `base-<loja>`: conjunto "Habitual" de cada loja, com cada promoção e pagamento num interruptor próprio.
 - `camada_c.percentagens`: saldo em cartão, sobre o valor elegível.
 - `camada_c.patamares`: `{ limiar, retorno_loja, retorno_combustivel, repetir_a_cada_patamar, max_por_cartao }`. `max_por_cartao` é o total em euros (loja + combustível) por talão.
 - `acumula_com_cupoes: false`: não se junta a cupões de loja inteira; o motor escolhe o melhor.

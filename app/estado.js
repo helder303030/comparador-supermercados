@@ -2,6 +2,9 @@ import { chaveProduto } from "../motor/index.js";
 import { diferencas, iguais } from "./sincronizacao.js";
 
 const CHAVE = "comparador-supermercados";
+// Conjuntos da primeira versão, substituídos por promoções e pagamentos independentes.
+const RETIRADOS = ["sem-descontos", "pd-fds-15-15", "pd-normal-acp", "continente-cupao-15", "continente-carrega-10"];
+let perfisBase = []; // perfil "Habitual" de cada loja, vindo do catálogo inicial
 const ouvintes = new Set();
 export let estado = null;
 export let revisao = 0;
@@ -20,10 +23,12 @@ export function normalizar(x) {
   db.definicoes.perfis_ativos ??= {};
   db.definicoes.lojas ??= {};
   const ids = new Set(db.produtos.map((p) => p.id));
+  db.perfis = db.perfis.filter((p) => !RETIRADOS.includes(p.id));
+  for (const b of perfisBase) if (!db.perfis.some((p) => p.id === b.id)) db.perfis.push(structuredClone(b));
   for (const l of db.lojas) {
     db.definicoes.lojas[l.id] ??= { taxa_entrega: 0, teto_compras: null, teto_rigido: false };
     if (!db.perfis.some((p) => p.id === db.definicoes.perfis_ativos[l.id] && (!p.loja || p.loja === l.id))) {
-      db.definicoes.perfis_ativos[l.id] = null;
+      db.definicoes.perfis_ativos[l.id] = db.perfis.find((p) => p.id === `base-${l.id}`)?.id ?? null;
     }
   }
   return { versao: 1, db, lista: (x.lista ?? []).filter((i) => ids.has(i.produto_id)), riscados: x.riscados ?? {} };
@@ -32,12 +37,17 @@ export function normalizar(x) {
 export async function carregar() {
   let guardado = null;
   try { guardado = localStorage.getItem(CHAVE); } catch { /* armazenamento bloqueado */ }
+  let inicial = null;
+  try {
+    const r = await fetch(new URL("../data/db.json", import.meta.url));
+    if (r.ok) inicial = await r.json();
+  } catch { /* sem internet: usa-se o que está guardado */ }
+  perfisBase = inicial?.perfis ?? [];
   if (guardado) {
     estado = normalizar(JSON.parse(guardado));
   } else {
-    const r = await fetch(new URL("../data/db.json", import.meta.url));
-    if (!r.ok) throw new Error("Não foi possível carregar o catálogo inicial.");
-    estado = normalizar({ db: await r.json() });
+    if (!inicial) throw new Error("Não foi possível carregar o catálogo inicial.");
+    estado = normalizar({ db: inicial });
   }
   addEventListener("storage", (e) => {
     if (e.key !== CHAVE || !e.newValue) return;

@@ -120,6 +120,7 @@ dialog .corpo > .btn { width: auto; }
 .campo { display: grid; gap: 4px; align-content: start; }
 .campo > span { font-weight: 600; }
 .lado { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; align-items: end; }
+.recuado { margin-left: 36px; }
 .bloco { display: grid; gap: 12px; margin: 0 0 12px; padding: 14px; border: 1px solid var(--linha); border-radius: 12px; min-width: 0; }
 .linha-form { display: flex; gap: 8px; margin-bottom: 8px; }
 .erro { margin: 0 16px 10px; color: var(--perigo); font-weight: 600; }

@@ -61,6 +61,7 @@ export function calcularTalao(grupos, cupoes, perfil, fixos = {}) {
   let caixa = valor_compras;
   const pagamento = camadaA.filter((x) => !x.reduz_elegivel);
   for (const d of pagamento.filter((x) => x.modo === "valor")) caixa -= consumirFixo(d, caixa);
+  let prePago = 0; // quanto custou o saldo comprado com desconto (ex.: 180€ por 200€ em cartões ACP)
   for (const d of pagamento.filter((x) => x.modo === "percentagem")) {
     // `valor_maximo`: saldo comprado com desconto (ex.: 200€ em cartões ACP); o resto paga-se sem ele.
     let coberto = caixa;
@@ -70,10 +71,14 @@ export function calcularTalao(grupos, cupoes, perfil, fixos = {}) {
       fixos[d.id] = disponivel - coberto;
     }
     caixa -= pct(coberto, d.valor);
+    prePago += coberto - pct(coberto, d.valor);
   }
 
-  // 3. Cashback do cartão de crédito: sempre sobre o Valor de Caixa efetivo.
-  const cashback = soma((perfil.camada_b ?? []).filter(ativo), (b) => pct(caixa, b.valor));
+  // 3. Cashback do cartão de crédito: sempre sobre o que se paga de facto com ele. Serve para
+  // comprar o cartão presente, para pagar o resto na loja, ou para os dois ("tudo").
+  const naLoja = Math.max(0, caixa - prePago);
+  const cashback = soma((perfil.camada_b ?? []).filter(ativo),
+    (b) => pct({ cartao_presente: caixa - naLoja, loja: naLoja }[b.aplica_a] ?? caixa, b.valor));
 
   // 4. Saldo em loja e combustível.
   let retorno_loja = soma(grupos, (g) => g.retorno);
@@ -157,14 +162,30 @@ function semNaoAcumulaveis(perfil) {
     camada_c: { ...perfil.camada_c, percentagens: filtrar(perfil.camada_c?.percentagens) } };
 }
 
+/** Dos descontos com o mesmo `grupo_exclusivo` só um conta: devolve um perfil por cada escolha possível. */
+function alternativasExclusivas(perfil) {
+  const camadas = [perfil.camada_a ?? [], perfil.camada_c?.percentagens ?? []];
+  const grupos = new Map();
+  for (const d of camadas.flat().filter((x) => ativo(x) && x.grupo_exclusivo)) {
+    grupos.set(d.grupo_exclusivo, [...(grupos.get(d.grupo_exclusivo) ?? []), d]);
+  }
+  let escolhas = [[]];
+  for (const g of grupos.values()) escolhas = escolhas.flatMap((e) => g.map((d) => [...e, d]));
+  return escolhas.map((e) => {
+    const [a, c] = camadas.map((l) => l.filter((d) => !d.grupo_exclusivo || e.includes(d)));
+    return { ...perfil, camada_a: a, camada_c: { ...perfil.camada_c, percentagens: c } };
+  });
+}
+
 /** Escolhe em conjunto a divisão de talões e os cupões com menor custo. */
 export function otimizarDescontos(grupos, cupoes, perfil, criterio) {
   const relevantes = cupoes.filter((c) => grupos.some((g) => cupaoAbrange(c, g.produto, g.oferta)));
-  const temExclusivos = [...(perfil.camada_a ?? []), ...(perfil.camada_c?.percentagens ?? [])]
-    .some((d) => ativo(d) && d.acumula_com_cupoes === false);
-  const cenarios = temExclusivos && relevantes.some((c) => c.ambito === "loja_inteira")
-    ? [[perfil, relevantes.filter((c) => c.ambito !== "loja_inteira")], [semNaoAcumulaveis(perfil), relevantes]]
-    : [[perfil, relevantes]];
+  const cenarios = alternativasExclusivas(perfil).flatMap((p) => {
+    const naoAcumula = [...p.camada_a, ...p.camada_c.percentagens].some((d) => ativo(d) && d.acumula_com_cupoes === false);
+    return naoAcumula && relevantes.some((c) => c.ambito === "loja_inteira")
+      ? [[p, relevantes.filter((c) => c.ambito !== "loja_inteira")], [semNaoAcumulaveis(p), relevantes]]
+      : [[p, relevantes]];
+  });
   let melhor = null;
   for (const [p, cs] of cenarios) {
     let atual = melhorAtribuicao([grupos], cs, p, criterio);

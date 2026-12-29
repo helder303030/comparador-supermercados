@@ -31,6 +31,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Lista por Supermercado, com corredores e divisão de talões
 - [x] Exportar/Importar JSON (backup local)
 - [x] Registo de talão por texto colado ou PDF, com confirmação
+- [x] Promoções e formas de pagamento separadas, a pedido do utilizador
 - [ ] Experimentar a app nos telemóveis reais
 - [ ] Afinar a leitura de talões com um talão verdadeiro (o formato é uma estimativa)
 
@@ -57,7 +58,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 ## Fase 5: Servidor MCP local + Playwright
 
 - [x] Teste de viabilidade dos sites preparado (`mcp-server/TESTAR-SITES.bat`)
-- [ ] Correr o teste no PC (Windows) e analisar o resultado
+- [ ] **Para mais logo:** correr o teste no PC (Windows) e analisar o resultado
 - [ ] Servidor MCP local com Playwright e Service Account
 - [ ] Links de pesquisa por loja
 - [ ] Ler os cupões da conta em cartaocontinente.pt (sessão iniciada pelo utilizador)

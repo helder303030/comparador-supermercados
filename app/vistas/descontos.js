@@ -1,10 +1,10 @@
-import { html, euro, numero, dataPt, hoje, novoId, uid } from "../util.js";
+import { html, euro, numero, lerNumero, dataPt, hoje, novoId, uid } from "../util.js";
 import { estado, alterar, categorias, loja, produto } from "../estado.js";
 import { abrirDialogo, campo, escolha, visto, valorNumero, toast } from "../dialogos.js";
 import { lerCupao } from "../leitura.js";
 
 export const titulo = "Descontos";
-const SEM = "sem-descontos";
+const baseDe = (l) => `base-${l}`;
 const perfilDe = (l, e = estado) => e.db.perfis.find((p) => p.id === e.db.definicoes.perfis_ativos[l]);
 // Todas as camadas de um perfil numa só lista, para mostrar e ligar/desligar.
 const camadas = (p) => [["a", p?.camada_a], ["b", p?.camada_b], ["c", p?.camada_c?.percentagens], ["p", p?.camada_c?.patamares]]
@@ -14,10 +14,10 @@ const listaDe = (p, k) => ({ a: p.camada_a, b: p.camada_b, c: p.camada_c.percent
 function descrever({ k, d }) {
   if (k === "a") {
     return `${d.modo === "valor" ? euro(d.valor) : `${numero(d.valor)}%`} ${d.reduz_elegivel ? "de desconto imediato" : "ao pagar"}` +
-      (d.valor_maximo != null ? `, até ${euro(d.valor_maximo)}` : "");
+      (d.grupo_exclusivo ? ", exclusivo" : "");
   }
-  if (k === "b") return `${numero(d.valor)}% sobre o que pagas`;
-  if (k === "c") return `${numero(d.valor)}% em saldo de loja`;
+  if (k === "b") return `${numero(d.valor)}% sobre o que pagas com ele`;
+  if (k === "c") return `${numero(d.valor)}% em saldo de loja${d.grupo_exclusivo ? ", exclusivo" : ""}`;
   const ganha = [d.retorno_loja && `${euro(d.retorno_loja)} em loja`, d.retorno_combustivel && `${euro(d.retorno_combustivel)} em combustível`].filter(Boolean).join(" + ");
   return `${ganha} ${d.repetir_a_cada_patamar ? "por cada" : "a partir de"} ${euro(d.limiar)}` +
     (d.max_por_cartao != null ? `, máx. ${euro(d.max_por_cartao)} por cartão` : "");
@@ -30,22 +30,41 @@ function descreverCupao(c) {
   return `${c.tipo.startsWith("percentagem") ? `${numero(c.valor)}%` : euro(c.valor)} ${c.tipo.endsWith("cartao") ? "em cartão" : "imediato"} · ${onde}`;
 }
 
+const interruptor = (p, c) => html`<label class="visto"><input type="checkbox" role="switch" data-muda="camada" data-perfil="${p.id}" data-c="${c.k}" data-i="${c.i}" ${c.d.ativo !== false ? html`checked` : ""}>
+  <span>${c.d.nome || "Desconto"}<small>${descrever(c)}</small></span></label>`;
+
 export function desenhar() {
   const def = estado.db.definicoes;
   return html`${estado.db.lojas.map((l) => {
     const p = perfilDe(l.id);
     const cs = camadas(p);
+    const prePagos = cs.filter((c) => c.k === "a" && !c.d.reduz_elegivel);
+    const promocoes = cs.filter((c) => c.k === "c" || c.k === "p" || (c.k === "a" && c.d.reduz_elegivel));
+    const guardados = estado.db.perfis.filter((y) => y.loja === l.id);
     const cupoes = estado.db.cupoes.filter((c) => c.loja === l.id);
     const x = def.lojas[l.id];
     return html`<section class="cartao"><h2 class="loja ${l.id}">${l.nome}</h2>
-      <label class="campo"><span>Perfil de descontos</span><select data-muda="perfil" data-loja="${l.id}">
-        <option value="">Sem descontos</option>
-        ${estado.db.perfis.filter((y) => y.loja === l.id).map((y) => html`<option value="${y.id}" ${p?.id === y.id ? html`selected` : ""}>${y.nome}</option>`)}</select></label>
-      ${cs.map((c) => html`<label class="visto"><input type="checkbox" role="switch" data-muda="camada" data-perfil="${p.id}" data-c="${c.k}" data-i="${c.i}" ${c.d.ativo !== false ? html`checked` : ""}>
-        <span>${c.d.nome || "Desconto"}<small>${descrever(c)}</small></span></label>`)}
-      ${p?.loja ? html`<p class="nota">${p.num_cartoes > 1 ? `${p.num_cartoes} cartões: a lista é dividida em talões` : "1 cartão"}</p>` : ""}
-      <div class="acoes">${p?.loja ? html`<button class="btn" data-acao="editar-perfil" data-id="${p.id}">Editar perfil</button>` : ""}
-        <button class="btn" data-acao="novo-perfil" data-loja="${l.id}">+ Perfil</button></div>
+      <h3>Promoções de hoje</h3>
+      ${promocoes.length ? promocoes.map((c) => interruptor(p, c)) : html`<p class="nota">Nenhuma promoção criada.</p>`}
+      ${p?.camada_c.patamares.length ? html`<label class="campo"><span>Cartões de cliente a usar</span><select data-muda="num-cartoes" data-perfil="${p.id}">
+        ${[1, 2, 3, 4].map((n) => html`<option value="${n}" ${p.num_cartoes === n ? html`selected` : ""}>${n === 1 ? "1 cartão" : `${n} cartões (vários talões)`}</option>`)}</select></label>` : ""}
+      <h3>Como vais pagar</h3>
+      ${prePagos.map((c) => html`${interruptor(p, c)}
+        ${c.d.ativo !== false && c.d.modo === "percentagem" ? html`<label class="campo recuado"><span>Valor em cartões <small>(€, vazio = a compra toda)</small></span>
+          <input inputmode="decimal" autocomplete="off" data-muda="limite" data-perfil="${p.id}" data-c="a" data-i="${c.i}" value="${c.d.valor_maximo == null ? "" : numero(c.d.valor_maximo)}"></label>` : ""}`)}
+      ${cs.filter((c) => c.k === "b").map((c) => {
+        const uso = c.d.ativo === false ? "" : c.d.aplica_a ?? "tudo";
+        return html`<label class="campo"><span>${c.d.nome || "Cashback"} <small>(${numero(c.d.valor)}%)</small></span>
+          <select data-muda="cashback" data-perfil="${p.id}" data-i="${c.i}">
+          ${[["", "Não uso (débito ou dinheiro)"], ...(prePagos.length ? [["cartao_presente", "Para comprar o cartão presente"], ["loja", "Para pagar na loja"], ["tudo", "Nos dois: cartão presente e loja"]] : [["tudo", "Para pagar na loja"]])]
+            .map(([v, t]) => html`<option value="${v}" ${v === uso ? html`selected` : ""}>${t}</option>`)}</select></label>
+          ${uso === "cartao_presente" && !prePagos.some((x) => x.d.ativo !== false) ? html`<p class="alerta">Sem efeito: o cartão presente está desligado.</p>`
+            : uso === "loja" && prePagos.some((x) => x.d.ativo !== false && x.d.modo === "percentagem" && x.d.valor_maximo == null)
+              ? html`<p class="alerta">Sem efeito: o cartão presente cobre a compra toda. Indica acima o valor em cartões.</p>` : ""}`;
+      })}
+      <div class="acoes">${p ? html`<button class="btn" data-acao="editar-perfil" data-id="${p.id}">Editar promoções e pagamentos</button>` : ""}</div>
+      ${guardados.length > 1 ? html`<label class="campo"><span>Conjunto guardado</span><select data-muda="perfil" data-loja="${l.id}">
+        ${guardados.map((y) => html`<option value="${y.id}" ${p?.id === y.id ? html`selected` : ""}>${y.nome}</option>`)}</select></label>` : ""}
       <h3>Cupões ativos</h3>
       ${cupoes.map((c) => {
         const expirado = c.validade && c.validade < hoje();
@@ -73,11 +92,14 @@ const blocos = {
       { ajuda: "O meio de pagamento baixa o que pagas, mas não o valor que conta para os bónus" }),
     html`<div class="lado">${escolha("Em", "modo", [["percentagem", "%"], ["valor", "€"]], d.modo)}${campo("Valor", "valor", d.valor, { tipo: "numero" })}</div>`,
     campo("Limite de saldo", "valor_maximo", d.valor_maximo, { tipo: "numero", sufixo: "€, só para %", ajuda: "Ex.: 200 se só tens 200€ em cartões ACP" }),
-    visto("Acumula com cupões de toda a loja", "acumula_com_cupoes", d.acumula_com_cupoes !== false)],
-  b: (d = {}) => [campo("Nome", "nome", d.nome), campo("Cashback", "valor", d.valor, { tipo: "numero", sufixo: "%" })],
+    visto("Acumula com cupões de toda a loja", "acumula_com_cupoes", d.acumula_com_cupoes !== false),
+    visto("Exclusivo", "exclusivo", !!d.grupo_exclusivo, { ajuda: "Se houver vários exclusivos ligados, a app usa só o que poupa mais" })],
+  b: (d = {}) => [campo("Nome", "nome", d.nome), campo("Cashback", "valor", d.valor, { tipo: "numero", sufixo: "%" }),
+    escolha("Uso-o para", "aplica_a", [["loja", "Pagar na loja"], ["cartao_presente", "Comprar o cartão presente"], ["tudo", "Os dois"]], d.aplica_a ?? "tudo")],
   c: (d = {}) => [campo("Nome", "nome", d.nome), campo("Saldo em cartão", "valor", d.valor, { tipo: "numero", sufixo: "%" }),
     campo("Máximo por cartão", "max_por_cartao", d.max_por_cartao, { tipo: "numero", sufixo: "€, opcional" }),
-    visto("Acumula com cupões de toda a loja", "acumula_com_cupoes", d.acumula_com_cupoes !== false)],
+    visto("Acumula com cupões de toda a loja", "acumula_com_cupoes", d.acumula_com_cupoes !== false),
+    visto("Exclusivo", "exclusivo", !!d.grupo_exclusivo, { ajuda: "Se houver vários exclusivos ligados, a app usa só o que poupa mais" })],
   p: (d = { repetir_a_cada_patamar: true }) => [campo("Nome", "nome", d.nome), campo("Por compras de", "limiar", d.limiar, { tipo: "numero", sufixo: "€" }),
     html`<div class="lado">${campo("Ganha em loja", "retorno_loja", d.retorno_loja, { tipo: "numero", sufixo: "€" })}
       ${campo("Ganha em combustível", "retorno_combustivel", d.retorno_combustivel, { tipo: "numero", sufixo: "€" })}</div>`,
@@ -91,28 +113,28 @@ const bloco = (k, d) => html`<fieldset class="bloco" data-bloco="${k}" data-orig
 function formPerfil(p, lojaId) {
   const x = p ?? { nome: "", num_cartoes: 1, camada_a: [], camada_b: [], camada_c: { percentagens: [], patamares: [] } };
   abrirDialogo({
-    titulo: p ? "Editar perfil" : `Novo perfil · ${loja(lojaId).nome}`,
-    corpo: html`${campo("Nome do perfil", "perfil", x.nome)}
+    titulo: `Descontos · ${loja(lojaId).nome}`,
+    corpo: html`${campo("Nome deste conjunto", "perfil", x.nome)}
       ${campo("Número de cartões", "num_cartoes", x.num_cartoes, { tipo: "numero", ajuda: "Com 2 ou mais, as compras são divididas em talões" })}
       ${Object.keys(TITULOS).map((k) => html`<h3>${TITULOS[k]}</h3><div data-lista="${k}">${listaDe(x, k).map((d) => bloco(k, d))}</div>
         <button type="button" class="btn" data-junta="${k}">+ Adicionar</button>`)}
-      ${p ? visto("Guardar como perfil novo", "copia", false) : html`<input type="checkbox" name="copia" hidden>`}`,
-    extra: p ? html`<button type="button" class="btn perigo" data-apagar>Apagar</button>` : "",
+      ${p ? visto("Guardar como conjunto novo", "copia", false, { ajuda: "Para alternar depois entre conjuntos" }) : html`<input type="checkbox" name="copia" hidden>`}`,
+    extra: p && p.id !== baseDe(lojaId) ? html`<button type="button" class="btn perigo" data-apagar>Apagar</button>` : "",
     aoAbrir: (form, d) => form.addEventListener("click", (ev) => {
       const k = ev.target.closest("[data-junta]")?.dataset.junta;
       if (k) form.querySelector(`[data-lista="${k}"]`).insertAdjacentHTML("beforeend", bloco(k));
       else if (ev.target.closest("[data-tira]")) ev.target.closest(".bloco").remove();
-      else if (ev.target.closest("[data-apagar]") && confirm(`Apagar o perfil "${p.nome}"?`)) {
+      else if (ev.target.closest("[data-apagar]") && confirm(`Apagar o conjunto "${p.nome}"?`)) {
         alterar((e) => {
           e.db.perfis = e.db.perfis.filter((y) => y.id !== p.id);
-          if (e.db.definicoes.perfis_ativos[p.loja] === p.id) e.db.definicoes.perfis_ativos[p.loja] = null;
+          if (e.db.definicoes.perfis_ativos[p.loja] === p.id) e.db.definicoes.perfis_ativos[p.loja] = baseDe(p.loja);
         });
         d.fechar();
       }
     }),
     guardar: (f) => {
       const nome = f.elements.perfil.value.trim();
-      if (!nome) return "Dá um nome ao perfil.";
+      if (!nome) return "Dá um nome ao conjunto.";
       const num_cartoes = valorNumero(f, "num_cartoes", "Número de cartões", { obrigatorio: true, min: 1, max: 4 });
       if (!Number.isInteger(num_cartoes)) return "O número de cartões tem de ser inteiro.";
       const ler = (k) => [...f.querySelectorAll(`[data-bloco="${k}"]`)].map((b) => {
@@ -126,7 +148,11 @@ function formPerfil(p, lojaId) {
           d.valor_maximo = d.modo === "percentagem" && !d.reduz_elegivel ? num("valor_maximo", "limite") : null;
         }
         if (k !== "p") d.valor = num("valor", "valor", { obrigatorio: true, max: d.modo === "valor" ? Infinity : 100 });
-        if (k === "a" || k === "c") d.acumula_com_cupoes = el("acumula_com_cupoes").checked;
+        if (k === "b") d.aplica_a = el("aplica_a").value;
+        if (k === "a" || k === "c") {
+          d.acumula_com_cupoes = el("acumula_com_cupoes").checked;
+          if (el("exclusivo").checked) d.grupo_exclusivo = "exclusivos"; else delete d.grupo_exclusivo;
+        }
         if (k === "c" || k === "p") d.max_por_cartao = num("max_por_cartao", "máximo");
         if (k === "p") {
           d.limiar = num("limiar", "compras de", { obrigatorio: true, min: 0.01 });
@@ -140,13 +166,13 @@ function formPerfil(p, lojaId) {
       alterar((e) => {
         let alvo = p && !f.elements.copia.checked && e.db.perfis.find((y) => y.id === p.id);
         if (!alvo) {
-          alvo = { id: novoId(nome, [SEM, ...e.db.perfis.map((y) => y.id)]), loja: lojaId };
+          alvo = { id: novoId(nome, e.db.perfis.map((y) => y.id)), loja: lojaId };
           e.db.perfis.push(alvo);
         }
         Object.assign(alvo, dados);
         e.db.definicoes.perfis_ativos[lojaId] = alvo.id;
       });
-      toast("Perfil guardado");
+      toast("Descontos guardados");
     },
   });
 }
@@ -202,7 +228,6 @@ function formCupao(c, lojaId) {
 
 export const acoes = {
   "editar-perfil": (el) => { const p = estado.db.perfis.find((x) => x.id === el.dataset.id); formPerfil(p, p.loja); },
-  "novo-perfil": (el) => formPerfil(null, el.dataset.loja),
   "novo-cupao": (el) => formCupao(null, el.dataset.loja),
   "editar-cupao": (el) => { const c = estado.db.cupoes.find((x) => x.id === el.dataset.id); formCupao(c, c.loja); },
   "regras-loja": (el) => {
@@ -226,10 +251,22 @@ export const acoes = {
   }),
 };
 export const mudancas = {
-  perfil: (el) => alterar((e) => { e.db.definicoes.perfis_ativos[el.dataset.loja] = el.value || null; }),
+  perfil: (el) => alterar((e) => { e.db.definicoes.perfis_ativos[el.dataset.loja] = el.value; }),
   camada: (el) => alterar((e) => {
     listaDe(e.db.perfis.find((p) => p.id === el.dataset.perfil), el.dataset.c)[el.dataset.i].ativo = el.checked;
   }),
+  "num-cartoes": (el) => alterar((e) => { e.db.perfis.find((p) => p.id === el.dataset.perfil).num_cartoes = Number(el.value); }),
+  cashback: (el) => alterar((e) => {
+    const b = e.db.perfis.find((p) => p.id === el.dataset.perfil).camada_b[el.dataset.i];
+    b.ativo = !!el.value;
+    if (el.value) b.aplica_a = el.value;
+  }),
+  limite: (el) => {
+    const n = lerNumero(el.value);
+    const valido = n === null || n > 0;
+    if (!valido) toast("Escreve um valor maior do que zero, ou deixa vazio");
+    alterar((e) => { if (valido) listaDe(e.db.perfis.find((p) => p.id === el.dataset.perfil), "a")[el.dataset.i].valor_maximo = n; });
+  },
   cupao: (el) => alterar((e) => { e.db.cupoes.find((c) => c.id === el.dataset.id).ativo = el.checked; }),
   criterio: (el) => alterar((e) => { e.db.definicoes.criterio_comparacao = el.value; }),
 };
