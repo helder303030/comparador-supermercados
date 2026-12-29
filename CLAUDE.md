@@ -22,6 +22,7 @@ PWA mobile-first (GitHub Pages) + Servidor MCP local (Node.js + Playwright) para
 
 - `motor/`: motor de cálculo partilhado pela PWA e pelo MCP, sem dependências. As regras de cálculo vivem **só** aqui, com testes (`npm test`).
 - `app/`: PWA em JavaScript puro, sem compilação; abre em `index.html`. Toda a escrita passa por `alterar()` em `app/estado.js`. Ficheiros novos da app têm de entrar na lista `BASE` do `sw.js`.
+- Sincronização: `app/sincronizacao.js` (estado ↔ documentos, sem rede) e `app/nuvem.js` (Firebase). Um documento por produto, preço, cupão ou artigo; o histórico é um documento por produto com o mapa `registos`.
 - `mcp-server/`: servidor local. Não duplicam cálculos.
 - A PWA não fala diretamente com o MCP: deixa o pedido no Firestore, tratado quando o PC e o Claude estiverem ligados.
 - Talões e cupões: ler texto colado e PDF com texto; fotos exigem sempre confirmação do utilizador.

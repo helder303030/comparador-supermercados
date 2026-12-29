@@ -44,11 +44,14 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 ## Fase 4: Login, sincronização e publicação
 
 - [x] Ativar o método Google em Authentication (consola Firebase)
-- [ ] Login Google na app
-- [ ] Autorizar o domínio do GitHub Pages em Authentication e limitar a `apiKey` a esse domínio
-- [ ] Regras do Firestore: acesso só às duas contas autorizadas
-- [ ] Ligação ao Firebase Firestore em tempo real
-- [ ] Publicação no GitHub Pages
+- [x] Login Google na app
+- [x] Autorizar o domínio do GitHub Pages em Authentication
+- [ ] Limitar a `apiKey` ao domínio da app e ao `firebaseapp.com` (opcional)
+- [x] Regras do Firestore escritas e testadas (`firestore.rules`)
+- [ ] Colar as regras na consola com os dois emails
+- [x] Sincronização em tempo real com o Firestore (testada com emulador)
+- [ ] Confirmar a sincronização nos dois telemóveis reais
+- [x] Publicação no GitHub Pages
 
 ## Fase 5: Servidor MCP local + Playwright
 

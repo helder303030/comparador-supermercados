@@ -40,6 +40,9 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .btn.principal { background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); }
 .btn.perigo { color: var(--perigo); }
 .btn.redondo { width: 44px; padding: 0; flex: none; font-size: 1.2rem; }
+[data-acao=dados]::before { content: ""; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; border: 2px solid var(--suave); }
+[data-fase=ligado]::before { background: var(--acento); border-color: var(--acento); }
+[data-fase=sem_acesso]::before, [data-fase=erro]::before { background: var(--perigo); border-color: var(--perigo); }
 .barra, .acoes { display: flex; gap: 8px; flex-wrap: wrap; }
 .barra input { flex: 1; min-width: 0; }
 input:not([type=checkbox], [type=file]), select, textarea { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--linha); border-radius: 10px; background: var(--papel); }

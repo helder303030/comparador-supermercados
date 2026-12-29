@@ -1,4 +1,5 @@
 import { chaveProduto } from "../motor/index.js";
+import { diferencas, iguais } from "./sincronizacao.js";
 
 const CHAVE = "comparador-supermercados";
 const ouvintes = new Set();
@@ -41,20 +42,34 @@ export async function carregar() {
   addEventListener("storage", (e) => {
     if (e.key !== CHAVE || !e.newValue) return;
     estado = normalizar(JSON.parse(e.newValue));
-    avisar();
+    avisar(true, true);
   });
 }
 
-const avisar = (contas = true) => { if (contas) revisao++; ouvintes.forEach((f) => f()); };
+const avisar = (contas = true, remoto = false) => { if (contas) revisao++; ouvintes.forEach((f) => f(remoto)); };
 export const aoMudar = (f) => ouvintes.add(f);
+let enviar = () => {};
+/** Regista quem recebe cada alteração local para a sincronizar. */
+export const aoAlterar = (f) => { enviar = f; };
 
-/** `contas: false` quando a mudança não afeta preços (ex.: riscar artigos). Único ponto de escrita: na Fase 4 passa também a gravar no Firestore. */
+/** `contas: false` quando a mudança não afeta preços (ex.: riscar artigos). Único ponto de escrita: guarda no aparelho e sincroniza. */
 export function alterar(fn, { contas = true } = {}) {
   const novo = structuredClone(estado);
   fn(novo);
   localStorage.setItem(CHAVE, JSON.stringify(novo)); // se falhar (sem espaço), nada muda no ecrã
+  const antes = estado;
   estado = novo;
   avisar(contas);
+  enviar(JSON.parse(JSON.stringify(diferencas(antes, novo))));
+}
+/** Dados vindos do servidor: substituem os locais sem voltarem a ser enviados. */
+export function receber(x) {
+  const novo = normalizar(structuredClone(x));
+  if (iguais(novo, estado)) return;
+  const contas = !iguais([novo.db, novo.lista], [estado.db, estado.lista]);
+  localStorage.setItem(CHAVE, JSON.stringify(novo));
+  estado = novo;
+  avisar(contas, true);
 }
 export const substituir = (x) => { const n = normalizar(x); alterar((e) => Object.assign(e, n)); };
 

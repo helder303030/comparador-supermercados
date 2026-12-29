@@ -2,6 +2,7 @@ import { html, hoje, numero, uid, nomeCompleto } from "../util.js";
 import { estado, alterar, substituir, normalizar, produto, gravarOferta } from "../estado.js";
 import { abrirDialogo, campo, escolha, valorNumero, toast } from "../dialogos.js";
 import { lerTalao, sugerirProduto } from "../leitura.js";
+import { nuvem, aoMudarNuvem, entrar, sair, tentarDeNovo } from "../nuvem.js";
 
 const CAMPO = { kg: "peso_kg", L: "volume_l", dose: "doses", rolo: "rolos", un: "unidades" };
 
@@ -16,7 +17,7 @@ async function importar(ficheiro) {
   let dados;
   try { dados = JSON.parse(await ficheiro.text()); } catch { throw new Error("O ficheiro não é um JSON válido."); }
   const n = normalizar(dados);
-  if (!confirm(`Substituir tudo o que está neste aparelho por ${n.db.produtos.length} produtos e ${n.db.ofertas.length} preços do backup?`)) return false;
+  if (!confirm(`Substituir tudo o que está neste aparelho por ${n.db.produtos.length} produtos e ${n.db.ofertas.length} preços do backup?${nuvem.email ? " Muda também nos outros aparelhos ligados." : ""}`)) return false;
   substituir(n);
   return true;
 }
@@ -110,19 +111,38 @@ function confirmarTalao(artigos, lojaId, data) {
   });
 }
 
+const FASES = {
+  a_abrir: "A preparar a ligação…", sem_conta: "Entra com a tua conta Google para partilhares a lista e os preços entre aparelhos.",
+  a_ligar: "A ligar…", ligado: "Sincronizado em tempo real.",
+  sem_internet: "Sem ligação. O que alterares fica guardado e é enviado depois.",
+  sem_acesso: "Esta conta ainda não está autorizada nas regras do Firebase. A app continua a funcionar só neste aparelho.",
+  erro: "Não foi possível sincronizar. A app continua a funcionar neste aparelho.",
+};
+const conta = () => html`<p class="nota">${nuvem.email ? html`<b>${nuvem.email}</b><br>` : ""}${FASES[nuvem.fase]}${nuvem.fase === "erro" ? ` (${nuvem.detalhe})` : ""}</p>
+  <div class="acoes">${nuvem.fase === "sem_conta" ? html`<button type="button" class="btn principal" data-op="entrar">Entrar com Google</button>` : ""}
+    ${["sem_acesso", "erro", "sem_internet"].includes(nuvem.fase) ? html`<button type="button" class="btn" data-op="repetir">Tentar de novo</button>` : ""}
+    ${nuvem.email ? html`<button type="button" class="btn" data-op="sair">Terminar sessão</button>` : ""}</div>`;
+
 export const acoes = {
   dados: () => {
     const d = abrirDialogo({
       titulo: "Dados",
-      corpo: html`<h3>Talão</h3><p class="nota">Atualiza os preços com o que pagaste.</p>
+      corpo: html`<h3>Sincronização</h3><div data-conta>${conta()}</div>
+        <h3>Talão</h3><p class="nota">Atualiza os preços com o que pagaste.</p>
         <button type="button" class="btn" data-op="talao">Ler talão (PDF ou texto)</button>
-        <h3>Cópia de segurança</h3><p class="nota">Por agora os dados ficam só neste aparelho. Exporta de vez em quando.</p>
+        <h3>Cópia de segurança</h3><p class="nota">Guarda um ficheiro com tudo. Exporta de vez em quando.</p>
         <div class="acoes"><button type="button" class="btn" data-op="exportar">Exportar</button>
           <label class="btn">Importar<input type="file" accept="application/json,.json" class="escondido" data-importar></label></div>
         <p class="nota">${estado.db.produtos.length} produtos · ${estado.db.ofertas.length} preços · ${estado.db.historico.length} registos no histórico</p>`,
       aoAbrir: (form, { erro, fechar }) => {
-        form.addEventListener("click", (ev) => {
+        const redesenhar = () => { form.querySelector("[data-conta]").innerHTML = conta(); };
+        const parar = aoMudarNuvem(redesenhar);
+        form.closest("dialog").addEventListener("close", parar);
+        form.addEventListener("click", async (ev) => {
           const op = ev.target.closest("[data-op]")?.dataset.op;
+          if (op === "entrar") erro(await entrar());
+          if (op === "sair") sair();
+          if (op === "repetir") tentarDeNovo();
           if (op === "exportar") exportar();
           if (op === "talao") { fechar(); lerTalaoForm(); }
         });

@@ -2,6 +2,7 @@ import { carregar, aoMudar, estado } from "./estado.js";
 import { garantirCalculo } from "./calculo.js";
 import { html } from "./util.js";
 import { toast } from "./dialogos.js";
+import { nuvem, aoMudarNuvem, iniciarNuvem } from "./nuvem.js";
 import * as lista from "./vistas/lista.js";
 import * as catalogo from "./vistas/catalogo.js";
 import * as descontos from "./vistas/descontos.js";
@@ -27,10 +28,13 @@ const ui = { vista: "lista", produto: null, plano: "recomendado", abertos: new S
 
 const identidade = (el) => el && el !== document.body && raiz.contains(el) ? JSON.stringify({ ...el.dataset, id2: el.id }) : null;
 
-function desenhar() {
+function desenhar(remoto = false) {
   const v = VISTAS[ui.vista];
-  const foco = identidade(document.activeElement);
-  if (v.precisaCalculo && estado.lista.length && !garantirCalculo(desenhar) && raiz.dataset.vista === ui.vista) {
+  const ativo = document.activeElement;
+  const foco = identidade(ativo);
+  // Se a mudança veio do outro telemóvel, não perder o que está a ser escrito aqui.
+  const escrito = remoto === true && foco && ativo.matches("input:not([type=checkbox])") ? ativo.value : null;
+  if (v.precisaCalculo && estado.lista.length && !garantirCalculo(() => desenhar()) && raiz.dataset.vista === ui.vista) {
     raiz.setAttribute("aria-busy", "true"); // mantém o resultado anterior até o novo estar pronto
     return;
   }
@@ -42,7 +46,11 @@ function desenhar() {
   document.getElementById("titulo").textContent = v.titulo;
   nav.innerHTML = html`${NAV.map(([k, t]) => html`<button data-ir="${k}" ${k === ui.vista ? html`aria-current="page"` : ""}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TRACOS[k]}"/></svg>${t}</button>`)}`;
-  if (foco) [...raiz.querySelectorAll("button,input,select")].find((el) => identidade(el) === foco)?.focus({ preventScroll: true });
+  if (foco) {
+    const el = [...raiz.querySelectorAll("button,input,select")].find((x) => identidade(x) === foco);
+    if (el && escrito !== null) el.value = escrito;
+    el?.focus({ preventScroll: true });
+  }
 }
 
 function ir(vista, extra = {}, historico = true) {
@@ -88,4 +96,7 @@ try {
 } catch (x) {
   raiz.innerHTML = html`<p class="vazio">Não foi possível abrir a app: ${x.message}</p>`;
 }
+const botaoDados = document.querySelector("[data-acao=dados]");
+aoMudarNuvem(() => { botaoDados.dataset.fase = nuvem.fase; });
+if (estado) iniciarNuvem();
 navigator.serviceWorker?.register("sw.js").catch(() => {});
