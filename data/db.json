@@ -134,6 +134,7 @@
           "tipo": "cartao_presente",
           "modo": "percentagem",
           "valor": 10,
+          "valor_maximo": null,
           "ativo": true,
           "reduz_elegivel": false,
           "acumula_com_cupoes": true
@@ -185,6 +186,7 @@
           "tipo": "cartao_presente",
           "modo": "percentagem",
           "valor": 10,
+          "valor_maximo": null,
           "ativo": true,
           "reduz_elegivel": false,
           "acumula_com_cupoes": true
@@ -243,6 +245,7 @@
           "tipo": "cartao_presente",
           "modo": "percentagem",
           "valor": 10,
+          "valor_maximo": null,
           "ativo": true,
           "reduz_elegivel": false,
           "acumula_com_cupoes": false

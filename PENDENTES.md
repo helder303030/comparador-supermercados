@@ -16,7 +16,9 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] `firebase-config.example.js`
 - [x] Motor de cálculo partilhado (`motor/`) com testes
 - [x] Formato dos dados documentado (`docs/modelo-dados.md`)
-- [ ] Confirmar a regra 3€/30€ do Poupa Mais (repete? loja ou combustível?) e o limite do 15/15 por cartão
+- [x] 3€/30€ repete a cada 30€ completos; 15/15 limitado a 100€ por cartão
+- [x] Limite de saldo do cartão presente (ex.: 200€ em ACP)
+- [ ] Confirmar se os 3€ do Poupa Mais são saldo em loja ou combustível
 - [ ] Validar as contas com um talão real de cada loja
 
 ## Fase 2: PWA com 5 separadores
@@ -48,6 +50,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 
 - [ ] Servidor MCP local com Playwright e Service Account
 - [ ] Links de pesquisa por loja
+- [ ] Ler os cupões da conta em cartaocontinente.pt (sessão iniciada pelo utilizador)
 - [ ] Fila de pedidos da PWA no Firestore
 - [ ] `atualizar_precos`
 - [ ] `calcular_orcamento`

@@ -61,7 +61,16 @@ export function calcularTalao(grupos, cupoes, perfil, fixos = {}) {
   let caixa = valor_compras;
   const pagamento = camadaA.filter((x) => !x.reduz_elegivel);
   for (const d of pagamento.filter((x) => x.modo === "valor")) caixa -= consumirFixo(d, caixa);
-  for (const d of pagamento.filter((x) => x.modo === "percentagem")) caixa -= pct(caixa, d.valor);
+  for (const d of pagamento.filter((x) => x.modo === "percentagem")) {
+    // `valor_maximo`: saldo comprado com desconto (ex.: 200€ em cartões ACP); o resto paga-se sem ele.
+    let coberto = caixa;
+    if (d.valor_maximo != null) {
+      const disponivel = fixos[d.id] ?? cent(d.valor_maximo);
+      coberto = Math.min(caixa, disponivel);
+      fixos[d.id] = disponivel - coberto;
+    }
+    caixa -= pct(coberto, d.valor);
+  }
 
   // 3. Cashback do cartão de crédito: sempre sobre o Valor de Caixa efetivo.
   const cashback = soma((perfil.camada_b ?? []).filter(ativo), (b) => pct(caixa, b.valor));

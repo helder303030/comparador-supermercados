@@ -111,6 +111,23 @@ test("2.ª unidade -50%", () => {
   assert.equal(calcularLoja(nova([o]), PD, [pedir("arroz-agulha", 5)], { hoje }).valor_caixa, 8);
 });
 
+test("exemplo real: 200€ no Pingo Doce com 2 cartões", () => {
+  const db = nova([artigo("arroz-agulha", 10)], (d) => usarPerfil(d, "pd-fds-15-15"));
+  const r = calcularLoja(db, PD, [pedir("arroz-agulha", 20)], { hoje });
+  assert.equal(r.valor_caixa, 180);
+  assert.equal(r.cashback, 5.4);
+  assert.equal(r.retorno_loja + r.retorno_combustivel, 78); // 2 x (15 + 15 + 9)
+  assert.equal(r.custo_liquido_total, 96.6);
+});
+
+test("ACP limitado a 200€: o excedente paga-se sem desconto", () => {
+  const db = nova([artigo("arroz-agulha", 10)], (d) => { usarPerfil(d, "pd-fds-15-15").camada_a[0].valor_maximo = 200; });
+  const caixa = (n) => calcularLoja(db, PD, [pedir("arroz-agulha", n)], { hoje }).valor_caixa;
+  assert.equal(caixa(20), 180);
+  assert.equal(caixa(25), 230);
+  assert.equal(caixa(5), 45);
+});
+
 test("um grupo Leve X Pague Y nunca é separado por talões", () => {
   const db = nova([artigo("arroz-agulha", 60, { promocao_quantidade: { tipo: "leve_pague", leve: 4, pague: 3.5 } })],
     (d) => usarPerfil(d, "pd-fds-15-15"));
