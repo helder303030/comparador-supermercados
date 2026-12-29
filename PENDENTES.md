@@ -41,7 +41,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 
 ## Fase 4: Login, sincronização e publicação
 
-- [ ] Ativar o método Google em Authentication (consola Firebase)
+- [x] Ativar o método Google em Authentication (consola Firebase)
 - [ ] Login Google na app
 - [ ] Autorizar o domínio do GitHub Pages em Authentication e limitar a `apiKey` a esse domínio
 - [ ] Regras do Firestore: acesso só às duas contas autorizadas
