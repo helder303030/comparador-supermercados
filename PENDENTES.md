@@ -48,9 +48,10 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Autorizar o domínio do GitHub Pages em Authentication
 - [ ] Limitar a `apiKey` ao domínio da app e ao `firebaseapp.com` (opcional)
 - [x] Regras do Firestore escritas e testadas (`firestore.rules`)
-- [ ] Colar as regras na consola com os dois emails
+- [x] Colar as regras na consola com os dois emails
 - [x] Sincronização em tempo real com o Firestore (testada com emulador)
-- [ ] Confirmar a sincronização nos dois telemóveis reais
+- [x] Login e ligação ao Firestore confirmados no 1.º telemóvel
+- [ ] Confirmar a sincronização com o 2.º telemóvel
 - [x] Publicação no GitHub Pages
 
 ## Fase 5: Servidor MCP local + Playwright
