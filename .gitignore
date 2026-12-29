@@ -12,3 +12,6 @@ backups/
 data/*.local.json
 taloes/
 perfil-browser/
+
+# Resultado do teste local dos sites
+mcp-server/resultado-teste.txt

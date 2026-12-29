@@ -56,6 +56,8 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 
 ## Fase 5: Servidor MCP local + Playwright
 
+- [x] Teste de viabilidade dos sites preparado (`mcp-server/TESTAR-SITES.bat`)
+- [ ] Correr o teste no PC (Windows) e analisar o resultado
 - [ ] Servidor MCP local com Playwright e Service Account
 - [ ] Links de pesquisa por loja
 - [ ] Ler os cupões da conta em cartaocontinente.pt (sessão iniciada pelo utilizador)
