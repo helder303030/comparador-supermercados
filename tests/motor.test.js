@@ -156,6 +156,15 @@ test("cashback só na compra do cartão presente, ou na compra toda", () => {
   assert.equal(habitual(25, (l) => { l("cb"); }).cashback, 0);
   assert.equal(habitual(25, (l) => { l("cb", { aplica_a: "tudo" }); }).cashback, 7.5);
 });
+test("cashback com limite: o que passar paga-se a débito", () => {
+  const r = (n, x) => habitual(n, (l) => { l("acp", { valor_maximo: 200 }); l("cb", x); }).cashback;
+  assert.equal(r(25, { valor_maximo: 100 }), 3); // ACP custa 180€: 100€ a crédito, 80€ a débito
+  assert.equal(r(25, { valor_maximo: 200 }), 5.4); // limite acima do que se paga
+  assert.equal(r(25, { valor_maximo: 20, aplica_a: "loja" }), 0.6); // 50€ na caixa, 20€ a crédito
+  assert.equal(r(25, { valor_maximo: 200, aplica_a: "tudo" }), 6); // ACP + 20€ na caixa
+  // Dois talões partilham o mesmo limite.
+  assert.equal(habitual(20, (l) => { l("15-15"); l("cb", { aplica_a: "loja", valor_maximo: 150 }); }).cashback, 4.5);
+});
 test("todas as escolhas ligadas repetem o exemplo dos 200€", () => {
   const r = habitual(20, (l) => { l("acp"); l("cb"); l("15-15"); });
   assert.deepEqual([r.valor_caixa, r.custo_liquido, r.custo_liquido_total], [180, 144.6, 96.6]);

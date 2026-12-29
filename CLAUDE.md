@@ -36,7 +36,7 @@ PWA mobile-first (GitHub Pages) + Servidor MCP local (Node.js + Playwright) para
 4. **Preços separados:** separar sempre `preco_normal`, `preco_imediato` e `retorno_cartao`.
 5. **Cashback de cartão de crédito:** incide SEMPRE sobre o Valor de Caixa efetivo (após descontos imediatos/cartão presente).
    - O cartão presente (ex.: ACP) é um meio de pagamento: baixa o Valor de Caixa, mas **não** o valor elegível para patamares.
-   - O cartão de cashback é opcional e pode servir para comprar o cartão presente, para pagar na loja, ou para os dois (`aplica_a`). Pagar a débito = sem cashback.
+   - O cartão de cashback é opcional e pode servir para comprar o cartão presente, para pagar na loja, ou para os dois (`aplica_a`). Tem um limite: o que passar de `valor_maximo` paga-se a débito, sem cashback. Os dois cartões podem ser usados na mesma compra.
    - Promoções da loja e forma de pagamento são escolhas independentes, cada uma com o seu interruptor. O Poupa Mais 3€/30€ existe sempre; o 15/15 só às vezes.
 6. **Vários cartões:** quando `num_cartoes > 1`, dividir automaticamente a lista em Talão 1, Talão 2, etc., e calcular os patamares (ex.: 15/15 e 3€/30€) individualmente por talão.
    - Escolher a divisão com **maior benefício**, não a mais equilibrada (130€ = 100€ + 30€, e não 65€ + 65€), sem separar grupos "Leve X Pague Y".

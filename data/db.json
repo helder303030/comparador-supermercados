@@ -134,6 +134,7 @@
           "id": "cb",
           "nome": "Cartão de crédito com cashback",
           "valor": 3,
+          "valor_maximo": null,
           "aplica_a": "tudo",
           "ativo": false
         }
@@ -176,6 +177,7 @@
           "id": "cb",
           "nome": "Cartão de crédito com cashback",
           "valor": 3,
+          "valor_maximo": null,
           "aplica_a": "cartao_presente",
           "ativo": false
         }
@@ -217,6 +219,7 @@
           "id": "cb",
           "nome": "Cartão de crédito com cashback",
           "valor": 3,
+          "valor_maximo": null,
           "aplica_a": "tudo",
           "ativo": false
         }

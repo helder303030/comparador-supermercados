@@ -77,8 +77,17 @@ export function calcularTalao(grupos, cupoes, perfil, fixos = {}) {
   // 3. Cashback do cartão de crédito: sempre sobre o que se paga de facto com ele. Serve para
   // comprar o cartão presente, para pagar o resto na loja, ou para os dois ("tudo").
   const naLoja = Math.max(0, caixa - prePago);
-  const cashback = soma((perfil.camada_b ?? []).filter(ativo),
-    (b) => pct({ cartao_presente: caixa - naLoja, loja: naLoja }[b.aplica_a] ?? caixa, b.valor));
+  // `valor_maximo`: quanto se paga com ele antes de atingir o limite; o excedente vai a débito.
+  const cashback = soma((perfil.camada_b ?? []).filter(ativo), (b) => {
+    let pago = { cartao_presente: caixa - naLoja, loja: naLoja }[b.aplica_a] ?? caixa;
+    if (b.valor_maximo != null) {
+      const chave = `cashback:${b.id}`;
+      const disponivel = fixos[chave] ?? cent(b.valor_maximo);
+      pago = Math.min(pago, disponivel);
+      fixos[chave] = disponivel - pago;
+    }
+    return pct(pago, b.valor);
+  });
 
   // 4. Saldo em loja e combustível.
   let retorno_loja = soma(grupos, (g) => g.retorno);

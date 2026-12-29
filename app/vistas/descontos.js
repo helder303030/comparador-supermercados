@@ -58,6 +58,9 @@ export function desenhar() {
           <select data-muda="cashback" data-perfil="${p.id}" data-i="${c.i}">
           ${[["", "Não uso (débito ou dinheiro)"], ...(prePagos.length ? [["cartao_presente", "Para comprar o cartão presente"], ["loja", "Para pagar na loja"], ["tudo", "Nos dois: cartão presente e loja"]] : [["tudo", "Para pagar na loja"]])]
             .map(([v, t]) => html`<option value="${v}" ${v === uso ? html`selected` : ""}>${t}</option>`)}</select></label>
+          ${uso ? html`<label class="campo recuado"><span>Valor a pagar com ele <small>(€, vazio = tudo)</small></span>
+            <input inputmode="decimal" autocomplete="off" data-muda="limite" data-perfil="${p.id}" data-c="b" data-i="${c.i}" value="${c.d.valor_maximo == null ? "" : numero(c.d.valor_maximo)}">
+            <small>O que passar deste valor conta como débito, sem cashback.</small></label>` : ""}
           ${uso === "cartao_presente" && !prePagos.some((x) => x.d.ativo !== false) ? html`<p class="alerta">Sem efeito: o cartão presente está desligado.</p>`
             : uso === "loja" && prePagos.some((x) => x.d.ativo !== false && x.d.modo === "percentagem" && x.d.valor_maximo == null)
               ? html`<p class="alerta">Sem efeito: o cartão presente cobre a compra toda. Indica acima o valor em cartões.</p>` : ""}`;
@@ -95,7 +98,8 @@ const blocos = {
     visto("Acumula com cupões de toda a loja", "acumula_com_cupoes", d.acumula_com_cupoes !== false),
     visto("Exclusivo", "exclusivo", !!d.grupo_exclusivo, { ajuda: "Se houver vários exclusivos ligados, a app usa só o que poupa mais" })],
   b: (d = {}) => [campo("Nome", "nome", d.nome), campo("Cashback", "valor", d.valor, { tipo: "numero", sufixo: "%" }),
-    escolha("Uso-o para", "aplica_a", [["loja", "Pagar na loja"], ["cartao_presente", "Comprar o cartão presente"], ["tudo", "Os dois"]], d.aplica_a ?? "tudo")],
+    escolha("Uso-o para", "aplica_a", [["loja", "Pagar na loja"], ["cartao_presente", "Comprar o cartão presente"], ["tudo", "Os dois"]], d.aplica_a ?? "tudo"),
+    campo("Valor a pagar com ele", "valor_maximo", d.valor_maximo, { tipo: "numero", sufixo: "€, opcional", ajuda: "Se tiver limite: o resto conta como débito" })],
   c: (d = {}) => [campo("Nome", "nome", d.nome), campo("Saldo em cartão", "valor", d.valor, { tipo: "numero", sufixo: "%" }),
     campo("Máximo por cartão", "max_por_cartao", d.max_por_cartao, { tipo: "numero", sufixo: "€, opcional" }),
     visto("Acumula com cupões de toda a loja", "acumula_com_cupoes", d.acumula_com_cupoes !== false),
@@ -148,7 +152,7 @@ function formPerfil(p, lojaId) {
           d.valor_maximo = d.modo === "percentagem" && !d.reduz_elegivel ? num("valor_maximo", "limite") : null;
         }
         if (k !== "p") d.valor = num("valor", "valor", { obrigatorio: true, max: d.modo === "valor" ? Infinity : 100 });
-        if (k === "b") d.aplica_a = el("aplica_a").value;
+        if (k === "b") { d.aplica_a = el("aplica_a").value; d.valor_maximo = num("valor_maximo", "valor a pagar", { min: 0.01 }); }
         if (k === "a" || k === "c") {
           d.acumula_com_cupoes = el("acumula_com_cupoes").checked;
           if (el("exclusivo").checked) d.grupo_exclusivo = "exclusivos"; else delete d.grupo_exclusivo;
@@ -265,7 +269,7 @@ export const mudancas = {
     const n = lerNumero(el.value);
     const valido = n === null || n > 0;
     if (!valido) toast("Escreve um valor maior do que zero, ou deixa vazio");
-    alterar((e) => { if (valido) listaDe(e.db.perfis.find((p) => p.id === el.dataset.perfil), "a")[el.dataset.i].valor_maximo = n; });
+    alterar((e) => { if (valido) listaDe(e.db.perfis.find((p) => p.id === el.dataset.perfil), el.dataset.c)[el.dataset.i].valor_maximo = n; });
   },
   cupao: (el) => alterar((e) => { e.db.cupoes.find((c) => c.id === el.dataset.id).ativo = el.checked; }),
   criterio: (el) => alterar((e) => { e.db.definicoes.criterio_comparacao = el.value; }),
