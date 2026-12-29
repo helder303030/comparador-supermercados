@@ -68,3 +68,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [ ] `atualizar_precos`
 - [ ] `calcular_orcamento`
 - [ ] `adicionar_ao_carrinho`
+
+## Ideias para mais tarde
+
+- [ ] Cartão presente ACP também na Wells (por agora, só no Pingo Doce)
