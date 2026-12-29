@@ -4,4 +4,5 @@ export { calcularOrcamento, calcularLoja, perfilAtivo } from "./orcamento.js";
 export { escolherVencedor, textoPrecoUnitario } from "./ofertas.js";
 export { dividirTaloes, retornoPatamar } from "./taloes.js";
 export { cupaoValido } from "./descontos.js";
+export { cashbackRestante, cashbackGanho } from "./cartoes.js";
 export { chaveProduto } from "./util.js";

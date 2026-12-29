@@ -19,6 +19,8 @@ export function normalizar(x) {
   db.cupoes ??= [];
   db.ofertas ??= [];
   db.historico ??= [];
+  db.cartoes ??= [];
+  db.movimentos ??= [];
   db.definicoes ??= {};
   db.definicoes.perfis_ativos ??= {};
   db.definicoes.lojas ??= {};

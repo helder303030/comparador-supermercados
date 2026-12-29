@@ -3,6 +3,7 @@ import { estado, alterar, loja, produto, categorias } from "../estado.js";
 import { chaveProduto } from "../../motor/index.js";
 import { calculo } from "../calculo.js";
 import { toast } from "../dialogos.js";
+import { planoPagamento } from "./cartoes.js";
 import { semResultado, tresValores, qtdTexto } from "./orcamento.js";
 
 export const titulo = "Lista por loja";
@@ -52,7 +53,9 @@ export function desenhar(ui) {
             .map((v, k) => v && `${euro(v)} em ${k ? "combustível" : "loja"}`).filter(Boolean).join(" + ")}</p>` : ""}</div>`;
       })}
       ${l.taxa_entrega ? html`<p class="nota">Acresce a taxa de entrega: ${euro(l.taxa_entrega)}</p>` : ""}
-      <div class="acoes"><button class="btn" data-acao="partilhar" data-loja="${l.loja}">Partilhar lista</button></div></section>`)}
+      ${planoPagamento(l)}
+      <div class="acoes"><button class="btn" data-acao="partilhar" data-loja="${l.loja}">Partilhar lista</button>
+        ${estado.db.cartoes.length ? html`<button class="btn" data-acao="registar-compra" data-loja="${l.loja}" data-divisao="${r.divisao.lojas.includes(l) ? "1" : ""}">Já paguei: registar</button>` : ""}</div></section>`)}
     ${Object.keys(estado.riscados).length ? html`<div class="acoes"><button class="btn" data-acao="limpar-riscados">Limpar riscados</button></div>` : ""}`;
 }
 

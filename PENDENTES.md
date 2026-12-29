@@ -32,6 +32,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Exportar/Importar JSON (backup local)
 - [x] Registo de talão por texto colado ou PDF, com confirmação
 - [x] Promoções e formas de pagamento separadas, a pedido do utilizador
+- [x] Carteira de cartões com cashback, limite mensal e registo de pagamentos
 - [ ] Experimentar a app nos telemóveis reais
 - [ ] Afinar a leitura de talões com um talão verdadeiro (o formato é uma estimativa)
 

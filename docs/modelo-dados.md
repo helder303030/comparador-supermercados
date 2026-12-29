@@ -38,12 +38,17 @@ Valores em euros nos dados; o motor calcula em cêntimos. Chave de preços: `pro
 ## Perfil
 
 - `camada_a`: `{ modo: "percentagem"|"valor", valor, reduz_elegivel }`. Usar `reduz_elegivel: true` só para descontos imediatos; `false` para cartão presente e vales. `valor_maximo` (opcional) limita o saldo com desconto por loja, ex.: 200€ em cartões ACP.
-- `camada_b`: cashback, com `aplica_a`: `cartao_presente` (só o que custou o cartão presente), `loja` (só o que se paga na caixa) ou `tudo`. `valor_maximo` (opcional) é quanto se paga com esse cartão nesta loja; o excedente conta como débito. Sem limite, a taxa de entrega conta em `loja` e `tudo`.
+- `pagamento`: `{ cartao_presente: [ids], loja: [ids] }`, cartões por ordem de uso para comprar o cartão presente e para pagar na caixa (inclui a taxa de entrega).
 - `grupo_exclusivo`: dos descontos ligados com o mesmo grupo, o motor usa só o melhor (ex.: cupão 15% e Carrega 10%).
 - `base-<loja>`: conjunto "Habitual" de cada loja, com cada promoção e pagamento num interruptor próprio.
 - `camada_c.percentagens`: saldo em cartão, sobre o valor elegível.
 - `camada_c.patamares`: `{ limiar, retorno_loja, retorno_combustivel, repetir_a_cada_patamar, max_por_cartao }`. `max_por_cartao` é o total em euros (loja + combustível) por talão.
 - `acumula_com_cupoes: false`: não se junta a cupões de loja inteira; o motor escolhe o melhor.
+
+## Cartões e movimentos
+
+- `cartoes`: `{ id, nome, cashback_pct, limite_mensal }`. `limite_mensal` é o máximo de **cashback** por mês civil, em euros (`null` = sem limite). Débito tem `cashback_pct: 0`. Nunca guardar números de cartão.
+- `movimentos`: `{ id, cartao_id, data, valor, cashback_pct, nota }`, pagamentos registados. `ajuste` (opcional) são euros de cashback a somar ao já ganho, quando o utilizador corrige à mão o que falta. O que falta do limite calcula-se a partir dos movimentos do mês.
 
 ## Definições
 

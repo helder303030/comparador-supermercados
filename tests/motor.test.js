@@ -11,6 +11,7 @@ const nova = (ofertas = [], mudar = () => {}) => {
   const db = structuredClone(semente);
   db.perfis.push(...structuredClone(exemplos));
   db.definicoes.perfis_ativos = {};
+  db.cartoes = [{ id: "cb", nome: "Crédito", cashback_pct: 3, limite_mensal: null }, { id: "deb", nome: "Débito", cashback_pct: 0, limite_mensal: null }];
   db.ofertas = ofertas.map((o, i) => ({ id: `o${i}`, loja: PD, variante: null, retorno_cartao: 0, preco_imediato: null, ...o }));
   mudar(db);
   return db;
@@ -136,8 +137,8 @@ test("ACP limitado a 200€: o excedente paga-se sem desconto", () => {
 const habitual = (n, mudar) => {
   const db = nova([artigo("arroz-agulha", 10)], (d) => {
     const p = usarPerfil(d, "base-pingo-doce");
-    const ligar = (id, x = {}) => Object.assign([...p.camada_a, ...p.camada_b, ...p.camada_c.patamares].find((y) => y.id === id), { ativo: true, ...x });
-    mudar(ligar);
+    const ligar = (id, x = {}) => Object.assign([...p.camada_a, ...p.camada_c.patamares].find((y) => y.id === id), { ativo: true, ...x });
+    mudar(ligar, p.pagamento, d);
   });
   return calcularLoja(db, PD, [pedir("arroz-agulha", n)], { hoje });
 };
@@ -145,28 +146,49 @@ test("Pingo Doce sem 15/15: só o Poupa Mais, que está sempre ligado", () => {
   const r = habitual(10, () => {});
   assert.deepEqual([r.valor_caixa, r.cashback, r.retorno_loja, r.retorno_combustivel], [100, 0, 0, 9]);
 });
-test("cashback só na compra do cartão presente, ou na compra toda", () => {
-  const acp = (l) => l("acp", { valor_maximo: 200 });
-  // 250€: 200€ em cartões ACP custam 180€; os outros 50€ vão a débito.
-  assert.deepEqual([habitual(25, (l) => { acp(l); l("cb"); })].map((r) => [r.valor_caixa, r.cashback]), [[230, 5.4]]);
-  assert.equal(habitual(25, (l) => { acp(l); l("cb", { aplica_a: "tudo" }); }).cashback, 6.9);
-  assert.equal(habitual(25, (l) => { acp(l); l("cb", { aplica_a: "loja" }); }).cashback, 1.5); // só os 50€ na caixa
-  assert.equal(habitual(25, (l) => { l("cb", { aplica_a: "loja" }); }).cashback, 7.5);
-  assert.equal(habitual(25, (l) => { acp(l); }).cashback, 0);
-  assert.equal(habitual(25, (l) => { l("cb"); }).cashback, 0);
-  assert.equal(habitual(25, (l) => { l("cb", { aplica_a: "tudo" }); }).cashback, 7.5);
+// 250€: 200€ em cartões ACP custam 180€; os outros 50€ pagam-se na caixa.
+const compra250 = (cartao_presente, loja, limite = null, mov = []) => habitual(25, (l, pag, d) => {
+  l("acp", { valor_maximo: 200 });
+  Object.assign(pag, { cartao_presente, loja });
+  d.cartoes[0].limite_mensal = limite;
+  d.cartoes.push({ id: "cb2", nome: "Outro", cashback_pct: 2, limite_mensal: null });
+  d.movimentos = mov;
 });
-test("cashback com limite: o que passar paga-se a débito", () => {
-  const r = (n, x) => habitual(n, (l) => { l("acp", { valor_maximo: 200 }); l("cb", x); }).cashback;
-  assert.equal(r(25, { valor_maximo: 100 }), 3); // ACP custa 180€: 100€ a crédito, 80€ a débito
-  assert.equal(r(25, { valor_maximo: 200 }), 5.4); // limite acima do que se paga
-  assert.equal(r(25, { valor_maximo: 20, aplica_a: "loja" }), 0.6); // 50€ na caixa, 20€ a crédito
-  assert.equal(r(25, { valor_maximo: 200, aplica_a: "tudo" }), 6); // ACP + 20€ na caixa
-  // Dois talões partilham o mesmo limite.
-  assert.equal(habitual(20, (l) => { l("15-15"); l("cb", { aplica_a: "loja", valor_maximo: 150 }); }).cashback, 4.5);
+const pagos = (r) => r.pagamentos.map((x) => [x.uso, x.cartao_id, x.valor, x.cashback]);
+test("cartões: cada uso tem o seu cartão", () => {
+  assert.equal(compra250([], []).cashback, 0);
+  assert.equal(compra250(["cb"], ["deb"]).cashback, 5.4);
+  assert.equal(compra250(["deb"], ["cb"]).cashback, 1.5);
+  assert.deepEqual(pagos(compra250(["cb"], ["cb2"])), [["cartao_presente", "cb", 180, 5.4], ["loja", "cb2", 50, 1]]);
+  assert.deepEqual(compra250(["cb"], []).pre_pagos, [{ id: "acp", nome: "Cartão presente ACP", saldo: 200 }]);
+});
+test("cartões: ao atingir o limite passa para o seguinte", () => {
+  assert.deepEqual(pagos(compra250(["cb", "deb"], ["cb", "deb"], 3)),
+    [["cartao_presente", "cb", 100, 3], ["cartao_presente", "deb", 80, 0], ["loja", "deb", 50, 0]]);
+  assert.deepEqual(pagos(compra250(["cb", "cb2"], ["deb"], 3))[1], ["cartao_presente", "cb2", 80, 1.6]);
+  assert.deepEqual(pagos(compra250(["cb"], ["deb"], 3))[0], ["cartao_presente", "cb", 180, 3]); // sem 2.º cartão
+});
+test("cartões: só contam os pagamentos do próprio mês", () => {
+  const m = (data, valor) => ({ id: data, cartao_id: "cb", data, valor, cashback_pct: 3 });
+  assert.equal(compra250(["cb"], [], 5, [m("2026-12-31", 500), m("2027-01-01", 100)]).cashback, 2); // já ganhou 3€
+  assert.equal(compra250(["cb"], [], 5, [m("2027-01-01", 900)]).cashback, 0);
+});
+test("cartões: ajuste manual do que falta, e apagar repõe", () => {
+  const compra = { id: "a", cartao_id: "cb", data: "2027-01-01", valor: 100, cashback_pct: 3 };
+  const ajuste = { id: "b", cartao_id: "cb", data: "2027-01-02", valor: 0, cashback_pct: 0, ajuste: 1.5 };
+  assert.equal(compra250(["cb"], [], 5, [compra, ajuste]).cashback, 0.5);
+  assert.equal(compra250(["cb"], [], 5, [compra, { ...ajuste, ajuste: -3 }]).cashback, 5);
+});
+test("cartões: dois talões e duas lojas partilham o mesmo limite", () => {
+  assert.equal(habitual(20, (l, pag, d) => { l("15-15"); pag.loja = ["cb"]; d.cartoes[0].limite_mensal = 4; }).cashback, 4);
+  const db = nova([artigo("arroz-agulha", 100), artigo("sal", 200), artigo("arroz-agulha", 200, { loja: "continente" }), artigo("sal", 100, { loja: "continente" })],
+    (d) => { for (const l of [PD, "continente"]) usarPerfil(d, `base-${l}`, l).pagamento.loja = ["cb"]; d.cartoes[0].limite_mensal = 4; });
+  const r = calcularOrcamento(db, [pedir("arroz-agulha"), pedir("sal")], { hoje });
+  assert.equal(r.recomendacao.dividir, true);
+  assert.equal(r.divisao.lojas.reduce((s, l) => s + l.cashback, 0), 4);
 });
 test("todas as escolhas ligadas repetem o exemplo dos 200€", () => {
-  const r = habitual(20, (l) => { l("acp"); l("cb"); l("15-15"); });
+  const r = habitual(20, (l, pag) => { l("acp"); l("15-15"); pag.cartao_presente = ["cb"]; });
   assert.deepEqual([r.valor_caixa, r.custo_liquido, r.custo_liquido_total], [180, 144.6, 96.6]);
 });
 test("Continente: cupão 15% e Carrega 10% ligados não somam, usa-se o melhor", () => {

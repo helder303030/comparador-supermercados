@@ -129,16 +129,6 @@
           "grupo_exclusivo": "exclusivos"
         }
       ],
-      "camada_b": [
-        {
-          "id": "cb",
-          "nome": "Cartão de crédito com cashback",
-          "valor": 3,
-          "valor_maximo": null,
-          "aplica_a": "tudo",
-          "ativo": false
-        }
-      ],
       "camada_c": {
         "percentagens": [
           {
@@ -152,6 +142,10 @@
           }
         ],
         "patamares": []
+      },
+      "pagamento": {
+        "cartao_presente": [],
+        "loja": []
       }
     },
     {
@@ -170,16 +164,6 @@
           "ativo": false,
           "reduz_elegivel": false,
           "acumula_com_cupoes": true
-        }
-      ],
-      "camada_b": [
-        {
-          "id": "cb",
-          "nome": "Cartão de crédito com cashback",
-          "valor": 3,
-          "valor_maximo": null,
-          "aplica_a": "cartao_presente",
-          "ativo": false
         }
       ],
       "camada_c": {
@@ -206,6 +190,10 @@
             "ativo": false
           }
         ]
+      },
+      "pagamento": {
+        "cartao_presente": [],
+        "loja": []
       }
     },
     {
@@ -214,19 +202,13 @@
       "loja": "auchan",
       "num_cartoes": 1,
       "camada_a": [],
-      "camada_b": [
-        {
-          "id": "cb",
-          "nome": "Cartão de crédito com cashback",
-          "valor": 3,
-          "valor_maximo": null,
-          "aplica_a": "tudo",
-          "ativo": false
-        }
-      ],
       "camada_c": {
         "percentagens": [],
         "patamares": []
+      },
+      "pagamento": {
+        "cartao_presente": [],
+        "loja": []
       }
     }
   ],
@@ -257,5 +239,7 @@
         "teto_rigido": false
       }
     }
-  }
+  },
+  "cartoes": [],
+  "movimentos": []
 }

@@ -1,6 +1,7 @@
-import { cent, euros, pct, soma } from "./util.js";
+import { cent, euros, soma } from "./util.js";
 import { escolherVencedor, textoPrecoUnitario } from "./ofertas.js";
 import { cupaoValido, custoPor, otimizarDescontos } from "./descontos.js";
+import { carteira, pagarCom } from "./cartoes.js";
 
 const SEM_DESCONTOS = { id: "sem-descontos", num_cartoes: 1 };
 
@@ -19,9 +20,9 @@ function obterProduto(db, item) {
 }
 
 /** Contas internas (cêntimos) de um cabaz numa loja. */
-function calcularInterno(db, loja, itens, hoje) {
+function calcularInterno(db, loja, itens, hoje, cartoes = carteira(db, hoje)) {
   const criterio = db.definicoes?.criterio_comparacao ?? "com_combustivel";
-  const perfil = perfilAtivo(db, loja);
+  const perfil = { ...perfilAtivo(db, loja), cartoes };
   const cupoes = (db.cupoes ?? []).filter((c) => cupaoValido(c, loja, hoje));
   const ofertas = (db.ofertas ?? []).filter((o) => o.loja === loja);
   // Cupões de produto/categoria podem mudar o vencedor. Parte-se de todos e retiram-se
@@ -42,9 +43,12 @@ function calcularInterno(db, loja, itens, hoje) {
     assumidos = usados;
   }
   const taxa_entrega = linhas.length ? cent(db.definicoes?.lojas?.[loja]?.taxa_entrega) : 0;
-  const cashbackTaxa = soma((perfil.camada_b ?? []).filter((b) => b.ativo !== false && b.aplica_a !== "cartao_presente" && b.valor_maximo == null), (b) => pct(taxa_entrega, b.valor));
+  const pagoTaxa = pagarCom(perfil.pagamento?.loja, taxa_entrega, r.cartoes).map((x) => ({ uso: "loja", ...x }));
+  const cashbackTaxa = soma(pagoTaxa, (x) => x.cashback);
   const teto = db.definicoes?.lojas?.[loja]?.teto_compras;
   return { ...r, loja, linhas, em_falta, taxa_entrega,
+    pagamentos: [...r.taloes.flatMap((t) => t.pagamentos), ...pagoTaxa],
+    pre_pagos: r.taloes.flatMap((t) => t.pre_pagos),
     caixa: r.caixa + taxa_entrega, cashback: r.cashback + cashbackTaxa,
     liquido: r.liquido + taxa_entrega - cashbackTaxa,
     liquido_total: r.liquido_total + taxa_entrega - cashbackTaxa,
@@ -58,6 +62,17 @@ const totais = (r) => ({
   custo_liquido_total: euros(r.liquido_total),
 });
 
+/** Junta por chave as parcelas dos vários talões. */
+function juntar(lista, chave, campos) {
+  const m = new Map();
+  for (const x of lista) {
+    const k = chave(x);
+    if (!m.has(k)) m.set(k, { ...x });
+    else for (const c of campos) m.get(k)[c] += x[c];
+  }
+  return [...m.values()].map((x) => ({ ...x, ...Object.fromEntries(campos.map((c) => [c, euros(x[c])])) }));
+}
+
 function apresentar(r) {
   const avisos = r.linhas.flatMap((l) => l.avisos);
   if (r.excesso_teto) {
@@ -66,6 +81,8 @@ function apresentar(r) {
   }
   return {
     loja: r.loja, completo: r.em_falta.length === 0, em_falta: r.em_falta, ...totais(r),
+    pagamentos: juntar(r.pagamentos, (x) => `${x.uso}|${x.cartao_id}`, ["valor", "cashback"]),
+    pre_pagos: juntar(r.pre_pagos, (x) => x.id, ["saldo"]),
     taxa_entrega: euros(r.taxa_entrega), cupoes_aplicados: r.cupoes, avisos,
     linhas: r.linhas.map((l) => ({
       produto_id: l.produto.id, variante: l.item.variante ?? null, categoria: l.produto.categoria,
@@ -147,8 +164,14 @@ export function calcularOrcamento(db, itens, { hoje = hojeLocal() } = {}) {
     if (!melhor || valor < melhor.valor) melhor = { plano, valor };
   }
 
-  const partes = lojas.map((l) => calc(l, daLoja(melhor.plano, l))).filter((r) => r.linhas.length);
-  const poupanca = unica ? custo(unica) - melhor.valor : null;
+  // O limite mensal de um cartão é um só: a segunda loja recebe o que sobrou da primeira.
+  let cartoes = carteira(db, hoje);
+  const partes = lojas.filter((l) => daLoja(melhor.plano, l).length).map((l) => {
+    const r = calcularInterno(db, l, daLoja(melhor.plano, l).map((i) => itens[i]), hoje, cartoes);
+    cartoes = r.cartoes;
+    return r;
+  });
+  const poupanca = unica ? custo(unica) - soma(partes, custo) : null;
   const dividir = partes.length > 1 &&
     (poupanca === null || (poupanca > 0 && poupanca >= cent(def.poupanca_minima_dividir)));
   const escolhidas = dividir ? partes : unica ? [unica] : partes;

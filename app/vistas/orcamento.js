@@ -2,6 +2,7 @@ import { html, euro, numero, nomeCompleto } from "../util.js";
 import { estado, loja, produto } from "../estado.js";
 import { calculo } from "../calculo.js";
 import { formPreco } from "./catalogo.js";
+import { planoPagamento } from "./cartoes.js";
 
 export const titulo = "Orçamento";
 export const precisaCalculo = true;
@@ -51,6 +52,7 @@ export function desenhar(ui) {
       ${l.linhas.length ? html`<details data-det="orc-${l.loja}" ${ui.abertos.has(`orc-${l.loja}`) ? html`open` : ""}><summary>Contas e artigos escolhidos</summary>
         <dl class="contas">${[["Compras", l.valor_compras], ["Conta para bónus", l.valor_elegivel], ["Taxa de entrega", l.taxa_entrega], ["Cashback", -l.cashback],
           ["Saldo em loja", -l.retorno_loja], ["Combustível", -l.retorno_combustivel]].filter(([, v], i) => i === 0 || v).map(([t, v]) => html`<div><dt>${t}</dt><dd>${euro(v)}</dd></div>`)}</dl>
+        ${planoPagamento(l)}
         <ul>${l.linhas.map((x) => html`<li class="linha"><span>${nomeItem(x)}<small>${[x.marca || x.nome, x.texto_preco_unitario].filter(Boolean).join(" · ")}</small></span>
           <b>${euro(x.valor)}<small>${qtdTexto(x.embalagens, estado.db.ofertas.find((o) => o.id === x.oferta_id)?.a_peso)}</small></b></li>`)}</ul></details>` : ""}
     </section>`)}`;

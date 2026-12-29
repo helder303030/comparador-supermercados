@@ -1,6 +1,7 @@
 import { cent, pct, soma, repartir } from "./util.js";
 import { cupaoAbrange } from "./ofertas.js";
 import { dividirTaloes, retornoPatamar } from "./taloes.js";
+import { pagarCom } from "./cartoes.js";
 
 const MAX_COMBINACOES = 4096;
 const ORDEM_AMBITO = { produto_especifico: 0, categoria: 1, loja_inteira: 2 };
@@ -18,7 +19,7 @@ const colidem = (a, b, grupos) => (!a.acumula || !b.acumula) &&
   grupos.some((g) => cupaoAbrange(a, g.produto, g.oferta) && cupaoAbrange(b, g.produto, g.oferta));
 
 /** Contas de um talão. Devolve null se a combinação de cupões não for permitida. */
-export function calcularTalao(grupos, cupoes, perfil, fixos = {}) {
+export function calcularTalao(grupos, cupoes, perfil, fixos = {}, cartoes = new Map()) {
   const resto = grupos.map((g) => g.valor);
   const elegivelGrupo = (i) => !grupos[i].produto.excluido_campanha;
   const abrangidos = new Map();
@@ -61,6 +62,7 @@ export function calcularTalao(grupos, cupoes, perfil, fixos = {}) {
   let caixa = valor_compras;
   const pagamento = camadaA.filter((x) => !x.reduz_elegivel);
   for (const d of pagamento.filter((x) => x.modo === "valor")) caixa -= consumirFixo(d, caixa);
+  const pre_pagos = [];
   let prePago = 0; // quanto custou o saldo comprado com desconto (ex.: 180€ por 200€ em cartões ACP)
   for (const d of pagamento.filter((x) => x.modo === "percentagem")) {
     // `valor_maximo`: saldo comprado com desconto (ex.: 200€ em cartões ACP); o resto paga-se sem ele.
@@ -72,22 +74,15 @@ export function calcularTalao(grupos, cupoes, perfil, fixos = {}) {
     }
     caixa -= pct(coberto, d.valor);
     prePago += coberto - pct(coberto, d.valor);
+    if (coberto > 0) pre_pagos.push({ id: d.id, nome: d.nome, saldo: coberto });
   }
 
-  // 3. Cashback do cartão de crédito: sempre sobre o que se paga de facto com ele. Serve para
-  // comprar o cartão presente, para pagar o resto na loja, ou para os dois ("tudo").
+  // 3. Cashback: sempre sobre o que se paga de facto com cada cartão, na compra do cartão
+  // presente e na caixa da loja.
   const naLoja = Math.max(0, caixa - prePago);
-  // `valor_maximo`: quanto se paga com ele antes de atingir o limite; o excedente vai a débito.
-  const cashback = soma((perfil.camada_b ?? []).filter(ativo), (b) => {
-    let pago = { cartao_presente: caixa - naLoja, loja: naLoja }[b.aplica_a] ?? caixa;
-    if (b.valor_maximo != null) {
-      const chave = `cashback:${b.id}`;
-      const disponivel = fixos[chave] ?? cent(b.valor_maximo);
-      pago = Math.min(pago, disponivel);
-      fixos[chave] = disponivel - pago;
-    }
-    return pct(pago, b.valor);
-  });
+  const pagamentos = [["cartao_presente", caixa - naLoja], ["loja", naLoja]]
+    .flatMap(([uso, valor]) => pagarCom(perfil.pagamento?.[uso], valor, cartoes).map((x) => ({ uso, ...x })));
+  const cashback = soma(pagamentos, (x) => x.cashback);
 
   // 4. Saldo em loja e combustível.
   let retorno_loja = soma(grupos, (g) => g.retorno);
@@ -107,7 +102,7 @@ export function calcularTalao(grupos, cupoes, perfil, fixos = {}) {
   });
   const liquido = caixa - cashback - retorno_loja;
   return { grupos, cupoes: cupoes.map((c) => c.id), resto, valor_compras, elegivel, caixa, cashback,
-    retorno_loja, retorno_combustivel, liquido, liquido_total: liquido - retorno_combustivel, patamares };
+    retorno_loja, retorno_combustivel, liquido, liquido_total: liquido - retorno_combustivel, patamares, pagamentos, pre_pagos };
 }
 
 const CAMPOS = ["valor_compras", "elegivel", "caixa", "cashback", "retorno_loja", "retorno_combustivel",
@@ -115,9 +110,11 @@ const CAMPOS = ["valor_compras", "elegivel", "caixa", "cashback", "retorno_loja"
 
 function avaliar(taloes, atribuicao, cupoes, perfil) {
   const fixos = {};
-  const resultado = { taloes: [] };
+  // Cópia: cada hipótese testada parte do mesmo cashback disponível.
+  const cartoes = new Map([...(perfil.cartoes ?? [])].map(([id, c]) => [id, { ...c }]));
+  const resultado = { taloes: [], cartoes };
   for (let t = 0; t < taloes.length; t++) {
-    const r = calcularTalao(taloes[t], cupoes.filter((_, i) => atribuicao[i] === t + 1), perfil, fixos);
+    const r = calcularTalao(taloes[t], cupoes.filter((_, i) => atribuicao[i] === t + 1), perfil, fixos, cartoes);
     if (!r) return null;
     resultado.taloes.push(r);
   }

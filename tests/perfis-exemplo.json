@@ -5,10 +5,13 @@
   "loja": null,
   "num_cartoes": 1,
   "camada_a": [],
-  "camada_b": [],
   "camada_c": {
    "percentagens": [],
    "patamares": []
+  },
+  "pagamento": {
+   "cartao_presente": [],
+   "loja": []
   }
  },
  {
@@ -27,14 +30,6 @@
     "ativo": true,
     "reduz_elegivel": false,
     "acumula_com_cupoes": true
-   }
-  ],
-  "camada_b": [
-   {
-    "id": "cb",
-    "nome": "Cashback cartão de crédito",
-    "valor": 3,
-    "ativo": true
    }
   ],
   "camada_c": {
@@ -61,6 +56,14 @@
      "ativo": true
     }
    ]
+  },
+  "pagamento": {
+   "cartao_presente": [
+    "cb"
+   ],
+   "loja": [
+    "cb"
+   ]
   }
  },
  {
@@ -81,17 +84,17 @@
     "acumula_com_cupoes": true
    }
   ],
-  "camada_b": [
-   {
-    "id": "cb",
-    "nome": "Cashback cartão de crédito",
-    "valor": 3,
-    "ativo": true
-   }
-  ],
   "camada_c": {
    "percentagens": [],
    "patamares": []
+  },
+  "pagamento": {
+   "cartao_presente": [
+    "cb"
+   ],
+   "loja": [
+    "cb"
+   ]
   }
  },
  {
@@ -100,14 +103,6 @@
   "loja": "continente",
   "num_cartoes": 1,
   "camada_a": [],
-  "camada_b": [
-   {
-    "id": "cb",
-    "nome": "Cashback cartão de crédito",
-    "valor": 3,
-    "ativo": true
-   }
-  ],
   "camada_c": {
    "percentagens": [
     {
@@ -120,6 +115,14 @@
     }
    ],
    "patamares": []
+  },
+  "pagamento": {
+   "cartao_presente": [
+    "cb"
+   ],
+   "loja": [
+    "cb"
+   ]
   }
  },
  {
@@ -140,17 +143,17 @@
     "acumula_com_cupoes": false
    }
   ],
-  "camada_b": [
-   {
-    "id": "cb",
-    "nome": "Cashback cartão de crédito",
-    "valor": 3,
-    "ativo": true
-   }
-  ],
   "camada_c": {
    "percentagens": [],
    "patamares": []
+  },
+  "pagamento": {
+   "cartao_presente": [
+    "cb"
+   ],
+   "loja": [
+    "cb"
+   ]
   }
  }
 ]
