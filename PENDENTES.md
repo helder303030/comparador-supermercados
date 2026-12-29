@@ -7,7 +7,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Repositório criado
 - [x] `CLAUDE.md`
 - [x] `PENDENTES.md`
-- [ ] Projeto Firebase criado (`firebaseConfig`)
+- [x] Projeto Firebase criado (`firebase-config.js`)
 
 ## Fase 1: Estrutura e dados
 
@@ -41,7 +41,9 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 
 ## Fase 4: Login, sincronização e publicação
 
-- [ ] Login Google
+- [ ] Ativar o método Google em Authentication (consola Firebase)
+- [ ] Login Google na app
+- [ ] Autorizar o domínio do GitHub Pages em Authentication e limitar a `apiKey` a esse domínio
 - [ ] Regras do Firestore: acesso só às duas contas autorizadas
 - [ ] Ligação ao Firebase Firestore em tempo real
 - [ ] Publicação no GitHub Pages
