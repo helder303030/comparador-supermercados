@@ -18,6 +18,11 @@ export function lerNumero(texto) {
   return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
 }
 export const dataPt = (iso) => (iso ? iso.split("-").reverse().join("/") : "");
+/** "30/12/2026 às 14:05", na hora de Lisboa. */
+export const dataHora = (iso) => {
+  const [d, h] = new Date(iso).toLocaleString("sv-SE", { timeZone: "Europe/Lisbon" }).split(" ");
+  return `${dataPt(d)} às ${h.slice(0, 5)}`;
+};
 export const hoje = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Lisbon" });
 export const semAcentos = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 export function novoId(nome, existentes) {

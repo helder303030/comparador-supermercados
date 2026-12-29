@@ -1,5 +1,6 @@
 import { chaveProduto } from "../motor/index.js";
 import { diferencas, iguais } from "./sincronizacao.js";
+import { gravarSozinha } from "./listas.js";
 
 const CHAVE = "comparador-supermercados";
 // Conjuntos da primeira versão, substituídos por promoções e pagamentos independentes.
@@ -21,6 +22,7 @@ export function normalizar(x) {
   db.historico ??= [];
   db.cartoes ??= [];
   db.movimentos ??= [];
+  db.listas ??= [];
   db.definicoes ??= {};
   db.definicoes.perfis_ativos ??= {};
   db.definicoes.lojas ??= {};
@@ -68,6 +70,7 @@ export const aoAlterar = (f) => { enviar = f; };
 export function alterar(fn, { contas = true } = {}) {
   const novo = structuredClone(estado);
   fn(novo);
+  gravarSozinha(estado, novo);
   localStorage.setItem(CHAVE, JSON.stringify(novo)); // se falhar (sem espaço), nada muda no ecrã
   const antes = estado;
   estado = novo;

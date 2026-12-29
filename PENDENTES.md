@@ -32,6 +32,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Exportar/Importar JSON (backup local)
 - [x] Registo de talão por texto colado ou PDF, com confirmação
 - [x] Promoções e formas de pagamento separadas, a pedido do utilizador
+- [x] Separador Listas: várias listas com data e hora, gravação automática, editar, repetir e apagar
 - [x] Descontos por perguntas (forma de pagamento → ACP → 15/15 editável → 3€/30€ → cupões)
 - [x] Carteira de cartões com cashback, limite mensal e registo de pagamentos
 - [ ] Experimentar a app nos telemóveis reais

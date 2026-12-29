@@ -8,12 +8,14 @@ import * as catalogo from "./vistas/catalogo.js";
 import * as descontos from "./vistas/descontos.js";
 import * as orcamento from "./vistas/orcamento.js";
 import * as lojas from "./vistas/lojas.js";
+import * as listas from "./vistas/listas.js";
 import * as dados from "./vistas/dados.js";
 
-const VISTAS = { lista, catalogo, descontos, orcamento, lojas };
-const NAV = [["lista", "Lista"], ["catalogo", "Catálogo"], ["descontos", "Descontos"], ["orcamento", "Orçamento"], ["lojas", "Loja"]];
+const VISTAS = { lista, listas, catalogo, descontos, orcamento, lojas };
+const NAV = [["lista", "Lista"], ["listas", "Listas"], ["catalogo", "Catálogo"], ["descontos", "Descontos"], ["orcamento", "Orçamento"], ["lojas", "Loja"]];
 const TRACOS = {
   lista: "M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6h9M11 12h9M11 18h9",
+  listas: "M8 4h12v13H8zM8 8H4v12h12v-3M11 8h6M11 12h6",
   catalogo: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   descontos: "M19 5L5 19M7.5 9.5a2 2 0 100-4 2 2 0 000 4zM16.5 18.5a2 2 0 100-4 2 2 0 000 4z",
   orcamento: "M5 20V10M12 20V4M19 20v-7",
@@ -81,6 +83,10 @@ document.addEventListener("click", (e) => {
 raiz.addEventListener("change", (e) => {
   const el = e.target.closest("[data-muda]");
   if (el) executar(mudancas[el.dataset.muda], el);
+});
+// Ao sair da app, grava também o número que ainda estava a ser escrito.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden" && document.activeElement?.matches("#vista input[data-muda]")) document.activeElement.blur();
 });
 raiz.addEventListener("toggle", (e) => {
   const k = e.target.dataset?.det;

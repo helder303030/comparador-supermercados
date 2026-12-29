@@ -1,0 +1,77 @@
+// Listas gravadas. A lista aberta vive em `estado.lista` (um documento por artigo, para duas pessoas
+// a editarem ao mesmo tempo) e tem uma cópia em `db.listas`, atualizada em cada alteração.
+import { chaveProduto } from "../motor/index.js";
+import { iguais } from "./sincronizacao.js";
+import { uid } from "./util.js";
+
+const agora = () => new Date().toISOString();
+export const idAberta = (e) => e.db.definicoes.lista_aberta ?? null;
+export const listaAberta = (e) => e.db.listas.find((l) => l.id === idAberta(e));
+
+/** Copia a lista aberta para as gravadas. Uma lista vazia e sem nome não fica guardada. */
+function copiar(e, quando) {
+  let l = listaAberta(e);
+  if (!e.lista.length && !l?.nome) {
+    e.db.listas = e.db.listas.filter((x) => x !== l);
+    e.db.definicoes.lista_aberta = null;
+    return null;
+  }
+  if (!l) {
+    l = { id: idAberta(e) ?? uid(), nome: "", criada: quando ?? agora() };
+    e.db.listas.push(l);
+    e.db.definicoes.lista_aberta = l.id;
+  }
+  l.artigos = structuredClone(e.lista);
+  l.riscados = Object.keys(e.riscados);
+  l.gravada = quando ?? l.gravada ?? l.criada;
+  return l;
+}
+
+/** Gravação automática: corre em cada alteração, mas não quando só se trocou de lista. */
+export function gravarSozinha(antes, e) {
+  if (idAberta(antes) === idAberta(e) && !iguais(antes.lista, e.lista)) copiar(e, agora());
+}
+export function guardarLista(e, nome) {
+  const l = copiar(e, agora());
+  if (l) l.nome = nome;
+}
+export function novaLista(e) {
+  copiar(e);
+  Object.assign(e, { lista: [], riscados: {} });
+  e.db.definicoes.lista_aberta = null;
+}
+/** Artigos que ainda existem no catálogo, com variantes e unidades válidas. */
+function atuais(e, artigos) {
+  const vistos = new Set();
+  return structuredClone(artigos ?? []).filter((i) => {
+    const p = e.db.produtos.find((x) => x.id === i.produto_id);
+    if (!p) return false;
+    if (p.variantes.length ? !p.variantes.includes(i.variante) : i.variante != null) i.variante = p.variante_padrao ?? p.variantes[0] ?? null;
+    if (i.unidade !== "emb" && i.unidade !== p.metrica) Object.assign(i, { unidade: p.metrica, quantidade: p.quantidade_padrao || 1 });
+    const k = chaveProduto(i.produto_id, i.variante);
+    return !vistos.has(k) && vistos.add(k);
+  });
+}
+export function abrirLista(e, id) {
+  if (id === idAberta(e)) return;
+  copiar(e);
+  const l = e.db.listas.find((x) => x.id === id);
+  e.lista = atuais(e, l.artigos);
+  e.riscados = Object.fromEntries((l.riscados ?? []).map((k) => [k, true]));
+  e.db.definicoes.lista_aberta = id;
+}
+/** Cópia com a data de agora e nada riscado, para repetir uma compra sem mexer na original. */
+export function repetirLista(e, id) {
+  const artigos = id === idAberta(e) ? e.lista : e.db.listas.find((x) => x.id === id).artigos;
+  const copia = atuais(e, artigos);
+  novaLista(e);
+  e.lista = copia;
+  copiar(e, agora());
+}
+export function apagarLista(e, id) {
+  if (id === idAberta(e)) {
+    Object.assign(e, { lista: [], riscados: {} });
+    e.db.definicoes.lista_aberta = null;
+  }
+  e.db.listas = e.db.listas.filter((l) => l.id !== id);
+}

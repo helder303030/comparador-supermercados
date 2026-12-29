@@ -2,7 +2,7 @@
 // Cada produto, preço, cupão ou artigo é um documento, para duas pessoas poderem editar ao mesmo tempo.
 import { chaveProduto } from "../motor/index.js";
 
-export const COLECOES = ["config", "produtos", "perfis", "cupoes", "cartoes", "movimentos", "ofertas", "historico", "lista", "riscados"];
+export const COLECOES = ["config", "produtos", "perfis", "cupoes", "cartoes", "movimentos", "ofertas", "historico", "listas", "lista", "riscados"];
 const CONFIG = ["categorias", "lojas", "definicoes"];
 const cod = encodeURIComponent; // os ids do Firestore não aceitam "/"
 const canonico = (v) => JSON.stringify(v, (_, x) => (x && typeof x === "object" && !Array.isArray(x)
@@ -16,7 +16,7 @@ export function fatias({ db, lista, riscados }) {
   return {
     config: new Map(CONFIG.map((k) => [k, { valor: db[k] }])),
     produtos: porId(db.produtos), perfis: porId(db.perfis), cupoes: porId(db.cupoes), ofertas: porId(db.ofertas),
-    cartoes: porId(db.cartoes), movimentos: porId(db.movimentos),
+    cartoes: porId(db.cartoes), movimentos: porId(db.movimentos), listas: porId(db.listas),
     historico: new Map(db.historico.map((h) => [`${cod(h.produto_id)}/${chaveRegisto(h)}`, h])),
     lista: new Map(lista.map((i) => [cod(chaveProduto(i.produto_id, i.variante)), i])),
     riscados: new Map(Object.keys(riscados).map((k) => [cod(k), { chave: k }])),
@@ -53,7 +53,7 @@ export function paraEstado(remoto, local) {
     versao: 1,
     db: { versao: db.versao, ...Object.fromEntries(CONFIG.map((k) => [k, remoto.config.get(k).valor])),
       produtos: ordenar("produtos", db.produtos), perfis: ordenar("perfis", db.perfis), cupoes: ordenar("cupoes", db.cupoes),
-      cartoes: ordenar("cartoes", db.cartoes), movimentos: ordenar("movimentos", db.movimentos),
+      cartoes: ordenar("cartoes", db.cartoes), movimentos: ordenar("movimentos", db.movimentos), listas: ordenar("listas", db.listas),
       ofertas: ordenar("ofertas", db.ofertas), historico: [...remoto.historico.values()] },
     lista: [...remoto.lista.values()],
     riscados: Object.fromEntries([...remoto.riscados.values()].map((r) => [r.chave, true])),

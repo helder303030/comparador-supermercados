@@ -2,6 +2,7 @@ import { html, numero, lerNumero, NOME_UNIDADE, semAcentos } from "../util.js";
 import { estado, alterar, categorias, produto, novoItem, chaveItem } from "../estado.js";
 import { toast } from "../dialogos.js";
 import { formProduto } from "./catalogo.js";
+import { faixaLista } from "./listas.js";
 
 export const titulo = "Lista de compras";
 let pesquisa = "";
@@ -35,7 +36,7 @@ function linha(p) {
 
 export function desenhar(ui) {
   const n = estado.lista.length;
-  return html`
+  return html`${faixaLista()}
     <div class="barra"><input type="search" id="pesquisa" placeholder="Procurar produto" aria-label="Procurar produto" value="${pesquisa}">
       <button class="btn" data-acao="novo-produto">+ Novo</button></div>
     ${categorias().map((c) => {
@@ -46,7 +47,7 @@ export function desenhar(ui) {
         <ul>${ps.map(linha)}</ul></details>` : "";
     })}
     <p class="vazio" id="sem-resultados" hidden>Nenhum produto com esse nome. Usa “+ Novo” para o criar.</p>
-    ${n ? html`<div class="resumo"><button class="btn" data-acao="limpar-lista">Limpar</button>
+    ${n ? html`<div class="resumo"><button class="btn" data-acao="guardar-lista">Guardar</button>
       <button class="btn principal" data-ir="orcamento">Comparar ${n} ${n === 1 ? "artigo" : "artigos"}</button></div>`
       : html`<p class="vazio">Abre uma categoria e escolhe o que precisas de comprar.</p>`}`;
 }
@@ -92,11 +93,6 @@ export const acoes = {
     else e.lista.push(novoItem(produto(id), v));
   }),
   "novo-produto": () => formProduto(null, { nome: pesquisa, juntarALista: true }),
-  "limpar-lista": () => {
-    if (!confirm("Retirar todos os artigos da lista?")) return;
-    alterar((e) => { e.lista = []; e.riscados = {}; });
-    toast("Lista limpa");
-  },
 };
 export const mudancas = {
   produto: (el) => alterar((e) => {

@@ -30,9 +30,10 @@ main { max-width: 720px; margin: 0 auto; padding: 4px 16px calc(150px + env(safe
 main[aria-busy] { opacity: .55; }
 .separadores { position: fixed; inset: auto 0 0; z-index: 3; display: flex; justify-content: center; background: var(--papel);
   border-top: 1px solid var(--linha); padding-bottom: env(safe-area-inset-bottom); }
-.separadores button { flex: 1; max-width: 144px; min-height: 60px; min-width: 0; padding: 6px 2px; border: 0; background: none; color: var(--suave);
+.separadores button { flex: 1 1 auto; max-width: 144px; min-height: 60px; min-width: 0; padding: 6px 2px; border: 0; background: none; color: var(--suave);
   font-size: .75rem; display: grid; justify-items: center; align-content: center; gap: 2px; }
 .separadores [aria-current] { color: var(--acento); font-weight: 650; }
+@media (max-width: 350px) { .separadores button { font-size: .7rem; padding-inline: 0; } }
 svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 16px; border: 1px solid var(--linha);
@@ -135,3 +136,6 @@ div.passo:not(.lado) { display: grid; gap: 16px; }
 .toast.ver { opacity: 1; }
 @media (min-width: 720px) { dialog { margin: auto; border-radius: 18px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.listas { display: grid; gap: 12px; }
+.listas .acoes { margin: 0; }
+.aberta { color: var(--acento); font-weight: 600; }

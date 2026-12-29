@@ -53,6 +53,11 @@ Valores em euros nos dados; o motor calcula em cêntimos. Chave de preços: `pro
 - `cartoes`: `{ id, nome, cashback_pct, limite_mensal }`. `limite_mensal` é o máximo de **cashback** por mês civil, em euros (`null` = sem limite). Débito tem `cashback_pct: 0`. Nunca guardar números de cartão.
 - `movimentos`: `{ id, cartao_id, data, valor, cashback_pct, nota }`, pagamentos registados. `ajuste` (opcional) são euros de cashback a somar ao já ganho, quando o utilizador corrige à mão o que falta. O que falta do limite calcula-se a partir dos movimentos do mês.
 
+## Listas gravadas
+
+- `listas`: `{ id, nome, criada, gravada, artigos, riscados }`, com data e hora em ISO/UTC (mostradas na hora de Lisboa). `nome` vazio = mostra-se a data de criação.
+- `definicoes.lista_aberta`: id da lista aberta, comum a todos os aparelhos. O conteúdo da lista aberta está sempre em `lista`; a cópia em `listas` atualiza-se em cada alteração e quando se troca de lista.
+
 ## Definições
 
 - `criterio_comparacao`: `com_combustivel`, `sem_combustivel` ou `caixa`.
