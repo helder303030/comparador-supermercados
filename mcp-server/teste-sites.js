@@ -21,7 +21,8 @@ function recolher() {
   const preco = /(\d+[.,]\d{2}\s*€|€\s*\d+[.,]\d{2})/;
   const cartoes = [];
   for (const el of document.querySelectorAll("body *")) {
-    if (["SCRIPT", "STYLE", "NOSCRIPT"].includes(el.tagName) || el.children.length > 3 || !preco.test(el.textContent)) continue;
+    if (["SCRIPT", "STYLE", "NOSCRIPT"].includes(el.tagName) || !preco.test(el.textContent)) continue;
+    if ([...el.children].some((f) => preco.test(f.textContent))) continue; // só o elemento mais interior
     let c = el;
     while (c.parentElement && c.parentElement !== document.body && !(c.querySelector("a[href]") && c.innerText?.length > 30)) c = c.parentElement;
     if (c.innerText?.length < 1500 && c.querySelector("a[href]") && !cartoes.some((x) => x.contains(c) || c.contains(x))) cartoes.push(c);
