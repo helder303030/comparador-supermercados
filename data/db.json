@@ -146,6 +146,9 @@
       "pagamento": {
         "cartao_presente": [],
         "loja": []
+      },
+      "forma": {
+        "metodo": "debito"
       }
     },
     {
@@ -163,12 +166,29 @@
           "valor_maximo": null,
           "ativo": false,
           "reduz_elegivel": false,
-          "acumula_com_cupoes": true
+          "acumula_com_cupoes": true,
+          "valores": [
+            50,
+            100,
+            200
+          ],
+          "compra": {}
         }
       ],
       "camada_c": {
         "percentagens": [],
         "patamares": [
+          {
+            "id": "15-15",
+            "nome": "Promoção 15/15",
+            "limiar": 100,
+            "retorno_loja": 15,
+            "retorno_combustivel": 15,
+            "repetir_a_cada_patamar": true,
+            "max_por_cartao": 30,
+            "ativo": false,
+            "valores_variaveis": true
+          },
           {
             "id": "poupa-mais-3-30",
             "nome": "Poupa Mais",
@@ -178,22 +198,15 @@
             "repetir_a_cada_patamar": true,
             "max_por_cartao": null,
             "ativo": true
-          },
-          {
-            "id": "15-15",
-            "nome": "Promoção 15/15",
-            "limiar": 100,
-            "retorno_loja": 15,
-            "retorno_combustivel": 15,
-            "repetir_a_cada_patamar": true,
-            "max_por_cartao": 30,
-            "ativo": false
           }
         ]
       },
       "pagamento": {
         "cartao_presente": [],
         "loja": []
+      },
+      "forma": {
+        "metodo": "debito"
       }
     },
     {
@@ -209,6 +222,9 @@
       "pagamento": {
         "cartao_presente": [],
         "loja": []
+      },
+      "forma": {
+        "metodo": "debito"
       }
     }
   ],

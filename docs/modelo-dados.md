@@ -38,6 +38,9 @@ Valores em euros nos dados; o motor calcula em cêntimos. Chave de preços: `pro
 ## Perfil
 
 - `camada_a`: `{ modo: "percentagem"|"valor", valor, reduz_elegivel }`. Usar `reduz_elegivel: true` só para descontos imediatos; `false` para cartão presente e vales. `valor_maximo` (opcional) limita o saldo com desconto por loja, ex.: 200€ em cartões ACP.
+- `forma`: respostas do ecrã: `metodo` (`dinheiro`, `debito`, `credito` ou o id de um cartão presente), `compra_metodo` (como se pagou o cartão presente) e `resto_metodo` (o que passar do saldo), com `cartao`, `compra_cartao` e `resto_cartao`. `app/pagamento.js` traduz isto para `ativo`, `valor_maximo` e `pagamento`.
+- Cartão presente: `valores` (ex.: 50, 100, 200) e `compra` (quantos de cada; vazio = compra toda).
+- `valores_variaveis`: promoção cujos valores se editam no ecrã (15/15, 20/20, 30/30).
 - `pagamento`: `{ cartao_presente: [ids], loja: [ids] }`, cartões por ordem de uso para comprar o cartão presente e para pagar na caixa (inclui a taxa de entrega).
 - `grupo_exclusivo`: dos descontos ligados com o mesmo grupo, o motor usa só o melhor (ex.: cupão 15% e Carrega 10%).
 - `base-<loja>`: conjunto "Habitual" de cada loja, com cada promoção e pagamento num interruptor próprio.

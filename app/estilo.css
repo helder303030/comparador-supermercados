@@ -122,7 +122,11 @@ dialog .corpo > .btn { width: auto; }
 .lado { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; align-items: end; }
 .plano { background: var(--papel); border: 1px solid var(--linha); border-radius: 14px; padding: 12px 16px; }
 .cartao .plano { border: 0; padding: 0; }
-.recuado { margin-left: 36px; }
+.pergunta { display: grid; gap: 10px; justify-items: start; }
+.pergunta > * { width: 100%; } .pergunta > .btn { width: auto; }
+.pergunta .quantidade { margin: 0; } .pergunta b.qtd { width: 40px; padding: 0; }
+.passo { border-left: 3px solid var(--acento); padding-left: 14px; }
+div.passo:not(.lado) { display: grid; gap: 16px; }
 .bloco { display: grid; gap: 12px; margin: 0 0 12px; padding: 14px; border: 1px solid var(--linha); border-radius: 12px; min-width: 0; }
 .linha-form { display: flex; gap: 8px; margin-bottom: 8px; }
 .erro { margin: 0 16px 10px; color: var(--perigo); font-weight: 600; }

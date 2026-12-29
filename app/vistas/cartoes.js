@@ -3,13 +3,14 @@ import { estado, alterar, loja } from "../estado.js";
 import { abrirDialogo, campo, escolha, valorNumero, toast } from "../dialogos.js";
 import { cashbackRestante, cashbackGanho } from "../../motor/index.js";
 import { calculo } from "../calculo.js";
+import { aplicarForma, prePagos, doTipo, saldoComprado, nomeMetodo } from "../pagamento.js";
 
 export const cartao = (id) => estado.db.cartoes.find((c) => c.id === id);
 const restante = (c) => cashbackRestante(c, estado.db.movimentos, hoje()) / 100;
 
 /** "3% · faltam 8,40 € de 15,00 € este mês" */
 export function situacao(c) {
-  if (!c.cashback_pct) return "Débito, sem cashback";
+  if (!c.cashback_pct) return "Débito";
   const r = restante(c);
   if (r === Infinity) return `${numero(c.cashback_pct)}% de cashback, sem limite`;
   if (r <= 0) return `${numero(c.cashback_pct)}% · limite deste mês atingido`;
@@ -19,37 +20,67 @@ export function situacao(c) {
 export const seccaoCartoes = () => html`<section class="cartao"><h2>Os meus cartões</h2>
   ${estado.db.cartoes.length ? html`<ul>${estado.db.cartoes.map((c) => html`<li><button class="linha" data-acao="abrir-cartao" data-id="${c.id}">
     <span><b>${c.nome}</b><small>${situacao(c)}</small></span><small>Abrir ›</small></button></li>`)}</ul>`
-    : html`<p class="nota">Junta os cartões com que pagas. Dás o nome, a percentagem de cashback e o limite mensal, e a app diz quanto falta.</p>`}
+    : html`<p class="nota">Cria os teus cartões de crédito e débito. Nos de crédito indicas o cashback e o limite mensal, e a app diz quanto falta.</p>`}
   <div class="acoes"><button class="btn" data-acao="novo-cartao">+ Cartão</button>
     ${estado.db.cartoes.length ? html`<button class="btn" data-acao="registar-gasto">Registar pagamento</button>` : ""}</div></section>`;
 
-/** Escolha do cartão para um uso, com um segundo cartão para quando o limite acabar. */
-export function escolherCartoes(p, uso, rotulo) {
-  const ids = (p.pagamento?.[uso] ?? []).filter(cartao);
-  const lista = (pos, titulo, opcoes, vazio) => html`<label class="campo ${pos ? "recuado" : ""}"><span>${titulo}</span>
-    <select data-muda="pagar-com" data-perfil="${p.id}" data-uso="${uso}" data-pos="${pos}">
-    <option value="">${vazio}</option>${opcoes.map((c) => html`<option value="${c.id}" ${ids[pos] === c.id ? html`selected` : ""}>${c.nome}</option>`)}</select>
-    ${ids[pos] ? html`<small>${situacao(cartao(ids[pos]))}</small>` : ""}</label>`;
-  const primeiro = cartao(ids[0]);
-  return html`${lista(0, rotulo, estado.db.cartoes, "Sem cashback")}
-    ${primeiro?.cashback_pct && primeiro.limite_mensal != null
-      ? lista(1, "Quando acabar o limite", estado.db.cartoes.filter((c) => c.id !== primeiro.id), "Continuar com o mesmo") : ""}`;
+const PERGUNTAS = { metodo: "cartao", compra_metodo: "compra_cartao", resto_metodo: "resto_cartao" };
+
+/** Uma pergunta "com que pagas?": botões e, se houver mais do que um, a escolha do cartão. */
+function pergunta(p, campoForma, titulo, extras = []) {
+  const m = p.forma[campoForma];
+  const campoCartao = PERGUNTAS[campoForma];
+  const cartoes = doTipo(estado.db.cartoes, m);
+  const escolhido = cartao(p.forma[campoCartao]);
+  return html`<div class="pergunta"><h3>${titulo}</h3>
+    <div class="chips" role="group" aria-label="${titulo}">${[["dinheiro", "Dinheiro"], ["debito", "Débito"], ["credito", "Crédito"], ...extras]
+      .map(([v, t]) => html`<button class="chip" data-acao="forma" data-perfil="${p.id}" data-campo="${campoForma}" data-v="${v}" aria-pressed="${m === v ? "true" : "false"}">${t}</button>`)}</div>
+    ${cartoes.length > 1 ? html`<label class="campo"><span>Qual?</span><select data-muda="forma-cartao" data-perfil="${p.id}" data-campo="${campoCartao}">
+      ${cartoes.map((c) => html`<option value="${c.id}" ${c.id === escolhido?.id ? html`selected` : ""}>${c.nome}</option>`)}</select></label>` : ""}
+    ${m === "credito" ? (escolhido ? html`<p class="nota">${cartoes.length > 1 ? "" : `${escolhido.nome}: `}${situacao(escolhido)}</p>`
+      : html`<p class="alerta">Cria o teu cartão de crédito para a app contar o cashback.</p><button class="btn" data-acao="novo-cartao" data-tipo="cashback">+ Cartão de crédito</button>`) : ""}</div>`;
+}
+
+export function formaPagamento(perfil) {
+  const p = aplicarForma(structuredClone(perfil), estado.db.cartoes);
+  const pre = prePagos(p);
+  const d = pre.find((x) => x.ativo);
+  const total = d ? saldoComprado(d) : 0;
+  return html`${pergunta(p, "metodo", "Como pagas as compras?", pre.map((x) => [x.id, x.nome]))}
+    ${d ? html`<div class="passo">
+      <p class="nota">${numero(d.valor)}% de desconto: pagas ${euro(100 - d.valor)} e ficas com ${euro(100)} de saldo.</p>
+      ${pergunta(p, "compra_metodo", d.valores ? "Como pagas o cartão presente?" : "Como pagas o carregamento?")}
+      ${d.valores ? html`<div class="pergunta"><h3>Quantos cartões compras?</h3>
+        ${d.valores.map((v) => html`<div class="quantidade"><span class="qual">Cartão de ${euro(v)}</span>
+          <button class="btn redondo" data-acao="menos-presente" data-perfil="${p.id}" data-d="${d.id}" data-v="${v}" aria-label="Menos um cartão de ${v} euros">−</button>
+          <b class="qtd">${d.compra?.[v] ?? 0}</b>
+          <button class="btn redondo" data-acao="mais-presente" data-perfil="${p.id}" data-d="${d.id}" data-v="${v}" aria-label="Mais um cartão de ${v} euros">+</button></div>`)}
+        <p class="nota">${total ? html`<b>Saldo de ${euro(total)}, pagas ${euro(total * (1 - d.valor / 100))}.</b>` : "Se deixares a zero, conta a compra toda paga com cartão presente."}</p></div>` : ""}
+      ${total ? pergunta(p, "resto_metodo", `Se passar dos ${euro(total)}, como pagas o resto?`) : ""}</div>` : ""}`;
 }
 
 /** Resumo de quanto passar em cada cartão. */
 export function planoPagamento(l) {
-  if (!estado.db.cartoes.length || !l.pagamentos.some((x) => x.cartao_id)) return "";
-  return html`<div class="plano"><h3>Como pagar</h3><ul>${l.pagamentos.map((x) => html`<li class="linha"><span>${x.uso === "loja" ? "Na caixa" : `Comprar ${l.pre_pagos.map((y) => `${y.nome} de ${euro(y.saldo)}`).join(" e ")}`}
-    <small>${cartao(x.cartao_id)?.nome ?? "Sem cartão escolhido"}${x.cashback ? ` · cashback ${euro(x.cashback)}` : ""}</small></span><b>${euro(x.valor)}</b></li>`)}</ul></div>`;
+  const p = estado.db.perfis.find((x) => x.id === estado.db.definicoes.perfis_ativos[l.loja]);
+  if (!p?.forma || !l.pagamentos.length) return "";
+  return html`<div class="plano"><h3>Como pagar</h3><ul>${l.pagamentos.map((x) => {
+    const c = cartao(x.cartao_id);
+    const esgotou = c?.cashback_pct && x.cashback + 0.01 < (x.valor * c.cashback_pct) / 100;
+    return html`<li class="linha"><span>${x.uso === "loja" ? "Na caixa" : l.pre_pagos.map((y) => `${y.nome}: ${euro(y.saldo)} de saldo`).join(" e ")}
+      <small>${c ? c.nome : nomeMetodo(p, x.uso)}${x.cashback ? ` · cashback ${euro(x.cashback)}` : ""}</small>
+      ${esgotou ? html`<small>Passa o limite do mês: o que está acima não dá cashback.</small>` : ""}</span><b>${euro(x.valor)}</b></li>`;
+  })}</ul></div>`;
 }
+const comCashback = (l) => l.pagamentos.filter((x) => cartao(x.cartao_id)?.cashback_pct);
+export const podeRegistar = (l) => comCashback(l).length > 0;
 
-function formCartao(c) {
+function formCartao(c, tipo = "cashback") {
   const mes = hoje().slice(0, 7);
   const movimentos = c ? estado.db.movimentos.filter((m) => m.cartao_id === c.id && m.data.startsWith(mes)).sort((a, b) => (a.data < b.data ? 1 : -1)) : [];
   abrirDialogo({
     titulo: c?.nome ?? "Novo cartão",
     corpo: html`${campo("Nome", "nome", c?.nome, { ajuda: "Inventa um nome, ex.: “Crédito azul”. Nunca escrevas o número do cartão." })}
-      ${escolha("Tipo", "tipo", [["cashback", "Com cashback"], ["debito", "Débito, sem cashback"]], c && !c.cashback_pct ? "debito" : "cashback")}
+      ${escolha("Tipo", "tipo", [["cashback", "Crédito, com cashback"], ["debito", "Débito"]], c ? (c.cashback_pct ? "cashback" : "debito") : tipo)}
       <div class="lado" data-se="tipo=cashback">${campo("Cashback", "pct", c?.cashback_pct || "", { tipo: "numero", sufixo: "%" })}
         ${campo("Limite por mês", "limite", c?.limite_mensal, { tipo: "numero", sufixo: "€ de cashback" })}</div>
       <p class="nota" data-se="tipo=cashback">O limite é o máximo de cashback que recebes por mês, não o que podes gastar. Vazio = sem limite.</p>
@@ -70,7 +101,7 @@ function formCartao(c) {
         alterar((e) => {
           e.db.cartoes = e.db.cartoes.filter((x) => x.id !== c.id);
           e.db.movimentos = e.db.movimentos.filter((m) => m.cartao_id !== c.id);
-          for (const p of e.db.perfis) for (const u of Object.keys(p.pagamento ?? {})) p.pagamento[u] = p.pagamento[u].filter((x) => x !== c.id);
+          for (const p of e.db.perfis) if (p.forma) aplicarForma(p, e.db.cartoes);
         });
         d.fechar();
       }
@@ -92,6 +123,7 @@ function formCartao(c) {
         if (ajuste) e.db.movimentos.push({ id: uid(), cartao_id: novo.id, data: hoje(), valor: 0, cashback_pct: 0, ajuste, nota: "Ajuste manual" });
         const i = e.db.cartoes.findIndex((x) => x.id === novo.id);
         if (i >= 0) e.db.cartoes[i] = novo; else e.db.cartoes.push(novo);
+        for (const p of e.db.perfis) if (p.forma) aplicarForma(p, e.db.cartoes);
       });
       toast("Cartão guardado");
     },
@@ -123,22 +155,31 @@ function registar(linhas, nota) {
 }
 
 export const acoes = {
-  "novo-cartao": () => formCartao(null),
+  "novo-cartao": (el) => formCartao(null, el.dataset.tipo),
   "abrir-cartao": (el) => formCartao(cartao(el.dataset.id)),
   "registar-gasto": () => registar([{ titulo: "Cartão", cartao_id: estado.db.cartoes[0].id, valor: "" }], ""),
   "registar-compra": (el) => {
     const r = calculo.resultado;
     const l = (el.dataset.divisao ? r.divisao.lojas : r.lojas).find((x) => x.loja === el.dataset.loja);
-    registar(l.pagamentos.map((x) => ({ ...x, titulo: x.uso === "loja" ? "Na caixa" : "Cartão presente" })), loja(l.loja).nome);
+    registar(comCashback(l).map((x) => ({ ...x, titulo: x.uso === "loja" ? "Na caixa" : "Cartão presente" })), loja(l.loja).nome);
   },
 };
+const mudarForma = (id, f) => alterar((e) => {
+  const p = e.db.perfis.find((x) => x.id === id);
+  p.forma ??= {};
+  f(p);
+  aplicarForma(p, e.db.cartoes);
+});
+const somarPresente = (n) => (el) => mudarForma(el.dataset.perfil, (p) => {
+  const d = p.camada_a.find((x) => x.id === el.dataset.d);
+  const { v } = el.dataset;
+  d.compra = { ...d.compra, [v]: Math.max(0, (d.compra?.[v] ?? 0) + n) };
+});
+Object.assign(acoes, {
+  forma: (el) => mudarForma(el.dataset.perfil, (p) => { p.forma[el.dataset.campo] = el.dataset.v; }),
+  "mais-presente": somarPresente(1),
+  "menos-presente": somarPresente(-1),
+});
 export const mudancas = {
-  "pagar-com": (el) => alterar((e) => {
-    const p = e.db.perfis.find((x) => x.id === el.dataset.perfil);
-    p.pagamento ??= { cartao_presente: [], loja: [] };
-    const ids = (p.pagamento[el.dataset.uso] ?? []).filter((id) => e.db.cartoes.some((c) => c.id === id));
-    const pos = Number(el.dataset.pos);
-    if (pos === 0) p.pagamento[el.dataset.uso] = el.value ? [el.value, ...ids.slice(1).filter((x) => x !== el.value)] : [];
-    else p.pagamento[el.dataset.uso] = el.value ? [ids[0], el.value] : [ids[0]];
-  }),
+  "forma-cartao": (el) => mudarForma(el.dataset.perfil, (p) => { p.forma[el.dataset.campo] = el.value; }),
 };

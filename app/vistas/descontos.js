@@ -2,7 +2,8 @@ import { html, euro, numero, lerNumero, dataPt, hoje, novoId, uid } from "../uti
 import { estado, alterar, categorias, loja, produto } from "../estado.js";
 import { abrirDialogo, campo, escolha, visto, valorNumero, toast } from "../dialogos.js";
 import { lerCupao } from "../leitura.js";
-import { seccaoCartoes, escolherCartoes, acoes as acoesCartoes, mudancas as mudancasCartoes } from "./cartoes.js";
+import { aplicarForma } from "../pagamento.js";
+import { seccaoCartoes, formaPagamento, acoes as acoesCartoes, mudancas as mudancasCartoes } from "./cartoes.js";
 
 export const titulo = "Descontos";
 const baseDe = (l) => `base-${l}`;
@@ -30,35 +31,27 @@ function descreverCupao(c) {
   return `${c.tipo.startsWith("percentagem") ? `${numero(c.valor)}%` : euro(c.valor)} ${c.tipo.endsWith("cartao") ? "em cartão" : "imediato"} · ${onde}`;
 }
 
+const nomePromocao = (d) => (d.valores_variaveis ? `Promoção ${numero(d.retorno_loja)}/${numero(d.retorno_combustivel)}` : d.nome || "Desconto");
 const interruptor = (p, c) => html`<label class="visto"><input type="checkbox" role="switch" data-muda="camada" data-perfil="${p.id}" data-c="${c.k}" data-i="${c.i}" ${c.d.ativo !== false ? html`checked` : ""}>
-  <span>${c.d.nome || "Desconto"}<small>${descrever(c)}</small></span></label>`;
+  <span>${nomePromocao(c.d)}<small>${descrever(c)}</small></span></label>`;
 
-export function desenhar() {
+export function desenhar(ui) {
   const def = estado.db.definicoes;
-  return html`${seccaoCartoes()}
-  ${estado.db.lojas.map((l) => {
+  return html`${estado.db.lojas.map((l) => {
     const p = perfilDe(l.id);
-    const cs = camadas(p);
-    const prePagos = cs.filter((c) => c.k === "a" && !c.d.reduz_elegivel);
-    const promocoes = cs.filter((c) => c.k === "c" || c.k === "p" || (c.k === "a" && c.d.reduz_elegivel));
+    const promocoes = camadas(p).filter((c) => c.k !== "a" || c.d.reduz_elegivel || c.d.modo === "valor");
     const guardados = estado.db.perfis.filter((y) => y.loja === l.id);
     const cupoes = estado.db.cupoes.filter((c) => c.loja === l.id);
     const x = def.lojas[l.id];
     return html`<section class="cartao"><h2 class="loja ${l.id}">${l.nome}</h2>
-      <h3>Promoções de hoje</h3>
-      ${promocoes.length ? promocoes.map((c) => interruptor(p, c)) : html`<p class="nota">Nenhuma promoção criada.</p>`}
-      ${p?.camada_c.patamares.length ? html`<label class="campo"><span>Cartões de cliente a usar</span><select data-muda="num-cartoes" data-perfil="${p.id}">
+      ${p ? formaPagamento(p) : ""}
+      <h3>Que promoções há hoje?</h3>
+      ${promocoes.length ? promocoes.map((c) => html`${interruptor(p, c)}${c.d.valores_variaveis && c.d.ativo !== false ? html`<div class="lado passo">
+        ${[["retorno_loja", "Em loja"], ["retorno_combustivel", "Combustível"], ["limiar", "Por cada"]].map(([k, t]) => html`<label class="campo"><span>${t} <small>(€)</small></span>
+          <input inputmode="decimal" autocomplete="off" data-muda="valor-promocao" data-perfil="${p.id}" data-i="${c.i}" data-campo="${k}" value="${numero(c.d[k])}"></label>`)}</div>` : ""}`) : html`<p class="nota">Nenhuma promoção criada.</p>`}
+      ${promocoes.some((c) => c.k === "p" && c.d.max_por_cartao != null && c.d.ativo !== false) ? html`<label class="campo"><span>Quantos cartões de cliente usas?</span><select data-muda="num-cartoes" data-perfil="${p.id}">
         ${[1, 2, 3, 4].map((n) => html`<option value="${n}" ${p.num_cartoes === n ? html`selected` : ""}>${n === 1 ? "1 cartão" : `${n} cartões (vários talões)`}</option>`)}</select></label>` : ""}
-      <h3>Como vais pagar</h3>
-      ${prePagos.map((c) => html`${interruptor(p, c)}
-        ${c.d.ativo !== false && c.d.modo === "percentagem" ? html`<label class="campo recuado"><span>Valor em cartões <small>(€, vazio = a compra toda)</small></span>
-          <input inputmode="decimal" autocomplete="off" data-muda="limite" data-perfil="${p.id}" data-c="a" data-i="${c.i}" value="${c.d.valor_maximo == null ? "" : numero(c.d.valor_maximo)}"></label>` : ""}`)}
-      ${estado.db.cartoes.length ? html`${prePagos.some((c) => c.d.ativo !== false) ? escolherCartoes(p, "cartao_presente", "Compro o cartão presente com") : ""}
-        ${escolherCartoes(p, "loja", "Na caixa pago com")}` : html`<p class="nota">Junta os teus cartões no topo desta página para contares o cashback.</p>`}
-      <div class="acoes">${p ? html`<button class="btn" data-acao="editar-perfil" data-id="${p.id}">Editar promoções</button>` : ""}</div>
-      ${guardados.length > 1 ? html`<label class="campo"><span>Conjunto guardado</span><select data-muda="perfil" data-loja="${l.id}">
-        ${guardados.map((y) => html`<option value="${y.id}" ${p?.id === y.id ? html`selected` : ""}>${y.nome}</option>`)}</select></label>` : ""}
-      <h3>Cupões ativos</h3>
+      <h3>Tens cupões?</h3>
       ${cupoes.map((c) => {
         const expirado = c.validade && c.validade < hoje();
         return html`<div class="linha"><label class="visto"><input type="checkbox" role="switch" data-muda="cupao" data-id="${c.id}" ${c.ativo !== false && !expirado ? html`checked` : ""} ${expirado ? html`disabled` : ""}>
@@ -67,10 +60,14 @@ export function desenhar() {
           <button class="btn" data-acao="editar-cupao" data-id="${c.id}">Editar</button></div>`;
       })}
       <div class="acoes"><button class="btn" data-acao="novo-cupao" data-loja="${l.id}">+ Adicionar cupão</button></div>
-      <h3>Regras da loja</h3>
-      <p class="nota">Entrega ${euro(x.taxa_entrega)} · ${x.teto_compras == null ? "sem teto de compras" : `teto ${euro(x.teto_compras)} (${x.teto_rigido ? "obrigatório" : "só avisa"})`}</p>
-      <div class="acoes"><button class="btn" data-acao="regras-loja" data-loja="${l.id}">Alterar</button></div></section>`;
+      <details data-det="mais-${l.id}" ${ui.abertos.has(`mais-${l.id}`) ? html`open` : ""}><summary>Mais opções</summary>
+        <p class="nota">Entrega ${euro(x.taxa_entrega)} · ${x.teto_compras == null ? "sem teto de compras" : `teto ${euro(x.teto_compras)} (${x.teto_rigido ? "obrigatório" : "só avisa"})`}</p>
+        <div class="acoes"><button class="btn" data-acao="regras-loja" data-loja="${l.id}">Entrega e teto</button>
+          ${p ? html`<button class="btn" data-acao="editar-perfil" data-id="${p.id}">Criar ou editar promoções</button>` : ""}</div>
+        ${guardados.length > 1 ? html`<label class="campo"><span>Conjunto guardado</span><select data-muda="perfil" data-loja="${l.id}">
+          ${guardados.map((y) => html`<option value="${y.id}" ${p?.id === y.id ? html`selected` : ""}>${y.nome}</option>`)}</select></label>` : ""}</details></section>`;
   })}
+  ${seccaoCartoes()}
   <section class="cartao"><h2>Como comparar</h2>
     <label class="campo"><span>A melhor loja é a que tem menor</span><select data-muda="criterio">
       ${[["com_combustivel", "Custo líquido com combustível"], ["sem_combustivel", "Custo líquido sem combustível"], ["caixa", "Valor de Caixa"]]
@@ -84,7 +81,6 @@ const blocos = {
     escolha("Tipo", "reduz_elegivel", [["false", "Meio de pagamento (cartão presente, vale)"], ["true", "Desconto imediato na caixa"]], String(!!d.reduz_elegivel),
       { ajuda: "O meio de pagamento baixa o que pagas, mas não o valor que conta para os bónus" }),
     html`<div class="lado">${escolha("Em", "modo", [["percentagem", "%"], ["valor", "€"]], d.modo)}${campo("Valor", "valor", d.valor, { tipo: "numero" })}</div>`,
-    campo("Limite de saldo", "valor_maximo", d.valor_maximo, { tipo: "numero", sufixo: "€, só para %", ajuda: "Ex.: 200 se só tens 200€ em cartões ACP" }),
     visto("Acumula com cupões de toda a loja", "acumula_com_cupoes", d.acumula_com_cupoes !== false),
     visto("Exclusivo", "exclusivo", !!d.grupo_exclusivo, { ajuda: "Se houver vários exclusivos ligados, a app usa só o que poupa mais" })],
   c: (d = {}) => [campo("Nome", "nome", d.nome), campo("Saldo em cartão", "valor", d.valor, { tipo: "numero", sufixo: "%" }),
@@ -94,6 +90,7 @@ const blocos = {
   p: (d = { repetir_a_cada_patamar: true }) => [campo("Nome", "nome", d.nome), campo("Por compras de", "limiar", d.limiar, { tipo: "numero", sufixo: "€" }),
     html`<div class="lado">${campo("Ganha em loja", "retorno_loja", d.retorno_loja, { tipo: "numero", sufixo: "€" })}
       ${campo("Ganha em combustível", "retorno_combustivel", d.retorno_combustivel, { tipo: "numero", sufixo: "€" })}</div>`,
+    visto("Os valores mudam", "valores_variaveis", d.valores_variaveis, { ajuda: "Ex.: 15/15 que às vezes é 20/20. Mostra os valores para editar no ecrã" }),
     visto("Repete a cada patamar completo", "repetir_a_cada_patamar", d.repetir_a_cada_patamar),
     campo("Máximo por cartão", "max_por_cartao", d.max_por_cartao, { tipo: "numero", sufixo: "€, opcional", ajuda: "Total ganho por talão, loja + combustível" })],
 };
@@ -136,7 +133,6 @@ function formPerfil(p, lojaId) {
         if (k === "a") {
           d.modo = el("modo").value;
           d.reduz_elegivel = el("reduz_elegivel").value === "true";
-          d.valor_maximo = d.modo === "percentagem" && !d.reduz_elegivel ? num("valor_maximo", "limite") : null;
         }
         if (k !== "p") d.valor = num("valor", "valor", { obrigatorio: true, max: d.modo === "valor" ? Infinity : 100 });
         if (k === "a" || k === "c") {
@@ -148,6 +144,7 @@ function formPerfil(p, lojaId) {
           d.limiar = num("limiar", "compras de", { obrigatorio: true, min: 0.01 });
           d.retorno_loja = num("retorno_loja", "ganha em loja") ?? 0;
           d.retorno_combustivel = num("retorno_combustivel", "ganha em combustível") ?? 0;
+          if (el("valores_variaveis").checked) d.valores_variaveis = true; else delete d.valores_variaveis;
           d.repetir_a_cada_patamar = el("repetir_a_cada_patamar").checked;
         }
         return d;
@@ -161,6 +158,8 @@ function formPerfil(p, lojaId) {
           e.db.perfis.push(alvo);
         }
         Object.assign(alvo, dados);
+        alvo.forma ??= structuredClone(x.forma ?? {});
+        aplicarForma(alvo, e.db.cartoes);
         e.db.definicoes.perfis_ativos[lojaId] = alvo.id;
       });
       toast("Descontos guardados");
@@ -249,11 +248,19 @@ export const mudancas = {
     listaDe(e.db.perfis.find((p) => p.id === el.dataset.perfil), el.dataset.c)[el.dataset.i].ativo = el.checked;
   }),
   "num-cartoes": (el) => alterar((e) => { e.db.perfis.find((p) => p.id === el.dataset.perfil).num_cartoes = Number(el.value); }),
-  limite: (el) => {
+  "valor-promocao": (el) => {
     const n = lerNumero(el.value);
-    const valido = n === null || n > 0;
-    if (!valido) toast("Escreve um valor maior do que zero, ou deixa vazio");
-    alterar((e) => { if (valido) listaDe(e.db.perfis.find((p) => p.id === el.dataset.perfil), el.dataset.c)[el.dataset.i].valor_maximo = n; });
+    const valido = n >= 0 && n !== null && (el.dataset.campo !== "limiar" || n > 0);
+    if (!valido) toast("Escreve um valor válido");
+    alterar((e) => {
+      if (!valido) return;
+      const d = listaDe(e.db.perfis.find((p) => p.id === el.dataset.perfil), "p")[el.dataset.i];
+      const antes = d.retorno_loja + d.retorno_combustivel;
+      const vezes = d.max_por_cartao != null && antes > 0 ? Math.floor(d.max_por_cartao / antes) : 1;
+      d[el.dataset.campo] = n;
+      // O máximo por cartão acompanha: um 20/20 dá até 40€, como o 15/15 dava até 30€.
+      if (d.max_por_cartao != null) d.max_por_cartao = vezes * (d.retorno_loja + d.retorno_combustivel);
+    });
   },
   cupao: (el) => alterar((e) => { e.db.cupoes.find((c) => c.id === el.dataset.id).ativo = el.checked; }),
   criterio: (el) => alterar((e) => { e.db.definicoes.criterio_comparacao = el.value; }),

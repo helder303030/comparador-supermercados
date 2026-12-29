@@ -4,7 +4,7 @@ const BASE = ["./", "manifest.webmanifest", "data/db.json", "app/estilo.css", "a
   "app/nuvem.js", "app/vendor/firebase.min.js", "firebase-config.js",
   "app/util.js", "app/leitura.js", "app/dialogos.js", "app/calculo.js", "app/calculo.worker.js",
   "app/vistas/lista.js", "app/vistas/catalogo.js", "app/vistas/descontos.js", "app/vistas/orcamento.js",
-  "app/vistas/lojas.js", "app/vistas/dados.js", "app/icones/192.png", "motor/index.js", "motor/cartoes.js", "app/vistas/cartoes.js", "motor/util.js",
+  "app/vistas/lojas.js", "app/vistas/dados.js", "app/icones/192.png", "motor/index.js", "motor/cartoes.js", "app/vistas/cartoes.js", "app/pagamento.js", "motor/util.js",
   "motor/ofertas.js", "motor/taloes.js", "motor/descontos.js", "motor/orcamento.js"];
 
 self.addEventListener("install", (e) => {
