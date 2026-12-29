@@ -1,0 +1,64 @@
+import { html, euro, numero, nomeCompleto } from "../util.js";
+import { estado, loja, produto } from "../estado.js";
+import { calculo } from "../calculo.js";
+import { formPreco } from "./catalogo.js";
+
+export const titulo = "Orçamento";
+export const precisaCalculo = true;
+const nomeItem = (i) => nomeCompleto(produto(i.produto_id), i.variante);
+export const qtdTexto = (n, aPeso) => (aPeso ? `${numero(n)} kg` : `${numero(n)}×`);
+
+export const tresValores = (r) => html`<dl class="valores">
+  <div><dt>Valor de Caixa</dt><dd>${euro(r.valor_caixa)}</dd></div>
+  <div><dt>Líquido sem combustível</dt><dd>${euro(r.custo_liquido)}</dd></div>
+  <div><dt>Líquido com combustível</dt><dd>${euro(r.custo_liquido_total)}</dd></div></dl>`;
+
+/** Ecrãs comuns ao orçamento e à lista por loja quando ainda não há resultado. */
+export function semResultado() {
+  if (!estado.lista.length) return html`<div class="vazio"><p>A lista de compras está vazia.</p><button class="btn principal" data-ir="lista">Escolher artigos</button></div>`;
+  if (calculo.erro) return html`<p class="vazio">Não foi possível calcular: ${calculo.erro}</p>`;
+  if (!calculo.resultado) return html`<p class="vazio">A calcular…</p>`;
+  if (calculo.resultado.lojas.every((l) => !l.linhas.length)) {
+    const p = produto(estado.lista[0].produto_id);
+    return html`<div class="vazio"><p>Ainda não há preços para os artigos da lista.</p>
+      <button class="btn principal" data-acao="abrir-produto" data-id="${p.id}">Adicionar preço de ${p.nome}</button></div>`;
+  }
+  return null;
+}
+
+function recomendacao(r) {
+  const rec = r.recomendacao;
+  const nomes = rec.lojas.map((l) => loja(l).nome);
+  return html`<section class="cartao destaque">
+    <h2>${rec.dividir ? `Divide entre ${nomes.join(" e ")}` : `Compra tudo no ${nomes[0]}`}</h2>
+    ${tresValores(rec)}
+    ${r.divisao.poupanca > 0 ? html`<p>${rec.dividir ? "Poupas" : "Dividir por lojas só pouparia"} <b>${euro(r.divisao.poupanca)}</b>${rec.dividir ? " face a comprar tudo numa só loja." : ", abaixo do teu mínimo."}</p>` : ""}
+    ${r.sem_preco.length ? html`<p class="alerta">Sem preço em nenhuma loja: ${r.sem_preco.map(nomeItem).join(", ")}</p>` : ""}
+    <button class="btn principal" data-ir="lojas">Ver lista para a loja</button></section>`;
+}
+
+export function desenhar(ui) {
+  const vazio = semResultado();
+  if (vazio) return vazio;
+  const r = calculo.resultado;
+  return html`${recomendacao(r)}
+    ${r.lojas.map((l) => html`<section class="cartao ${r.melhor_loja_unica === l.loja ? "melhor" : ""}">
+      <h2 class="loja ${l.loja}">${loja(l.loja).nome}${r.melhor_loja_unica === l.loja ? html` <span class="selo">Mais barato</span>` : ""}</h2>
+      ${l.linhas.length ? tresValores(l) : ""}
+      ${l.em_falta.length ? html`<p class="alerta">${l.linhas.length ? "Total parcial: f" : "F"}alta o preço de ${l.em_falta.length} ${l.em_falta.length === 1 ? "artigo" : "artigos"}.</p>
+        <div class="chips">${l.em_falta.map((i) => html`<button class="chip" data-acao="preco-em-falta" data-id="${i.produto_id}" data-v="${i.variante ?? ""}" data-loja="${l.loja}">+ ${nomeItem(i)}</button>`)}</div>` : ""}
+      ${l.avisos.map((a) => html`<p class="alerta">${a.produto_id ? html`<b>${produto(a.produto_id).nome}:</b> ` : ""}${a.mensagem}${a.excesso ? ` (${euro(a.excesso)})` : ""}</p>`)}
+      ${l.linhas.length ? html`<details data-det="orc-${l.loja}" ${ui.abertos.has(`orc-${l.loja}`) ? html`open` : ""}><summary>Contas e artigos escolhidos</summary>
+        <dl class="contas">${[["Compras", l.valor_compras], ["Conta para bónus", l.valor_elegivel], ["Taxa de entrega", l.taxa_entrega], ["Cashback", -l.cashback],
+          ["Saldo em loja", -l.retorno_loja], ["Combustível", -l.retorno_combustivel]].filter(([, v], i) => i === 0 || v).map(([t, v]) => html`<div><dt>${t}</dt><dd>${euro(v)}</dd></div>`)}</dl>
+        <ul>${l.linhas.map((x) => html`<li class="linha"><span>${nomeItem(x)}<small>${[x.marca || x.nome, x.texto_preco_unitario].filter(Boolean).join(" · ")}</small></span>
+          <b>${euro(x.valor)}<small>${qtdTexto(x.embalagens, estado.db.ofertas.find((o) => o.id === x.oferta_id)?.a_peso)}</small></b></li>`)}</ul></details>` : ""}
+    </section>`)}`;
+}
+
+export const acoes = {
+  "preco-em-falta": (el) => {
+    const p = produto(el.dataset.id);
+    formPreco({ ...p, variante_padrao: el.dataset.v || null }, el.dataset.loja);
+  },
+};

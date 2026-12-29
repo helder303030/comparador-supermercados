@@ -1,0 +1,32 @@
+// Rede primeiro (para receber sempre a versão nova), cache quando não há internet.
+const CACHE = "comparador-v1";
+const BASE = ["./", "manifest.webmanifest", "data/db.json", "app/estilo.css", "app/main.js", "app/estado.js",
+  "app/util.js", "app/leitura.js", "app/dialogos.js", "app/calculo.js", "app/calculo.worker.js",
+  "app/vistas/lista.js", "app/vistas/catalogo.js", "app/vistas/descontos.js", "app/vistas/orcamento.js",
+  "app/vistas/lojas.js", "app/vistas/dados.js", "app/icones/192.png", "motor/index.js", "motor/util.js",
+  "motor/ofertas.js", "motor/taloes.js", "motor/descontos.js", "motor/orcamento.js"];
+
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASE)).then(() => self.skipWaiting()));
+});
+self.addEventListener("activate", (e) => {
+  e.waitUntil(caches.keys()
+    .then((ks) => Promise.all(ks.filter((k) => k.startsWith("comparador-") && k !== CACHE).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+self.addEventListener("fetch", (e) => {
+  if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      const r = await fetch(e.request, { signal: AbortSignal.timeout(6000) });
+      if (r.ok) e.waitUntil(cache.put(e.request, r.clone()));
+      return r;
+    } catch (erro) {
+      const guardado = await cache.match(e.request, { ignoreSearch: true }) ??
+        (e.request.mode === "navigate" ? await cache.match("./") : null);
+      if (guardado) return guardado;
+      throw erro;
+    }
+  })());
+});

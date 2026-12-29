@@ -23,14 +23,16 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 
 ## Fase 2: PWA com 5 separadores
 
-- [ ] Lista de Compras (quantidade + unidade)
-- [ ] Catálogo & Gestão
-- [ ] Descontos/Perfis/Cupões Ativos
-- [ ] Introdução manual de preços
-- [ ] Orçamento Comparativo
-- [ ] Lista por Supermercado, com corredores e divisão de talões
-- [ ] Exportar/Importar JSON (backup local)
-- [ ] Registo de talão por texto colado ou PDF, com confirmação
+- [x] Lista de Compras (quantidade + unidade)
+- [x] Catálogo & Gestão
+- [x] Descontos/Perfis/Cupões Ativos
+- [x] Introdução manual de preços
+- [x] Orçamento Comparativo
+- [x] Lista por Supermercado, com corredores e divisão de talões
+- [x] Exportar/Importar JSON (backup local)
+- [x] Registo de talão por texto colado ou PDF, com confirmação
+- [ ] Experimentar a app nos telemóveis reais
+- [ ] Afinar a leitura de talões com um talão verdadeiro (o formato é uma estimativa)
 
 ## Fase 3: Regras anti-artimanhas
 

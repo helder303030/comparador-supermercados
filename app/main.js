@@ -1,0 +1,91 @@
+import { carregar, aoMudar, estado } from "./estado.js";
+import { garantirCalculo } from "./calculo.js";
+import { html } from "./util.js";
+import { toast } from "./dialogos.js";
+import * as lista from "./vistas/lista.js";
+import * as catalogo from "./vistas/catalogo.js";
+import * as descontos from "./vistas/descontos.js";
+import * as orcamento from "./vistas/orcamento.js";
+import * as lojas from "./vistas/lojas.js";
+import * as dados from "./vistas/dados.js";
+
+const VISTAS = { lista, catalogo, descontos, orcamento, lojas };
+const NAV = [["lista", "Lista"], ["catalogo", "Catálogo"], ["descontos", "Descontos"], ["orcamento", "Orçamento"], ["lojas", "Loja"]];
+const TRACOS = {
+  lista: "M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6h9M11 12h9M11 18h9",
+  catalogo: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  descontos: "M19 5L5 19M7.5 9.5a2 2 0 100-4 2 2 0 000 4zM16.5 18.5a2 2 0 100-4 2 2 0 000 4z",
+  orcamento: "M5 20V10M12 20V4M19 20v-7",
+  lojas: "M3 5h2l2.5 10h10L20 8H6M9 20h.01M16 20h.01",
+};
+const raiz = document.getElementById("vista");
+const nav = document.getElementById("nav");
+const acoes = Object.assign({}, ...Object.values(VISTAS).map((v) => v.acoes), dados.acoes);
+const mudancas = Object.assign({}, ...Object.values(VISTAS).map((v) => v.mudancas));
+const ui = { vista: "lista", produto: null, plano: "recomendado", abertos: new Set(), semRegisto: false,
+  redesenhar: () => desenhar(), ir };
+
+const identidade = (el) => el && el !== document.body && raiz.contains(el) ? JSON.stringify({ ...el.dataset, id2: el.id }) : null;
+
+function desenhar() {
+  const v = VISTAS[ui.vista];
+  const foco = identidade(document.activeElement);
+  if (v.precisaCalculo && estado.lista.length && !garantirCalculo(desenhar) && raiz.dataset.vista === ui.vista) {
+    raiz.setAttribute("aria-busy", "true"); // mantém o resultado anterior até o novo estar pronto
+    return;
+  }
+  raiz.removeAttribute("aria-busy");
+  ui.semRegisto = false;
+  raiz.dataset.vista = ui.vista;
+  raiz.innerHTML = v.desenhar(ui);
+  v.depois?.(raiz, ui);
+  document.getElementById("titulo").textContent = v.titulo;
+  nav.innerHTML = html`${NAV.map(([k, t]) => html`<button data-ir="${k}" ${k === ui.vista ? html`aria-current="page"` : ""}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TRACOS[k]}"/></svg>${t}</button>`)}`;
+  if (foco) [...raiz.querySelectorAll("button,input,select")].find((el) => identidade(el) === foco)?.focus({ preventScroll: true });
+}
+
+function ir(vista, extra = {}, historico = true) {
+  const mudou = vista !== ui.vista || (extra.produto !== undefined && extra.produto !== ui.produto);
+  Object.assign(ui, { vista, produto: null }, extra);
+  if (mudou && historico) history.pushState({ vista, produto: ui.produto }, "");
+  desenhar();
+  if (mudou) { scrollTo(0, 0); if (historico) raiz.focus({ preventScroll: true }); }
+}
+addEventListener("popstate", (e) => {
+  document.querySelectorAll("dialog").forEach((d) => d.close());
+  ir(e.state?.vista ?? "lista", { produto: e.state?.produto ?? null }, false);
+});
+
+const executar = async (fn, el) => {
+  try { await fn(el, ui); } catch (x) {
+    console.error(x);
+    toast(x.name === "QuotaExceededError" ? "Sem espaço no telemóvel para guardar" : "Não foi possível fazer essa alteração");
+    desenhar();
+  }
+};
+document.addEventListener("click", (e) => {
+  const destino = e.target.closest("[data-ir]");
+  if (destino) return ir(destino.dataset.ir);
+  const el = e.target.closest("[data-acao]");
+  if (el) executar(acoes[el.dataset.acao], el);
+});
+raiz.addEventListener("change", (e) => {
+  const el = e.target.closest("[data-muda]");
+  if (el) executar(mudancas[el.dataset.muda], el);
+});
+raiz.addEventListener("toggle", (e) => {
+  const k = e.target.dataset?.det;
+  if (!k || ui.semRegisto) return;
+  if (e.target.open) ui.abertos.add(k); else ui.abertos.delete(k);
+}, true);
+
+try {
+  await carregar();
+  aoMudar(desenhar);
+  history.replaceState({ vista: "lista", produto: null }, "");
+  desenhar();
+} catch (x) {
+  raiz.innerHTML = html`<p class="vazio">Não foi possível abrir a app: ${x.message}</p>`;
+}
+navigator.serviceWorker?.register("sw.js").catch(() => {});

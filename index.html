@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+  <title>Comparador de Supermercados</title>
+  <meta name="description" content="Lista de compras e orçamento comparativo entre Continente, Pingo Doce e Auchan.">
+  <meta name="theme-color" content="#f6f7f4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141816" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="app/icones/192.png">
+  <link rel="apple-touch-icon" href="app/icones/192.png">
+  <link rel="stylesheet" href="app/estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <h1 id="titulo">Lista de compras</h1>
+    <button class="btn" data-acao="dados">Dados</button>
+  </header>
+  <main id="vista" tabindex="-1"><p class="vazio">A abrir…</p></main>
+  <nav class="separadores" id="nav" aria-label="Separadores"></nav>
+  <div id="aviso" class="toast" role="status" aria-live="polite"></div>
+  <noscript>Esta app precisa de JavaScript.</noscript>
+  <script type="module" src="app/main.js"></script>
+</body>
+</html>

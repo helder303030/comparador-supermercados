@@ -1,0 +1,32 @@
+class Seguro { constructor(t) { this.t = t; } toString() { return this.t; } }
+const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const parte = (v) => (v == null || v === false || v === true ? ""
+  : Array.isArray(v) ? v.map(parte).join("")
+  : v instanceof Seguro ? v.t
+  : String(v).replace(/[&<>"']/g, (c) => ESC[c]));
+/** Template HTML que escapa automaticamente todos os valores. */
+export const html = (s, ...v) => new Seguro(s.reduce((t, x, i) => t + x + (i < v.length ? parte(v[i]) : ""), ""));
+
+const fmtEuro = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" });
+export const euro = (n) => fmtEuro.format(n ?? 0);
+export const numero = (n) => String(Math.round(n * 1000) / 1000).replace(".", ",");
+/** Lê "1,99", "1.99" ou "1.234,56 €". Vazio = null; inválido = NaN. */
+export function lerNumero(texto) {
+  let t = String(texto ?? "").replace(/[€%\s]/g, "");
+  if (!t) return null;
+  if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
+  return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
+}
+export const dataPt = (iso) => (iso ? iso.split("-").reverse().join("/") : "");
+export const hoje = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Lisbon" });
+export const semAcentos = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+export function novoId(nome, existentes) {
+  const base = semAcentos(nome).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "item";
+  let id = base;
+  for (let i = 2; existentes.includes(id); i++) id = `${base}-${i}`;
+  return id;
+}
+export const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+export const urlSegura = (u) => (/^https?:\/\//i.test(u ?? "") ? u : null);
+export const nomeCompleto = (p, variante) => (variante ? `${p.nome} (${variante})` : p.nome);
+export const NOME_UNIDADE = { kg: "kg", L: "L", dose: "doses", rolo: "rolos", un: "un", emb: "emb." };

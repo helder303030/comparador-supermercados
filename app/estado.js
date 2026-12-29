@@ -1,0 +1,111 @@
+import { chaveProduto } from "../motor/index.js";
+
+const CHAVE = "comparador-supermercados";
+const ouvintes = new Set();
+export let estado = null;
+export let revisao = 0;
+
+/** Valida e completa um estado (guardado ou importado). Lança erro se não for utilizável. */
+export function normalizar(x) {
+  const db = x?.db;
+  const listas = ["categorias", "lojas", "produtos", "perfis"];
+  if (!db || listas.some((l) => !Array.isArray(db[l])) || !db.lojas.length) {
+    throw new Error("O ficheiro não é um backup desta app.");
+  }
+  db.cupoes ??= [];
+  db.ofertas ??= [];
+  db.historico ??= [];
+  db.definicoes ??= {};
+  db.definicoes.perfis_ativos ??= {};
+  db.definicoes.lojas ??= {};
+  const ids = new Set(db.produtos.map((p) => p.id));
+  for (const l of db.lojas) {
+    db.definicoes.lojas[l.id] ??= { taxa_entrega: 0, teto_compras: null, teto_rigido: false };
+    if (!db.perfis.some((p) => p.id === db.definicoes.perfis_ativos[l.id] && (!p.loja || p.loja === l.id))) {
+      db.definicoes.perfis_ativos[l.id] = null;
+    }
+  }
+  return { versao: 1, db, lista: (x.lista ?? []).filter((i) => ids.has(i.produto_id)), riscados: x.riscados ?? {} };
+}
+
+export async function carregar() {
+  let guardado = null;
+  try { guardado = localStorage.getItem(CHAVE); } catch { /* armazenamento bloqueado */ }
+  if (guardado) {
+    estado = normalizar(JSON.parse(guardado));
+  } else {
+    const r = await fetch(new URL("../data/db.json", import.meta.url));
+    if (!r.ok) throw new Error("Não foi possível carregar o catálogo inicial.");
+    estado = normalizar({ db: await r.json() });
+  }
+  addEventListener("storage", (e) => {
+    if (e.key !== CHAVE || !e.newValue) return;
+    estado = normalizar(JSON.parse(e.newValue));
+    avisar();
+  });
+}
+
+const avisar = (contas = true) => { if (contas) revisao++; ouvintes.forEach((f) => f()); };
+export const aoMudar = (f) => ouvintes.add(f);
+
+/** `contas: false` quando a mudança não afeta preços (ex.: riscar artigos). Único ponto de escrita: na Fase 4 passa também a gravar no Firestore. */
+export function alterar(fn, { contas = true } = {}) {
+  const novo = structuredClone(estado);
+  fn(novo);
+  localStorage.setItem(CHAVE, JSON.stringify(novo)); // se falhar (sem espaço), nada muda no ecrã
+  estado = novo;
+  avisar(contas);
+}
+export const substituir = (x) => { const n = normalizar(x); alterar((e) => Object.assign(e, n)); };
+
+export const produto = (id, e = estado) => e.db.produtos.find((p) => p.id === id);
+export const loja = (id) => estado.db.lojas.find((l) => l.id === id);
+export const chaveItem = (i) => chaveProduto(i.produto_id, i.variante);
+export const categorias = () => [...estado.db.categorias].sort((a, b) => a.corredor - b.corredor);
+
+export function novoItem(p, variante = p.variante_padrao ?? p.variantes[0] ?? null) {
+  return { produto_id: p.id, variante, quantidade: p.quantidade_padrao || 1, unidade: p.metrica };
+}
+
+/** Grava uma oferta e acrescenta-a ao histórico (uma entrada por oferta e dia). */
+export function gravarOferta(e, oferta) {
+  const { ofertas, historico } = e.db;
+  const i = ofertas.findIndex((o) => o.id === oferta.id);
+  if (i >= 0) ofertas[i] = oferta;
+  else ofertas.push(oferta);
+  const registo = { oferta_id: oferta.id, loja: oferta.loja, produto_id: oferta.produto_id,
+    variante: oferta.variante, marca: oferta.marca, data: oferta.data, preco_normal: oferta.preco_normal,
+    preco_imediato: oferta.preco_imediato, retorno_cartao: oferta.retorno_cartao, embalagem: oferta.embalagem };
+  const j = historico.findIndex((h) => h.oferta_id === oferta.id && h.data === oferta.data);
+  if (j >= 0) historico[j] = registo;
+  else historico.push(registo);
+}
+
+export function apagarProduto(e, id) {
+  e.db.produtos = e.db.produtos.filter((p) => p.id !== id);
+  e.db.ofertas = e.db.ofertas.filter((o) => o.produto_id !== id);
+  e.db.historico = e.db.historico.filter((h) => h.produto_id !== id);
+  e.db.cupoes = e.db.cupoes.filter((c) => c.alvo?.produto_id !== id);
+  e.lista = e.lista.filter((i) => i.produto_id !== id);
+}
+
+/** Atualiza as variantes sem deixar preços órfãos. */
+export function mudarVariantes(e, p, variantes) {
+  const antes = p.variantes;
+  const migrar = (v) => (variantes.length === 0 ? null : v == null && !antes.length ? variantes[0] : v);
+  const existe = (v) => (variantes.length ? variantes.includes(v) : v == null);
+  p.variantes = variantes;
+  p.variante_padrao = variantes.includes(p.variante_padrao) ? p.variante_padrao : variantes[0] ?? null;
+  for (const l of [e.db.ofertas, e.db.historico]) {
+    for (const o of l) if (o.produto_id === p.id) o.variante = migrar(o.variante);
+  }
+  const vistos = new Set();
+  e.db.ofertas = e.db.ofertas.filter((o) => o.produto_id !== p.id || existe(o.variante));
+  e.lista = e.lista.filter((i) => {
+    if (i.produto_id !== p.id) return true;
+    i.variante = migrar(i.variante);
+    if (!existe(i.variante) || vistos.has(i.variante)) return false;
+    vistos.add(i.variante);
+    return true;
+  });
+}
