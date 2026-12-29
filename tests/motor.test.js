@@ -116,7 +116,9 @@ test("exemplo real: 200€ no Pingo Doce com 2 cartões", () => {
   const r = calcularLoja(db, PD, [pedir("arroz-agulha", 20)], { hoje });
   assert.equal(r.valor_caixa, 180);
   assert.equal(r.cashback, 5.4);
-  assert.equal(r.retorno_loja + r.retorno_combustivel, 78); // 2 x (15 + 15 + 9)
+  assert.equal(r.retorno_loja, 30); // 2 x 15
+  assert.equal(r.retorno_combustivel, 48); // 2 x (15 + 9)
+  assert.equal(r.custo_liquido, 144.6);
   assert.equal(r.custo_liquido_total, 96.6);
 });
 

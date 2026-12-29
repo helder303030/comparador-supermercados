@@ -37,6 +37,7 @@ PWA mobile-first (GitHub Pages) + Servidor MCP local (Node.js + Playwright) para
 6. **Vários cartões:** quando `num_cartoes > 1`, dividir automaticamente a lista em Talão 1, Talão 2, etc., e calcular os patamares (ex.: 15/15 e 3€/30€) individualmente por talão.
    - Escolher a divisão com **maior benefício**, não a mais equilibrada (130€ = 100€ + 30€, e não 65€ + 65€), sem separar grupos "Leve X Pague Y".
    - 15/15: 15€ em loja + 15€ em combustível por cada 100€ elegíveis, contados antes do ACP.
+   - Poupa Mais 3€/30€: 3€ em combustível por cada 30€ elegíveis completos, por talão.
    - Só contam blocos completos. `repetir_a_cada_patamar` define se o bónus se repete e `max_por_cartao` limita-o por talão.
 7. **Cupões:** cupões com `acumula: false` não se somam; testar automaticamente e aplicar apenas o melhor. Cada cupão é usado num só talão.
 8. **Nada hardcoded:** todos os descontos, perfis, cupões ativos e tetos por loja são dinâmicos.
