@@ -61,3 +61,5 @@ PWA mobile-first (GitHub Pages) + Servidor MCP local (Node.js + Playwright) para
 ## Regra de trabalho
 
 Avançar por fases e atualizar `PENDENTES.md` sempre que se concluir uma tarefa.
+
+**Publicação:** o utilizador autorizou (30/12/2026) publicar no `main` as alterações que pedir, sem perguntar de cada vez, desde que todos os testes passem e não haja dados pessoais no que é publicado. Avisar sempre do que foi publicado. Continuar a perguntar antes de apagar dados, mexer nas regras de acesso ou na segurança, ou fazer algo que não foi pedido.
