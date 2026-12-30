@@ -9,7 +9,8 @@ PWA mobile-first (GitHub Pages) + Servidor MCP local (Node.js + Playwright) para
 ## Dados
 
 - **Firebase Firestore** (plano Spark, gratuito): sincronização em tempo real entre o telemóvel do utilizador, o da mulher e o PC.
-- `data/db.json` é público: contém **apenas** o catálogo genérico inicial e perfis de exemplo. Compras, preços, histórico, cupões pessoais e talões ficam só no Firestore e em backups locais (Exportar/Importar JSON), fora do Git.
+- `data/db.json` é público: contém **apenas** o catálogo genérico inicial e perfis de exemplo. Compras, preços escritos à mão, histórico, cupões pessoais e talões ficam só no Firestore e em backups locais (Exportar/Importar JSON), fora do Git.
+- Exceção autorizada pelo utilizador (30/12/2026): os **preços de prateleira** lidos dos sites são públicos, no ramo `precos` (`precos.json` e `artigos.json`). Nunca lá entra a lista, nem nada pessoal.
 - Formato dos dados: `docs/modelo-dados.md`.
 
 ## Segurança
@@ -23,10 +24,12 @@ PWA mobile-first (GitHub Pages) + Servidor MCP local (Node.js + Playwright) para
 - `motor/`: motor de cálculo partilhado pela PWA e pelo MCP, sem dependências. As regras de cálculo vivem **só** aqui, com testes (`npm test`).
 - `app/`: PWA em JavaScript puro, sem compilação; abre em `index.html`. Toda a escrita passa por `alterar()` em `app/estado.js`. Ficheiros novos da app têm de entrar na lista `BASE` do `sw.js`.
 - Sincronização: `app/sincronizacao.js` (estado ↔ documentos, sem rede) e `app/nuvem.js` (Firebase). Um documento por produto, preço, cupão ou artigo; o histórico é um documento por produto com o mapa `registos`.
+- Preços automáticos: `.github/workflows/precos.yml` corre `mcp-server/recolher.js` três vezes por dia e substitui o ramo `precos`; a app lê-o em `app/precos.js` e junta-o às ofertas só para as contas (não vai para o Firestore). `mcp-server/regras.js` liga cada produto do catálogo aos artigos: um produto novo no `data/db.json` precisa de regra.
+- Procura por nome: `motor/procura.js` e `app/vistas/procurar.js`.
 - `mcp-server/`: servidor local. Não duplicam cálculos.
 - A PWA não fala diretamente com o MCP: deixa o pedido no Firestore, tratado quando o PC e o Claude estiverem ligados.
 - Talões e cupões: ler texto colado e PDF com texto; fotos exigem sempre confirmação do utilizador.
-- Os preços podem sempre ser introduzidos à mão: a recolha automática é frágil. Não contornar bloqueios dos sites. Respeitar o `robots.txt`: o Continente e o Auchan não permitem pesquisa automática, por isso usam-se páginas de categoria e de produto, poucas e devagar, com identificação própria. O pagamento é sempre feito pelo utilizador.
+- Os preços podem sempre ser introduzidos à mão: a recolha automática é frágil. Não contornar bloqueios dos sites. Respeitar o `robots.txt`: o Auchan não permite pesquisa automática, por isso usam-se o mapa do site e as páginas de categoria e de produto, devagar e com identificação própria. O **Continente bloqueia** leituras automáticas (HTTP 403): fica de fora, e não se troca de ferramenta nem de identificação para passar. O pagamento é sempre feito pelo utilizador.
 
 ## Regras críticas
 

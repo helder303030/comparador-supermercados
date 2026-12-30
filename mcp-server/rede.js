@@ -1,5 +1,5 @@
 // Acesso educado aos sites: identifica-se, respeita o robots.txt, vai devagar e desiste à primeira recusa.
-export const AGENTE = "ComparadorSupermercados/1.0 (projeto pessoal; poucas paginas por dia)";
+export const AGENTE = "ComparadorSupermercados/1.0 (projeto pessoal)";
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Regras do robots.txt para todos os robôs (User-agent: *). */

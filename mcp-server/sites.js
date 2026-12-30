@@ -15,7 +15,12 @@ const absoluto = (u, base) => (u ? new URL(decifrar(u), base).href : null);
 /** Corta a página num bloco por produto. */
 const blocos = (h, r) => { const i = [...h.matchAll(r)].map((m) => m.index); return i.map((x, k) => h.slice(x, i[k + 1] ?? x + 60000)); };
 /** "1,57 €/Kg" ou "5,18€/kg" → { valor, por }. */
-const porMedida = (t) => { const m = t.match(/(\d+)\s*[.,]\s*(\d{2})\s*€\s*\/\s*(kg|lt?|un|dose|rolo|m)\b/i); return m ? { valor: Number(`${m[1]}.${m[2]}`), por: m[3].toLowerCase().replace("lt", "l") } : null; };
+const porMedida = (t) => { const m = t.match(/(\d+)(?:\s*[.,]\s*(\d{1,3}))?\s*€\s*\/\s*(kg|lt?|un|dose|rolo|m)\b/i); return m ? { valor: Number(`${m[1]}.${m[2] ?? 0}`), por: m[3].toLowerCase().replace("lt", "l") } : null; };
+
+// No Pingo Doce, "2,99 €/Kg" junto ao preço quer dizer que ele já é por kg; a medida é só o peso médio da peça.
+const jaPorKg = (b) => /class="sales[^"]*">\s*<span class="value"[^>]*>\s*(?:<\/span>)?[\s\d.,]*(?:<\/span>)?\s*(?:&euro;|€)\s*\/\s*kg/i.test(b);
+/** "0.4 Un | 17,45 €/Un" é, na verdade, 0,4 kg a 17,45 €/kg. */
+const acertarUnidade = (t) => (/^\s*\d*\.\d+\s*un\b/i.test(t) ? t.replace(/\bun\b/gi, "Kg") : t);
 
 const LEITORES = {
   continente: { base: "https://www.continente.pt", bloco: /data-product-tile-impression=/g, ler(b) {
@@ -32,15 +37,15 @@ const LEITORES = {
     const preco = valor(a?.price);
     const normal = valor(d.price);
     return a && { id: a.id, nome: a.name, marca: a.brand, preco, preco_normal: normal > preco ? normal : null, pvpr: null, medida: null,
-      por_medida: porMedida(texto(b)), url: um(b, /class="auc-product-tile__image-container[^>]*>\s*<a href="([^"]+)"/) ?? um(b, /href="([^"]+\/\d+\.html)"/), imagem: um(b, /data-src="([^"]+\/images\/hi-res\/[^"]+)"/) };
+      por_medida: porMedida(texto(b)), esgotado: /auc-product-unavailable/.test(b), url: um(b, /class="auc-product-tile__image-container[^>]*>\s*<a href="([^"]+)"/) ?? um(b, /href="([^"]+\/\d+\.html)"/), imagem: um(b, /data-src="([^"]+\/images\/hi-res\/[^"]+)"/) };
   } },
   "pingo-doce": { base: "https://www.pingodoce.pt", bloco: /<div class="product" data-pid=/g, ler(b) {
     const d = json(um(b, /data-gtm-info='([^']*)'/) ?? "")?.items?.[0];
-    const unidade = texto(um(b, /class="product-unit">([\s\S]*?)<\/div>/) ?? "");
+    const unidade = acertarUnidade(texto(um(b, /class="product-unit">([\s\S]*?)<\/div>/) ?? ""));
     const antes = valor(um(b, /class="strike-through list">\s*<span class="value" content="([\d.]+)"/));
     const preco = valor(um(b, /class="sales[^"]*">\s*<span class="value" content="([\d.]+)"/)) ?? valor(d?.price);
     return d && { id: d.item_id, nome: d.item_name, marca: d.item_brand, preco, preco_normal: antes > preco ? antes : null, pvpr: null,
-      medida: unidade.split("|")[0].trim() || null, por_medida: porMedida(unidade),
+      medida: unidade.split("|")[0].trim() || null, por_medida: porMedida(unidade), por_kg: jaPorKg(b),
       url: um(b, /class="product-tile-image-link" href="([^"]+)"/), imagem: um(b, /class="product-tile-component-image"\s+src="([^"]+)"/) };
   } },
 };
@@ -52,4 +57,24 @@ export function lerPagina(loja, html) {
   const vistos = new Set();
   return blocos(html, bloco).map(ler).filter((p) => p?.id && p.nome && p.preco && !vistos.has(p.id) && vistos.add(p.id))
     .map((p) => ({ ...p, id: String(p.id), loja, url: absoluto(p.url, base), imagem: absoluto(p.imagem, base) }));
+}
+
+/** Miniatura em vez da imagem grande. */
+const miniatura = (u) => u?.replace("auchan.pt/on/demandware.static", "auchan.pt/dw/image/v2/BFRC_PRD/on/demandware.static").replace(/(hi-res\/[^?]+)$/, "$1?sw=250&sh=250&sm=fit&bgcolor=FFFFFF").replace("/images/large/", "/images/medium/") ?? null;
+/** Um produto a partir da sua própria página (Auchan e Pingo Doce), ou null se não tiver preço. */
+export function lerProduto(loja, html, url) {
+  if (loja === "auchan") {
+    const d = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => { try { return JSON.parse(m[1]); } catch { return null; } }).find((x) => x?.["@type"] === "Product");
+    const preco = valor(d?.offers?.price);
+    return preco ? { id: String(d.sku), nome: d.name, marca: d.brand?.name ?? "", preco, preco_normal: null, pvpr: null, medida: null, por_medida: porMedida(texto(um(html, /class="auc-measures--price-per-unit">([^<]+)</) ?? "")),
+      esgotado: /OutOfStock/.test(d.offers.availability ?? ""), loja, url, imagem: miniatura(d.image?.[0]) } : null;
+  }
+  const b = html.slice(Math.max(0, html.search(/<div class="container product-detail/)));
+  const d = json(um(b, /data-gtm-info="([^"]*)"/) ?? "")?.items?.[0];
+  const preco = valor(um(b, /class="sales[^"]*">\s*<span class="value" content="([\d.]+)"/));
+  if (!d || !preco) return null;
+  const antes = valor(um(b.slice(0, b.indexOf("pdp-bottom-bar")), /class="strike-through list">\s*<span class="value" content="([\d.]+)"/));
+  const unidade = acertarUnidade(texto(um(b, /class="product-unit-measure">([\s\S]*?)<\/h1>/) ?? ""));
+  return { id: String(d.item_id), nome: d.item_name, marca: d.item_brand, preco, preco_normal: antes > preco ? antes : null, pvpr: null, medida: unidade.split("|")[0].trim() || null, por_medida: porMedida(unidade), por_kg: jaPorKg(b),
+    esgotado: false, loja, url, imagem: miniatura(um(b, /<img src="([^"]+)"[^>]*itemprop="image"/)) };
 }

@@ -10,9 +10,12 @@ import * as descontos from "./vistas/descontos.js";
 import * as orcamento from "./vistas/orcamento.js";
 import * as lojas from "./vistas/lojas.js";
 import * as listas from "./vistas/listas.js";
+import * as procurar from "./vistas/procurar.js";
+import { iniciarPrecos, refrescarPrecos } from "./precos.js";
+import { vigiarImagens } from "./imagem.js";
 import * as dados from "./vistas/dados.js";
 
-const VISTAS = { lista, listas, catalogo, descontos, orcamento, lojas };
+const VISTAS = { lista, listas, catalogo, descontos, orcamento, lojas, procurar };
 const NAV = [["lista", "Lista"], ["listas", "Listas"], ["catalogo", "Catálogo"], ["descontos", "Descontos"], ["orcamento", "Orçamento"], ["lojas", "Loja"]];
 const TRACOS = {
   lista: "M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6h9M11 12h9M11 18h9",
@@ -60,6 +63,8 @@ function ir(vista, extra = {}, historico = true) {
   if (vista !== ui.vista) Object.assign(ui, { pesquisa: "", corredor: "" });
   Object.assign(ui, { vista, produto: null }, extra);
   if (mudou && historico) history.pushState({ vista, produto: ui.produto }, "");
+  // Ao comparar, usar sempre os preços publicados mais recentes.
+  if (mudou && ["orcamento", "lojas", "procurar"].includes(vista)) refrescarPrecos().then(() => { if (ui.vista === vista && !raiz.contains(document.activeElement)) desenhar(true); });
   desenhar();
   if (mudou) { scrollTo(0, 0); if (historico) raiz.focus({ preventScroll: true }); }
 }
@@ -138,5 +143,5 @@ try {
 }
 const botaoDados = document.querySelector("[data-acao=dados]");
 aoMudarNuvem(() => { botaoDados.dataset.fase = nuvem.fase; quandoPronta(); });
-if (estado) iniciarNuvem();
+if (estado) { iniciarNuvem(); vigiarImagens(raiz); iniciarPrecos(); }
 navigator.serviceWorker?.register("sw.js").catch(() => {});

@@ -64,6 +64,8 @@ export async function carregar() {
 }
 
 const avisar = (contas = true, remoto = false) => { if (contas) revisao++; ouvintes.forEach((f) => f(remoto)); };
+/** Chegaram preços novos dos sites: refaz as contas sem mexer nos dados guardados. */
+export const recalcular = () => { if (estado) avisar(true, true); };
 export const aoMudar = (f) => ouvintes.add(f);
 let enviar = () => {};
 /** Regista quem recebe cada alteração local para a sincronizar. */

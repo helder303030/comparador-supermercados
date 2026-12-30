@@ -1,6 +1,7 @@
-import { html, euro, numero, nomeCompleto } from "../util.js";
+import { html, euro, numero, nomeCompleto, dataHora, urlSegura } from "../util.js";
 import { estado, alterar, loja, produto } from "../estado.js";
 import { calculo } from "../calculo.js";
+import { lidos, ofertas } from "../precos.js";
 import { toast } from "../dialogos.js";
 import { formPreco } from "./catalogo.js";
 import { planoPagamento } from "./cartoes.js";
@@ -28,6 +29,20 @@ export function semResultado() {
   return null;
 }
 
+/** De quando são os preços lidos de cada loja, e quais têm de ser vistos à mão. */
+function lidosEm() {
+  const com = estado.db.lojas.filter((l) => lidos.lojas[l.id]?.lido);
+  if (!com.length) return html`<p class="nota">${lidos.fase === "falhou" ? "Não foi possível ir buscar os preços dos sites. Confirma a internet." : "A ir buscar os preços dos sites…"}</p>`;
+  const sem = estado.db.lojas.filter((l) => !com.includes(l));
+  return html`<p class="nota">Preços das lojas online: ${com.map((l) => `${l.nome}, ${dataHora(lidos.lojas[l.id].lido)}`).join("; ")}.</p>
+    ${sem.length ? html`<p class="nota">O ${sem.map((l) => l.nome).join(" e o ")} não deixa ler os preços automaticamente: só conta com os que escreveres.</p>` : ""}`;
+}
+const artigo = (x) => {
+  const o = ofertas().find((y) => y.id === x.oferta_id);
+  const nome = x.nome || x.marca;
+  return !nome ? "" : urlSegura(o?.url) ? html`<a href="${o.url}" target="_blank" rel="noopener noreferrer">${nome}</a> · ` : `${nome} · `;
+};
+
 function recomendacao(r) {
   const rec = r.recomendacao;
   const nomes = rec.lojas.map((l) => loja(l).nome);
@@ -47,19 +62,19 @@ export function desenhar(ui) {
   const vazio = semResultado();
   if (vazio) return vazio;
   const r = calculo.resultado;
-  return html`${recomendacao(r)}
+  return html`${lidosEm()}${recomendacao(r)}
     ${r.lojas.map((l) => html`<section class="cartao ${r.melhor_loja_unica === l.loja ? "melhor" : ""}">
       <h2 class="loja ${l.loja}">${loja(l.loja).nome}${r.melhor_loja_unica === l.loja ? html` <span class="selo">Mais barato</span>` : ""}</h2>
       ${l.linhas.length ? tresValores(l) : ""}
       ${l.em_falta.length ? html`<p class="alerta">${l.linhas.length ? "Total parcial: f" : "F"}alta o preço de ${l.em_falta.length} ${l.em_falta.length === 1 ? "artigo" : "artigos"}.</p>
-        <div class="chips">${l.em_falta.map((i) => html`<button class="chip" data-acao="preco-em-falta" data-id="${i.produto_id}" data-v="${i.variante ?? ""}" data-loja="${l.loja}">+ ${nomeItem(i)}</button>`)}</div>` : ""}
+        <details data-det="falta-${l.loja}" ${l.em_falta.length <= 6 || ui.abertos.has(`falta-${l.loja}`) ? html`open` : ""}><summary>Ver quais</summary><div class="chips">${l.em_falta.map((i) => html`<button class="chip" data-acao="preco-em-falta" data-id="${i.produto_id}" data-v="${i.variante ?? ""}" data-loja="${l.loja}">+ ${nomeItem(i)}</button>`)}</div></details>` : ""}
       ${l.avisos.map(aviso)}
       ${l.linhas.length ? html`<details data-det="orc-${l.loja}" ${ui.abertos.has(`orc-${l.loja}`) ? html`open` : ""}><summary>Contas e artigos escolhidos</summary>
         <dl class="contas">${[["Compras", l.valor_compras], ["Conta para bónus", l.valor_elegivel], ["Taxa de entrega", l.taxa_entrega], ["Cashback", -l.cashback],
           ["Saldo em loja", -l.retorno_loja], ["Combustível", -l.retorno_combustivel]].filter(([, v], i) => i === 0 || v).map(([t, v]) => html`<div><dt>${t}</dt><dd>${euro(v)}</dd></div>`)}</dl>
         ${planoPagamento(l)}
-        <ul>${l.linhas.map((x) => html`<li class="linha"><span>${nomeItem(x)}<small>${[x.marca || x.nome, x.texto_preco_unitario].filter(Boolean).join(" · ")}</small></span>
-          <b>${euro(x.valor)}<small>${qtdTexto(x.embalagens, estado.db.ofertas.find((o) => o.id === x.oferta_id)?.a_peso)}</small></b></li>`)}</ul></details>` : ""}
+        <ul>${l.linhas.map((x) => html`<li class="linha"><span>${nomeItem(x)}<small>${artigo(x)}${x.texto_preco_unitario}</small></span>
+          <b>${euro(x.valor)}<small>${qtdTexto(x.embalagens, ofertas().find((o) => o.id === x.oferta_id)?.a_peso)}</small></b></li>`)}</ul></details>` : ""}
     </section>`)}`;
 }
 

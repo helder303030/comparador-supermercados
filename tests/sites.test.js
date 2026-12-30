@@ -30,3 +30,10 @@ test("robots.txt: respeita as zonas excluídas e a regra mais específica", () =
   assert.deepEqual(["/pesquisa/?q=arroz", "/x?q=1", "/a/?start=24", "/cart"].map(ver), [false, false, false, false]);
   assert.deepEqual(["/supermercado/mercearia/", "/produto/arroz-1.html", "/cart/a.js"].map(ver), [true, true, true]);
 });
+test("Pingo Doce: preço já por kg e peso escrito como unidade", () => {
+  const bloco = (unidade, preco) => `<div class="product" data-pid="9"><div data-gtm-info='{&quot;items&quot;:[{&quot;item_id&quot;:&quot;9&quot;,&quot;item_name&quot;:&quot;XX&quot;}]}'>
+    <div class="product-unit">${unidade}</div><span class="sales"> <span class="value" content="2.99"></span> ${preco}</span></div></div>`;
+  assert.equal(lerPagina("pingo-doce", bloco("0.43 Kg", "2,99 &euro;/Kg"))[0].por_kg, true);
+  const [b] = lerPagina("pingo-doce", bloco("0.4 Un | 17,45 €/Un", "6,98 &euro;"));
+  assert.deepEqual([b.por_kg, b.medida, b.por_medida], [false, "0.4 Kg", { valor: 17.45, por: "kg" }]);
+});

@@ -1,0 +1,76 @@
+// Preços lidos dos sites várias vezes por dia (ramo "precos" do repositório). São só preços de prateleira:
+// ficam neste aparelho e não entram na sincronização nem nos backups.
+import { estado, recalcular } from "./estado.js";
+
+const BASE = "https://raw.githubusercontent.com/helder303030/comparador-supermercados/precos/";
+const CACHE = "precos-lidos";
+export const lidos = { gerado: null, lojas: {}, ofertas: [], artigos: null, fase: "nada" };
+let emCurso = null;
+let ultima = 0;
+
+async function guardado(nome) {
+  try { return await (await (await caches.open(CACHE)).match(BASE + nome))?.json() ?? null; } catch { return null; }
+}
+async function pedir(nome) {
+  const r = await fetch(BASE + nome, { cache: "no-cache", signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const copia = r.clone();
+  const dados = await r.json();
+  try { await (await caches.open(CACHE)).put(BASE + nome, copia); } catch { /* sem espaço: usa-se só agora */ }
+  return dados;
+}
+const imagemSegura = (u) => (/^https:\/\/(static\.pingodoce\.pt|www\.auchan\.pt)\//.test(u ?? "") ? u : null);
+function usar(d) {
+  if (!Array.isArray(d?.ofertas) || d.gerado === lidos.gerado) return;
+  Object.assign(lidos, { gerado: d.gerado, lojas: d.lojas ?? {}, ofertas: d.ofertas.map((o) => ({ ...o, automatico: true, imagem: imagemSegura(o.imagem) })) });
+  recalcular();
+}
+/** Vai buscar os preços mais recentes (no máximo de minuto a minuto). */
+export function refrescarPrecos() {
+  if (emCurso || Date.now() - ultima < 60000) return emCurso ?? Promise.resolve();
+  lidos.fase = "a_ler";
+  emCurso = pedir("precos.json").then((d) => { lidos.fase = "ok"; ultima = Date.now(); usar(d); }, () => { lidos.fase = "falhou"; })
+    .finally(() => { emCurso = null; });
+  return emCurso;
+}
+export async function iniciarPrecos() {
+  usar(await guardado("precos.json"));
+  await refrescarPrecos();
+}
+/** Todos os artigos lidos, para a procura por nome. Só se descarregam quando são precisos. */
+export async function carregarArtigos() {
+  if (lidos.artigos && lidos.artigos.gerado === lidos.gerado) return;
+  let d;
+  try { d = await pedir("artigos.json"); } catch (e) { d = lidos.artigos ?? await guardado("artigos.json"); if (!d) throw e; }
+  lidos.artigos = { gerado: d.gerado, artigos: d.artigos.map((a) => ({ ...a, imagem: imagemSegura(a.imagem) })) };
+}
+
+let memoria = {};
+/**
+ * Ofertas para as contas: as escritas à mão e as lidas dos sites. Um preço à mão mais antigo do que
+ * o lido dá lugar a este; um do mesmo dia (visto na loja) fica.
+ */
+export function juntarOfertas(db, automaticas) {
+  const variantes = new Map(db.produtos.map((p) => [p.id, p.variantes]));
+  const autos = automaticas.filter((o) => {
+    const v = variantes.get(o.produto_id);
+    return v && (v.length ? v.includes(o.variante) : o.variante == null);
+  });
+  const chave = (o) => `${o.loja}|${o.produto_id}|${o.variante ?? ""}`;
+  const datas = new Map(autos.map((o) => [chave(o), o.data]));
+  return [...db.ofertas.filter((o) => !(datas.get(chave(o)) > o.data)), ...autos];
+}
+export function ofertas() {
+  if (memoria.db !== estado.db || memoria.lidas !== lidos.ofertas) memoria = { db: estado.db, lidas: lidos.ofertas, lista: juntarOfertas(estado.db, lidos.ofertas) };
+  return memoria.lista;
+}
+/** Imagem do site para um produto: a da oferta mais barata da variante habitual. */
+export function imagemDoSite(p) {
+  if (memoria.imagens?.de !== lidos.ofertas) {
+    memoria.imagens = { de: lidos.ofertas, mapa: new Map() };
+    for (const o of lidos.ofertas) if (o.imagem) {
+      for (const k of [`${o.produto_id}|${o.variante ?? ""}`, o.produto_id]) if (!memoria.imagens.mapa.has(k)) memoria.imagens.mapa.set(k, o.imagem);
+    }
+  }
+  return memoria.imagens.mapa.get(`${p.id}|${p.variante_padrao ?? ""}`) ?? memoria.imagens.mapa.get(p.id) ?? null;
+}

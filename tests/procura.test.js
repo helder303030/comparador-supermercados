@@ -1,0 +1,75 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { procurar, sugerir, termoDe } from "../motor/index.js";
+import { criarOfertas, escolher, lerConteudo } from "../mcp-server/ofertas-lidas.js";
+import { REGRAS, reconhecer } from "../mcp-server/regras.js";
+import { juntarOfertas } from "../app/precos.js";
+
+const catalogo = JSON.parse(readFileSync(new URL("../data/db.json", import.meta.url)));
+const produtos = new Map(catalogo.produtos.map((p) => [p.id, p]));
+const a = (loja, nome, preco_normal, embalagem, mais = {}) => ({ loja, id: nome, nome, marca: "", preco_normal, preco_imediato: null, embalagem, ...mais });
+const hoje = "2026-12-30";
+
+test("procura: o melhor preço é por medida, e os descontos podem mudar a escolha", () => {
+  const db = structuredClone(catalogo);
+  const artigos = [a("auchan", "ARROZ XX 1KG", 1.15, { peso_kg: 1 }), a("pingo-doce", "Arroz YY", 6, { peso_kg: 5 }), a("auchan", "ARROZ ZZ", 0.9, { peso_kg: 0.5 }), a("auchan", "MASSA", 0.1, { peso_kg: 1 })];
+  const semDescontos = procurar(db, artigos, "arroz", { hoje });
+  assert.deepEqual([semDescontos.medida, semDescontos.linhas.length, semDescontos.melhor.artigo.loja], ["kg", 3, "auchan"]);
+  // Poupa Mais: 3€ por cada 30€ → 10% → 1,20 €/kg passa a 1,08.
+  assert.equal(semDescontos.melhorComDescontos.artigo.loja, "pingo-doce");
+  assert.equal(semDescontos.melhorComDescontos.com_descontos.toFixed(2), "1.08");
+  db.perfis.find((p) => p.id === "base-pingo-doce").camada_c.patamares[0].ativo = true;
+  // 200€ em 2 cartões: 60€ do 15/15 e 18€ do Poupa Mais → paga-se 122€.
+  assert.equal(procurar(db, artigos, "arroz", { hoje }).melhorComDescontos.com_descontos.toFixed(3), (1.2 * 0.61).toFixed(3));
+});
+test("procura: compara por dose, com acentos, plurais e esgotados", () => {
+  const artigos = [a("auchan", "DETERGENTE LÍQUIDO A", 5, { volume_l: 2, doses: 20 }), a("auchan", "Detergente líquido B", 8, { volume_l: 2, doses: 40 }), a("auchan", "Detergente liquido C", 1, { doses: 40 }, { esgotado: true })];
+  const r = procurar(catalogo, artigos, "detergentes liquido", { hoje });
+  assert.deepEqual([r.medida, r.linhas.map((l) => l.artigo.nome)], ["dose", ["Detergente líquido B", "DETERGENTE LÍQUIDO A"]]);
+  assert.equal(procurar(catalogo, artigos, "  ", { hoje }), null);
+  assert.equal(procurar(catalogo, artigos, "xpto", { hoje }).linhas.length, 0);
+});
+test("conteúdo da embalagem: packs, peso escorrido, rolos e venda ao peso", () => {
+  const ler = (nome, preco = 1, por_medida = null, medida = null) => lerConteudo({ nome, preco, por_medida, medida });
+  assert.deepEqual(ler("AGUA XX 6X1.5L"), { embalagem: { unidades: 6, volume_l: 9 }, a_peso: false, garrafa: 1.5 });
+  assert.deepEqual(ler("ATUM XX 120(78)G").embalagem, { peso_kg: 0.12, peso_escorrido_kg: 0.078 });
+  assert.deepEqual([ler("PAPEL 18+6 ROLOS").embalagem.rolos, ler("PAPEL COMPACTO 6=12 ROLOS").embalagem.rolos], [24, 6]);
+  assert.deepEqual(ler("BANANA KG", 1.29, { valor: 1.29, por: "kg" }), { embalagem: { peso_kg: 1 }, a_peso: true, garrafa: null });
+  assert.equal(ler("Coisa 100% natural", 2, { valor: 4, por: "kg" }).embalagem.peso_kg, 0.5);
+  assert.equal(ler("Coisa"), null);
+  assert.deepEqual([ler("MAÇÃ PINK LADY KG", 3).a_peso, ler("SALMÃO INTEIRO 2KG A 3KG", 9.99).embalagem.peso_kg, ler("ARROZ 1 KG", 1).a_peso], [true, 1, false]);
+  // 2,99 €/kg de uma peça com 0,43 kg: o preço já é por kg.
+  assert.deepEqual(lerConteudo({ nome: "Brócolos", medida: "0.43 Kg", preco: 2.99, por_kg: true }).embalagem, { peso_kg: 1 });
+  const [alface] = criarOfertas({ loja: "pingo-doce", id: "1", nome: "Alface Frisada", medida: "0.5 Kg", preco: 2, por_kg: true, url: "https://www.pingodoce.pt/home/produtos/frutas-e-vegetais/vegetais/alfaces/alface-frisada-1234.html" }, produtos, hoje);
+  assert.deepEqual([alface.preco_normal, alface.embalagem, alface.a_peso], [1, { peso_kg: 0.5, unidades: 1 }, false]);
+});
+test("cada produto do catálogo tem regra, com as mesmas variantes", () => {
+  for (const p of catalogo.produtos) {
+    assert.ok(REGRAS[p.id], p.id);
+    if (p.id !== "agua-lisa") assert.deepEqual(Object.keys(REGRAS[p.id][3] ?? {}).toSorted(), p.variantes.toSorted(), p.id);
+  }
+});
+test("reconhece o produto pelo endereço e recusa parecidos", () => {
+  const PD = "https://www.pingodoce.pt/home/produtos/";
+  assert.deepEqual(reconhecer(`${PD}leite-e-bebidas-vegetais/leite/leite-uht-meio-gordo-pingo-doce-1234.html`), [{ produto_id: "leite", variante: "Meio-Gordo" }]);
+  assert.deepEqual(reconhecer(`${PD}leite-e-bebidas-vegetais/leite/leite-uht-meio-gordo-sem-lactose-1234.html`), []);
+  assert.equal(reconhecer("https://www.auchan.pt/pt/alimentacao/mercearia/arroz-e-massa/arroz/arroz-agulha-xx-1kg/77.html")[0].produto_id, "arroz-agulha");
+});
+test("ofertas: preço estranho sai e o preço à mão antigo dá lugar ao lido", () => {
+  const url = "https://www.auchan.pt/pt/alimentacao/mercearia/arroz-e-massa/arroz/arroz-agulha-xx-1kg/77.html";
+  const lidas = [1.1, 1.2, 1.3, 0.1].flatMap((preco, i) => criarOfertas({ loja: "auchan", id: String(i), nome: "ARROZ AGULHA 1KG", preco, url }, produtos, hoje));
+  const r = escolher(lidas, produtos);
+  assert.deepEqual([r.ofertas.length, r.fora.length], [3, 1]);
+  const mao = (data) => ({ id: data, loja: "auchan", produto_id: "arroz-agulha", variante: null, data, preco_normal: 1 });
+  const db = { produtos: catalogo.produtos, ofertas: [mao("2026-12-01"), mao(hoje)] };
+  assert.deepEqual(juntarOfertas(db, r.ofertas).filter((o) => !o.id.startsWith("auto")).map((o) => o.data), [hoje]);
+});
+test("sugestões: afinam a cada letra", () => {
+  const artigos = [a("auchan", "REFRIGERANTE COCA-COLA 1L", 1, {}), a("pingo-doce", "Cola Pingo Doce", 1, {}), a("auchan", "COUVE", 1, {}), a("auchan", "ARROZ", 1, {})];
+  const ver = (t) => sugerir(artigos, t).map((x) => x.nome);
+  assert.deepEqual(ver("c"), []);
+  assert.deepEqual(ver("co"), ["Cola Pingo Doce", "COUVE", "REFRIGERANTE COCA-COLA 1L"]);
+  assert.deepEqual(ver("coca"), ["REFRIGERANTE COCA-COLA 1L"]);
+  assert.equal(termoDe(artigos[0]), "refrigerante coca");
+});

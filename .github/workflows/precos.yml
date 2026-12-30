@@ -1,15 +1,40 @@
 name: Preços
+# Lê os preços de prateleira três vezes por dia e guarda-os no ramo "precos" (sempre um só commit).
 on:
+  schedule:
+    - cron: "37 5 * * *"
+    - cron: "37 11 * * *"
+    - cron: "37 17 * * *"
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: precos
 jobs:
   recolher:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node mcp-server/verificar-sites.js
+      - name: Preços da última leitura
+        run: |
+          mkdir -p lidos
+          for f in precos.json artigos.json; do
+            curl -fsS -o "lidos/$f" "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/precos/$f" || rm -f "lidos/$f"
+          done
+      - name: Ler os sites
+        run: node mcp-server/recolher.js lidos
+      - name: Publicar
+        run: |
+          cd lidos
+          git init -q -b precos
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add precos.json artigos.json
+          git commit -qm "Preços lidos em $(date -u +%FT%H:%MZ)"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY.git" precos
+        env:
+          TOKEN: ${{ github.token }}

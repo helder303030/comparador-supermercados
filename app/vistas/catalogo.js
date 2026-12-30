@@ -2,6 +2,7 @@ import { html, euro, numero, dataPt, hoje, novoId, uid, urlSegura, semAcentos } 
 import { estado, alterar, categorias, produto, loja, novoItem, gravarOferta, apagarProduto, mudarVariantes } from "../estado.js";
 import { abrirDialogo, campo, escolha, visto, valorNumero, toast } from "../dialogos.js";
 import { imagem, reduzirFoto } from "../imagem.js";
+import { ofertas } from "../precos.js";
 import { adivinharProduto } from "../leitura.js";
 import { corredores, filtrarProdutos } from "./corredores.js";
 
@@ -21,10 +22,10 @@ export function desenhar(ui) {
       <button class="btn" data-acao="gerir-categorias">Categorias</button></div>
     <input type="search" id="pesquisa" placeholder="Procurar produto" aria-label="Procurar produto" value="${ui.pesquisa}">
     ${corredores(ui, { nota: (ps) => ps.length, linha: (x) => {
-        const ofertas = estado.db.ofertas.filter((o) => o.produto_id === x.id);
+        const precos = ofertas().filter((o) => o.produto_id === x.id);
         return html`<li data-nome="${semAcentos(`${x.nome} ${x.variantes.join(" ")}`)}"><button class="linha" data-acao="abrir-produto" data-id="${x.id}">
-          ${imagem(x)}<span>${x.nome}<small>${ofertas.length ? `${ofertas.length} ${ofertas.length === 1 ? "preço" : "preços"}` : "Sem preços"}</small></span>
-          <span class="pontos">${estado.db.lojas.filter((l) => ofertas.some((o) => o.loja === l.id)).map((l) => html`<i class="loja ${l.id}" title="${l.nome}"></i>`)}</span></button></li>`;
+          ${imagem(x)}<span>${x.nome}<small>${precos.length ? `${precos.length} ${precos.length === 1 ? "preço" : "preços"}` : "Sem preços"}</small></span>
+          <span class="pontos">${estado.db.lojas.filter((l) => precos.some((o) => o.loja === l.id)).map((l) => html`<i class="loja ${l.id}" title="${l.nome}"></i>`)}</span></button></li>`;
     } })}
     <div class="vazio" id="sem-resultados" hidden><p>Nenhum produto com esse nome.</p><button class="btn principal" data-acao="criar-produto">+ Criar</button></div>`;
 }
@@ -40,14 +41,14 @@ function ficha(p) {
     <h2>${p.nome}</h2>
     <p class="nota">Comparado por kg, litro, dose, rolo e unidade, conforme o que cada embalagem indicar${etiquetas.map((t) => ` · ${t}`)}</p>
     ${estado.db.lojas.map((l) => {
-      const ofertas = estado.db.ofertas.filter((o) => o.produto_id === p.id && o.loja === l.id);
+      const precos = ofertas().filter((o) => o.produto_id === p.id && o.loja === l.id);
       const links = p.links?.[l.id] ?? {};
       return html`<section class="cartao"><h3 class="loja ${l.id}">${l.nome}</h3>
-        <ul>${ofertas.map((o) => html`<li><button class="linha" data-acao="editar-preco" data-id="${o.id}">
-          <span>${o.marca || o.nome || "Sem marca"}${o.variante ? ` · ${o.variante}` : ""}
+        <ul>${precos.map((o) => html`<li>${o.automatico && urlSegura(o.url) ? html`<a class="linha" href="${o.url}" target="_blank" rel="noopener noreferrer">` : html`<button class="linha" data-acao="editar-preco" data-id="${o.id}">`}
+          <span>${(o.automatico ? o.nome : o.marca || o.nome) || "Sem marca"}${o.variante ? ` · ${o.variante}` : ""}
             <small>${textoEmbalagem(o)} · ${dataPt(o.data)}${o.esgotado ? " · esgotado" : ""}</small></span>
           <b>${euro(o.preco_imediato ?? o.preco_normal)}${o.preco_imediato != null ? html` <s>${euro(o.preco_normal)}</s>` : ""}
-            ${o.retorno_cartao ? html`<small>+${euro(o.retorno_cartao)} em cartão</small>` : ""}</b></button></li>`)}</ul>
+            ${o.retorno_cartao ? html`<small>+${euro(o.retorno_cartao)} em cartão</small>` : ""}</b>${o.automatico && urlSegura(o.url) ? html`</a>` : html`</button>`}</li>`)}</ul>
         <div class="acoes"><button class="btn" data-acao="novo-preco" data-id="${p.id}" data-loja="${l.id}">+ Preço</button>
           ${[["favorito", "Abrir favorito"], ["pesquisa", "Pesquisar no site"]].map(([k, t]) => (urlSegura(links[k])
             ? html`<a class="btn" href="${links[k]}" target="_blank" rel="noopener noreferrer">${t}</a>` : ""))}</div></section>`;

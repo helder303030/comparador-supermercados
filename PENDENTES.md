@@ -71,15 +71,18 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 
 ## Fase 5: Servidor MCP local + Playwright
 
-- [x] Teste de viabilidade dos sites preparado (`mcp-server/TESTAR-SITES.bat`)
-- [x] Teste dos sites feito a partir da nuvem (30/12/2026): Continente, Pingo Doce e Auchan devolvem preço, embalagem e imagem nas páginas de categoria, a um programa que se identifica. O teste no PC deixa de ser preciso
-- [x] Leitor das páginas de categoria das três lojas (`mcp-server/sites.js`), com testes
-- [ ] Decidir onde corre a leitura diária (GitHub todos os dias ou PC)
-- [ ] Ligar cada produto do catálogo às categorias de cada loja e escolher os artigos certos
-- [ ] Mostrar os preços e as imagens na app
+- [x] Teste dos sites (30/12/2026): o Pingo Doce e o Auchan deixam ler. O Continente bloqueia leituras automáticas (HTTP 403)
+- [x] Leitura automática três vezes por dia no GitHub, sem PC (`.github/workflows/precos.yml`), para o ramo público `precos`
+- [x] Ligar cada produto do catálogo aos artigos das lojas (`mcp-server/regras.js`)
+- [x] Mostrar os preços e as imagens na app, e ir buscar os mais recentes ao comparar
+- [x] Procura por nome com imagens a cada letra, melhor preço por medida e melhor com os descontos ligados
+- [ ] Ler os preços no próprio momento, com um botão (precisa de uma chave: decisão do utilizador)
+- [ ] Continente: decidir como obter os preços sem contornar o bloqueio
+- [ ] Ler promoções "Leve X Pague Y" e saldo em cartão nas páginas das lojas
+- [ ] Preços automáticos para produtos criados pelo utilizador (hoje só os do catálogo e a procura)
+- [ ] Acertar as ligações produto ↔ artigo que se revelem erradas no uso
 - [ ] Servidor MCP local com Playwright e Service Account
 - [ ] Links de pesquisa por loja
-- [ ] Trazer do site a imagem de cada produto, juntamente com o preço (procurar pelos nomes em `referencias`; prever imagem por variante)
 - [ ] Ler os cupões da conta em cartaocontinente.pt (sessão iniciada pelo utilizador)
 - [ ] Fila de pedidos da PWA no Firestore
 - [ ] `atualizar_precos`

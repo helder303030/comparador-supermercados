@@ -1,0 +1,121 @@
+// Artigos lidos dos sites → ofertas do motor. Sem rede.
+import { reconhecer } from "./regras.js";
+
+const num = (t) => Number(String(t).replace(",", "."));
+const arred = (x) => Math.round(x * 1e4) / 1e4;
+
+/** O que a embalagem traz, pelo nome, pela medida indicada e pelo preço por kg/L do site. Null se não se souber. */
+export function lerConteudo({ nome, medida, preco, por_medida, por_kg }) {
+  // Vendido ao peso: o preço já é por kg. "MAÇÃ KG", "SALMÃO 2KG A 3KG" e "PESCADA 600/900 KG" também.
+  if (por_kg || (!(por_medida?.valor > 0) && /(^|[^\d\s])\s*\bkg( produto local)?\s*$|\d\s*k?g? ?(a|\/) ?\d+ ?kg\s*$/i.test(nome))) {
+    const peca = Number(String(medida ?? "").match(/^([\d.]+)\s*kg/i)?.[1]) || null;
+    return { embalagem: { peso_kg: 1 }, a_peso: true, garrafa: null, peca };
+  }
+  const e = {};
+  let a_peso = false;
+  let garrafa = null; // litros de cada garrafa de um pack
+  for (const t of [medida, nome].filter(Boolean)) {
+    // "6x1.5L", "120(78)g" (total e escorrido), "4 x0.2 L"
+    const m = t.match(/(?:(\d+)\s*[x*]\s*)?(\d+(?:[.,]\d+)?)\s*(?:\((\d+(?:[.,]\d+)?)\))?\s*-?\s*(kg|grs?|g|cl|ml|lts?|l)\b/i);
+    if (m && e.peso_kg == null && e.volume_l == null) {
+      const n = Number(m[1]) || 1;
+      if (n > 1) e.unidades = n;
+      const u = m[4].toLowerCase();
+      const fator = u === "kg" ? 1 : u[0] === "g" ? 1e-3 : u === "cl" ? 1e-2 : u === "ml" ? 1e-3 : 1;
+      if (u === "kg" || u[0] === "g") {
+        e.peso_kg = arred(n * num(m[2]) * fator);
+        if (m[3]) e.peso_escorrido_kg = arred(n * num(m[3]) * fator);
+      } else { garrafa = arred(num(m[2]) * fator); e.volume_l = arred(n * garrafa); }
+    }
+    const d = t.match(/(\d+)\s*-?\s*(?:doses?|dos|lavagens|lav|d)\b/i);
+    if (d) e.doses ??= Number(d[1]);
+    // "6=12 Rolos": são 6 rolos a sério; os 12 são publicidade.
+    const r = t.match(/(\d+)(?:\s*([+=])\s*(\d+))?\s*-?\s*(?:rolos?|rl)\b/i);
+    if (r) e.rolos ??= Number(r[1]) + (r[2] === "+" ? Number(r[3]) : 0);
+    const un = t.match(/(?:(\d+)\s*x\s*)?(\d+)\s*-?\s*(?:unidades|unid|uni|uns?|caps(?:ulas)?|past(?:ilhas)?|tabs|saq(?:uetas)?|p)\b/i);
+    if (un) e.unidades ??= (Number(un[1]) || 1) * Number(un[2]);
+    if (/meia d[uú]zia/i.test(t)) e.unidades ??= 6;
+    else if (/d[uú]zia/i.test(t)) e.unidades ??= 12;
+  }
+  const por = por_medida;
+  if (por?.valor > 0) {
+    const calculado = preco / por.valor;
+    const bate = (x) => x && Math.abs(x / calculado - 1) < 0.06;
+    if (por.por === "kg" && !bate(e.peso_kg) && !bate(e.peso_escorrido_kg)) {
+      // O site indica o preço por kg: vale mais do que um número apanhado no nome.
+      a_peso = Math.abs(calculado - 1) < 0.005 && !/\d\s*k?g\b/i.test(`${medida ?? ""} ${nome}`);
+      delete e.peso_escorrido_kg;
+      e.peso_kg = a_peso ? 1 : arred(calculado);
+    }
+    if (por.por === "l" && !bate(e.volume_l)) { e.volume_l = arred(calculado); garrafa = e.volume_l; }
+    if (por.por === "m") e.metros = arred(calculado);
+    if (por.por === "dose") e.doses = Math.round(calculado);
+    if (por.por === "rolo") e.rolos ??= Math.round(calculado);
+    if (por.por === "un" && !bate(e.unidades) && calculado > 0.9) e.unidades = Math.round(calculado);
+  }
+  return Object.keys(e).length ? { embalagem: e, a_peso, garrafa } : null;
+}
+
+const POR_LAVAGEM = new Set(["detergente-roupa", "amaciador", "detergente-loica", "detergente-maquina-loica"]);
+/** Ofertas de um artigo lido: uma por produto do catálogo a que corresponda. */
+export function criarOfertas(artigo, produtos, data) {
+  const c = lerConteudo(artigo);
+  if (!c || !artigo.url) return [];
+  return reconhecer(artigo.url).flatMap(({ produto_id, variante }) => {
+    const p = produtos.get(produto_id);
+    if (!p) return [];
+    let v = variante;
+    if (p.id === "agua-lisa") v = p.variantes.find((x) => num(x.replace("L", "")) === c.garrafa) ?? null;
+    if (p.variantes.length && !p.variantes.includes(v)) return [];
+    const embalagem = { ...c.embalagem };
+    if (POR_LAVAGEM.has(p.id) && embalagem.unidades && !embalagem.doses) embalagem.doses = embalagem.unidades;
+    if (p.metrica === "rolo" && !embalagem.rolos && embalagem.unidades) embalagem.rolos = embalagem.unidades;
+    let { preco, preco_normal } = artigo;
+    let { a_peso } = c;
+    if (a_peso && p.metrica === "un" && c.peca) {
+      // Pedido à unidade (alface): conta o preço de uma peça de peso médio.
+      preco = arred(preco * c.peca);
+      preco_normal = preco_normal && arred(preco_normal * c.peca);
+      Object.assign(embalagem, { peso_kg: c.peca, unidades: 1 });
+      a_peso = false;
+    }
+    return [{ id: `auto-${artigo.loja}-${artigo.id}-${p.id}`, loja: artigo.loja, produto_id: p.id, variante: p.variantes.length ? v : null,
+      marca: artigo.marca ?? "", nome: artigo.nome, data, preco_normal: preco_normal ?? preco, preco_imediato: preco_normal ? preco : null, retorno_cartao: 0,
+      embalagem, a_peso, promocao_quantidade: null, esgotado: Boolean(artigo.esgotado), patrocinado: false, url: artigo.url, imagem: artigo.imagem ?? null }];
+  });
+}
+
+/** Um artigo tal como aparece na procura por nome, sem ligação ao catálogo. */
+export function criarArtigo(a) {
+  const c = lerConteudo(a);
+  return c && { loja: a.loja, id: a.id, nome: a.nome, marca: a.marca ?? "", preco_normal: a.preco_normal ?? a.preco, preco_imediato: a.preco_normal ? a.preco : null,
+    embalagem: c.embalagem, a_peso: c.a_peso, esgotado: Boolean(a.esgotado), url: a.url, imagem: a.imagem ?? null };
+}
+
+const CAMPO = { kg: ["peso_escorrido_kg", "peso_kg"], L: ["volume_l"], dose: ["doses", "volume_l"], rolo: ["rolos"], un: ["unidades"] };
+export function precoUnitario(o, p) {
+  const k = CAMPO[p.metrica].find((x) => o.embalagem[x] > 0);
+  return k ? { medida: k === "peso_escorrido_kg" ? "peso_kg" : k, valor: (o.preco_imediato ?? o.preco_normal) / o.embalagem[k] } : null;
+}
+/**
+ * Fica com as mais baratas de cada produto + variante + loja. Um preço por medida muito abaixo dos
+ * outros é quase sempre um erro de leitura: sai, em vez de ganhar a comparação.
+ */
+export function escolher(ofertas, produtos, max = 12) {
+  const fora = [];
+  const grupos = Object.values(Object.groupBy(ofertas, (o) => `${o.produto_id}|${o.variante ?? ""}`));
+  const ficam = grupos.flatMap((g) => {
+    const p = produtos.get(g[0].produto_id);
+    const com = g.map((o) => ({ o, u: precoUnitario(o, p) }));
+    const boas = com.filter(({ o, u }) => {
+      if (!u) return true;
+      const v = com.filter((x) => x.u?.medida === u.medida).map((x) => x.u.valor).sort((a, b) => a - b);
+      const ok = v.length < 4 || u.valor >= v[Math.floor(v.length / 2)] * 0.12;
+      if (!ok) fora.push(o);
+      return ok;
+    });
+    return Object.values(Object.groupBy(boas, (x) => x.o.loja)).flatMap((l) =>
+      l.sort((a, b) => (a.u ? 0 : 1) - (b.u ? 0 : 1) || (a.u?.valor ?? 0) - (b.u?.valor ?? 0)).slice(0, max).map((x) => x.o));
+  });
+  return { ofertas: ficam, fora };
+}

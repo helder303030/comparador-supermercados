@@ -2,6 +2,7 @@ import { html, euro, nomeCompleto } from "../util.js";
 import { estado, alterar, loja, produto, categorias } from "../estado.js";
 import { chaveProduto } from "../../motor/index.js";
 import { calculo } from "../calculo.js";
+import { ofertas } from "../precos.js";
 import { toast } from "../dialogos.js";
 import { planoPagamento, podeRegistar } from "./cartoes.js";
 import { oportunidades, semResultado, tresValores, qtdTexto } from "./orcamento.js";
@@ -21,7 +22,7 @@ function artigos(l, i) {
   const ordem = new Map(categorias().map((c, k) => [c.id, k]));
   return l.taloes[i].artigos.map((a) => {
     const p = produto(a.produto_id);
-    const o = estado.db.ofertas.find((x) => x.id === a.oferta_id);
+    const o = ofertas().find((x) => x.id === a.oferta_id);
     return { ...a, p, o, chave: `${l.loja}|${i}|${chaveProduto(a.produto_id, a.variante)}` };
   }).sort((a, b) => ordem.get(a.p.categoria) - ordem.get(b.p.categoria) || a.p.nome.localeCompare(b.p.nome, "pt"));
 }
@@ -47,7 +48,7 @@ export function desenhar(ui) {
             categoria = a.p.categoria;
             return html`${nova ? html`<li class="corredor">${estado.db.categorias.find((c) => c.id === categoria)?.nome}</li>` : ""}
               <li><label class="visto"><input type="checkbox" data-muda="riscar" data-k="${a.chave}" ${estado.riscados[a.chave] ? html`checked` : ""}>
-                <span><b>${qtdTexto(a.embalagens, a.o?.a_peso)}</b> ${nomeCompleto(a.p, a.variante)}<small>${a.o?.marca || a.o?.nome}</small></span></label></li>`;
+                <span><b>${qtdTexto(a.embalagens, a.o?.a_peso)}</b> ${nomeCompleto(a.p, a.variante)}<small>${[a.o?.marca, a.o?.nome].filter(Boolean).join(" · ")}</small></span></label></li>`;
           })}</ul>
           ${tresValores(t)}
           ${t.patamares.filter((x) => x.blocos).length ? html`<p class="nota">Bónus: ${[t.patamares.reduce((s, x) => s + x.retorno_loja, 0), t.patamares.reduce((s, x) => s + x.retorno_combustivel, 0)]

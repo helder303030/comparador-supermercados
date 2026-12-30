@@ -39,6 +39,7 @@ export function desenhar(ui) {
   return html`${faixaLista()}
     <div class="barra"><input type="search" id="pesquisa" placeholder="Procurar produto" aria-label="Procurar produto" value="${ui.pesquisa}">
       <button class="btn" data-acao="novo-produto">+ Novo</button></div>
+    <button class="btn largo" data-ir="procurar">🔍 Procurar preços nos supermercados</button>
     ${filtroLista(ui, n)}
     ${corredores(ui, { classe: "ladrilhos", linha, nota: (ps) => {
       const na = ps.filter((p) => estado.lista.some((i) => i.produto_id === p.id)).length;

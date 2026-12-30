@@ -1,5 +1,6 @@
 // Imagem de cada produto: a fotografia escolhida pela pessoa ou, sem ela, um desenho pelo nome.
 import { html, semAcentos } from "./util.js";
+import { imagemDoSite } from "./precos.js";
 
 const DESENHOS = [[/arroz/, "🍚"], [/massa|esparguete/, "🍝"], [/farinha/, "🌾"], [/acucar/, "🍬"], [/^sal$|^sal /, "🧂"], [/tomate em conserva|conserva de tomate|feijao|grao|milho/, "🥫"],
   [/cereais|aveia|iogurte/, "🥣"], [/cafe/, "☕"], [/queijo/, "🧀"], [/manteiga/, "🧈"], [/leite|natas/, "🥛"], [/\bovos?\b/, "🥚"], [/frango|peru.*peito/, "🍗"],
@@ -16,8 +17,17 @@ export function imagem(p) {
   const foto = fotoSegura(p.foto);
   if (foto) return html`<span class="imagem"><img src="${foto}" alt=""></span>`;
   const nome = semAcentos(p.nome);
-  return html`<span class="imagem" aria-hidden="true">${DESENHOS.find(([r]) => r.test(nome))?.[1] ?? POR_CORREDOR[p.categoria] ?? "🛒"}</span>`;
+  const desenho = DESENHOS.find(([r]) => r.test(nome))?.[1] ?? POR_CORREDOR[p.categoria] ?? "🛒";
+  const site = imagemDoSite(p);
+  if (site) return html`<span class="imagem"><img src="${site}" alt="" loading="lazy" referrerpolicy="no-referrer" ${chaveOrigem(desenho)}></span>`;
+  return html`<span class="imagem" aria-hidden="true">${desenho}</span>`;
 }
+/** Marca uma imagem de um site com o desenho a mostrar se ela não abrir. */
+export const chaveOrigem = (desenho) => html`data-desenho="${desenho}"`;
+/** Sem internet, ou se a loja retirar a imagem, volta ao desenho. */
+export const vigiarImagens = (raiz) => raiz.addEventListener("error", (e) => {
+  if (e.target.dataset?.desenho) e.target.replaceWith(e.target.dataset.desenho);
+}, true);
 
 /** Reduz a fotografia (240 px, cerca de 10 KB) para caber na sincronização e no telemóvel. */
 export async function reduzirFoto(ficheiro) {
