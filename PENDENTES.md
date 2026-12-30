@@ -101,8 +101,9 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Preço na hora: intermediário escrito e testado (`intermediario/`)
 - [x] Preço na hora: conta no Cloudflare criada e intermediário instalado; Auchan e Pingo Doce aceitam
 - [x] Preço na hora: app ligada (lista, favoritos e leitor de código de barras)
-- [ ] Preço na hora: confirmar com a conta real no telemóvel; depois baixar a leitura em fundo dos produtos comuns para 1 vez por dia
-- [ ] Continente: pedir autorização e facilitar trazer os preços da página que a pessoa tem aberta
+- [x] Preço na hora: interruptor para ligar e desligar
+- [ ] Preço na hora: confirmar com a conta real no telemóvel
+- [ ] Continente: facilitar trazer os preços da página que a pessoa tem aberta
 - [ ] Só se um site recusar tantas leituras: ler três vezes por dia apenas os artigos já usados e os favoritos, com uma lista secreta de números de artigos (precisa de novas regras do Firestore, com autorização do utilizador)
 - [x] Produtos mais comuns lidos três vezes por dia, nas duas lojas
 - [x] Todos os artigos de supermercado relidos todos os dias, e aviso quando um preço tem mais de um dia

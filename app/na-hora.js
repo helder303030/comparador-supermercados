@@ -1,5 +1,5 @@
 // Preço na hora: ao juntar um produto, ou ao abrir a app, vê na página da loja o preço dos artigos que contam para a lista.
-// Quem abre as páginas é o intermediário (intermediario/worker.js), que só responde às contas autorizadas.
+// Só com o interruptor ligado. Quem abre as páginas é o intermediário (intermediario/worker.js), que só responde às contas autorizadas.
 import { estado, recalcular, aoMudar } from "./estado.js";
 import { hoje, dataHora } from "./util.js";
 import { nuvem, aoMudarNuvem, sessaoGoogle } from "./nuvem.js";
@@ -16,7 +16,9 @@ const paradas = new Map(); // loja → até quando não se pede nada
 const na = { aVer: false, feitos: 0, total: 0, quando: 0, faltam: 0 };
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 const livre = (mapa, k) => !(mapa.get(k) > Date.now());
-const pronta = () => estado && nuvem.fase === "ligado" && document.visibilityState === "visible" && navigator.onLine !== false;
+/** Escolha da pessoa, igual em todos os telemóveis. Desligado: contam os preços das leituras do dia. */
+export const naHoraLigado = () => estado?.db.definicoes.preco_na_hora === true;
+const pronta = () => naHoraLigado() && nuvem.fase === "ligado" && document.visibilityState === "visible" && navigator.onLine !== false;
 
 /** Vê um artigo agora. Devolve true se ficou com o preço certo. */
 async function ver({ chave, loja, url }) {
@@ -97,6 +99,8 @@ export async function ofertaNaHora(o) {
 }
 
 function texto() {
+  if (!naHoraLigado()) return "Desligado: contam os preços das leituras do dia.";
+  if (nuvem.fase === "sem_conta") return "Para funcionar, entra com o Google em Dados.";
   if (na.aVer) return `A ver os preços de agora no Auchan e no Pingo Doce: ${Math.min(na.feitos, na.total)} de ${na.total}…`;
   if (!na.quando || nuvem.fase !== "ligado" || !estado.lista.length) return "";
   const hora = dataHora(new Date(na.quando).toISOString()).split(" às ")[1];

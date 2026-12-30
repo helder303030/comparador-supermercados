@@ -1,4 +1,4 @@
-import { linhaNaHora } from "../na-hora.js";
+import { linhaNaHora, naHoraLigado } from "../na-hora.js";
 import { html, euro, numero, nomeCompleto, dataPt, dataHora, urlSegura } from "../util.js";
 import { estado, alterar, loja, produto } from "../estado.js";
 import { calculo } from "../calculo.js";
@@ -35,7 +35,8 @@ export function semResultado() {
 /** De quando são os preços lidos de cada loja, e quais têm de ser vistos à mão. */
 export function faixaNaHora() {
   const texto = linhaNaHora();
-  return html`<p class="nota" data-na-hora ${texto ? "" : html`hidden`}>${texto}</p>`;
+  return html`<section class="cartao"><label class="visto"><input type="checkbox" role="switch" data-muda="na-hora" ${naHoraLigado() ? html`checked` : ""}>
+    <span>Ver os preços na hora<small data-na-hora ${texto ? "" : html`hidden`}>${texto}</small></span></label></section>`;
 }
 function lidosEm() {
   const com = estado.db.lojas.filter((l) => lidos.lojas[l.id]?.lido);
@@ -129,4 +130,7 @@ export const acoes = {
     const p = produto(el.dataset.id);
     formPreco({ ...p, variante_padrao: el.dataset.v || null }, el.dataset.loja);
   },
+};
+export const mudancas = {
+  "na-hora": (el) => alterar((e) => { e.db.definicoes.preco_na_hora = el.checked; }, { contas: false }),
 };
