@@ -1,5 +1,5 @@
 // Rede primeiro (para receber sempre a versão nova), cache quando não há internet.
-const CACHE = "comparador-v22";
+const CACHE = "comparador-v24";
 const BASE = ["./", "manifest.webmanifest", "data/db.json", "app/estilo.css", "app/compat.js", "app/main.js", "app/estado.js", "app/sincronizacao.js",
   "app/nuvem.js", "app/vendor/firebase.min.js", "firebase-config.js",
   "app/util.js", "app/precos.js", "app/leitura-artigos.js", "app/vistas/procurar.js", "app/vistas/continente.js", "app/vistas/onde.js", "app/avisos.js", "motor/escolhas.js", "motor/espera.js", "motor/regras.js", "motor/ofertas-lidas.js", "motor/procura.js", "app/leitura.js", "app/ficheiro.js", "app/fatura.js", "app/vistas/faturas.js", "app/dialogos.js", "app/calculo.js", "app/calculo.worker.js",

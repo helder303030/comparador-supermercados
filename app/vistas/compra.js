@@ -65,7 +65,7 @@ function ofertaDoArtigo(a) {
   const pronta = ofertas().find((o) => o.loja === a.loja && (o.corrige?.id ?? o.id).startsWith(`auto-${a.loja}-${a.id}-`));
   if (pronta) return pronta;
   const { produto_id, variante } = (a.url && reconhecer(a.url).find((r) => { const p = produto(r.produto_id); return p && (p.variantes.length ? p.variantes.includes(r.variante) : true); })) || {};
-  return { ...a, id: `art-${a.loja}-${a.id}`, produto_id: produto_id ?? null, variante: produto_id && produto(produto_id).variantes.length ? variante : null, data: hoje(), retorno_cartao: 0, promocao_quantidade: null, patrocinado: false };
+  return { ...a, id: `art-${a.loja}-${a.id}`, produto_id: produto_id ?? null, variante: produto_id && produto(produto_id).variantes.length ? variante : null, data: a.lido ?? hoje(), retorno_cartao: 0, promocao_quantidade: null, patrocinado: false };
 }
 /** Preço atual do site para um artigo já corrigido ou guardado. */
 const doSite = (o) => { const x = automaticas().find((y) => y.id === (o.corrige?.id ?? o.id)); return x ? precoDe(x) : o.corrige?.preco ?? precoDe(o); };

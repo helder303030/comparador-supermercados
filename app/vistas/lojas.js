@@ -1,4 +1,4 @@
-import { html, euro, numero, nomeCompleto, NOME_UNIDADE } from "../util.js";
+import { html, euro, numero, nomeCompleto, NOME_UNIDADE, dataPt, precoVelho } from "../util.js";
 import { estado, alterar, loja, produto, categorias, chaveItem } from "../estado.js";
 import { chaveProduto, pesavel, precoPorKg } from "../../motor/index.js";
 import { calculo } from "../calculo.js";
@@ -57,7 +57,8 @@ const artigo = (lojaId, { k, oferta = "", n = "", parte = "" }, texto, valor) =>
   <button data-acao="artigo" data-k="${k}" data-o="${oferta}" data-n="${n}" data-loja="${lojaId}"><span>${texto}</span>${valor}</button></li>`;
 const linha = (lojaId) => (a) => {
   const i = itemDe(a);
-  const notas = [i?.extra && "fora do plano", a.o?.corrige && "preço corrigido por ti"].filter(Boolean).join(" · ");
+  const notas = [i?.extra && "fora do plano", a.o?.corrige && "preço corrigido por ti",
+    !estado.riscados[a.chave] && precoVelho(a.o) && `preço de ${dataPt(a.o.data)}: confirma na prateleira`].filter(Boolean).join(" · ");
   const falta = porPesar(a);
   return artigo(lojaId, { k: a.chave, oferta: a.oferta_id, n: a.todas, parte: a.dividido ? a.embalagens : "" },
     html`<b>${i?.real?.kg ? `${numero(i.real.kg)} kg` : qtdTexto(a.embalagens, a.o?.a_peso)}</b> ${nomeCompleto(a.p, a.variante)}<small>${[a.o?.marca, a.o?.nome].filter((x) => x && x !== a.p.nome).join(" · ")}</small>${notas ? html`<small class="destaque-nota">${notas}</small>` : ""}`,

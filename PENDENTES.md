@@ -98,6 +98,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [ ] Faturas: confirmar com uma fatura do Auchan e com fotografias reais
 - [x] Tamanhos (regra 17): escolha nas bebidas e tamanho nas sugestões
 - [x] Leitura noturna de todos os artigos do Auchan e do Pingo Doce (`codigos.yml`)
+- [x] Todos os artigos de supermercado relidos todos os dias, e aviso quando um preço tem mais de um dia
 - [x] Preços automáticos para os produtos criados na app, com "Não é este"
 - [x] Todos os corredores de supermercado lidos três vezes por dia
 - [x] Produtos novos entram sozinhos, com botão em Dados para procurar já e aviso se a leitura parar

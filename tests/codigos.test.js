@@ -7,18 +7,20 @@ const ha = (d) => new Date(Date.now() - d * 864e5).toISOString().slice(0, 10);
 test("leitura de todos os artigos: catálogo e supermercado primeiro, sem repetir", () => {
   const us = [`${B}/tecnologia/x/tv/1.html`, `${B}/bebidas-e-garrafeira/sumos-e-nectares/nectares/nectar-pera-0.30l/2.html`, `${B}/campanhas/y/nectar-pera-0.30l/2.html`,
     `${B}/alimentacao/mercearia/x/coisa/3.html`, `${B}/alimentacao/mercearia/x/coisa-antiga/4.html`, `${B}/alimentacao/mercearia/x/coisa-recente/5.html`, `${B}/alimentacao/produtos-lacteos/leites/leite-uht/leite-agros-uht-meio-gordo-1l/6.html`];
-  const { fila, todos } = porLer(us, { 4: { nome: "a", lido: ha(20) }, 5: { nome: "b", lido: ha(2) }, 6: { nome: "c", lido: ha(2) } }, LOJAS.auchan);
+  const { fila, todos } = porLer(us, { 4: { nome: "a", lido: ha(20) }, 5: { nome: "b", lido: new Date().toISOString().slice(0, 16) }, 6: { nome: "c", lido: ha(2) } }, LOJAS.auchan);
   assert.equal(todos.size, 6);
   assert.deepEqual(fila.map((x) => x.n), ["2", "3", "1", "6", "4"]);
   assert.deepEqual(porLer(us, { 6: { nome: "c", lido: ha(2) } }, LOJAS.auchan, new Set(["6"])).fila.map((x) => x.n).includes("6"), false, "o preço já vem do corredor");
+  assert.deepEqual(porLer([us[4]], { 4: { nome: "a", lido: ha(2) } }, LOJAS.auchan).fila.length, 1, "todos os dias");
+  assert.deepEqual(porLer([us[4]], { 4: { lido: ha(2) } }, LOJAS.auchan).fila.length, 0, "fora de venda: uma vez por semana");
   assert.match(fila[0].u, /sumos-e-nectares/);
   assert.deepEqual(progresso(todos, { 2: {} }, LOJAS.auchan)["bebidas-e-garrafeira"], { vistos: 1, total: 1 });
 });
 test("lista compacta para a procura por nome", () => {
   const a = (id, x) => ({ id, nome: `N${id}`, marca: "", preco_normal: 2, preco_imediato: null, embalagem: { volume_l: 0.3 }, a_peso: false, url: `${B}/a/${id}.html`, imagem: `https://i/${id}.jpg`, codigo: "5601260047108", ...x });
-  const c = compactar([a("1"), a("2", { preco_imediato: 1, imagem: null, codigo: "" })], "g");
+  const c = compactar([a("1"), a("2", { preco_imediato: 1, imagem: null, codigo: "", lido: "2026-12-30T10:00" })], "g");
   assert.equal(c.url, `${B}/a/`);
-  assert.deepEqual(c.artigos, [["1", "N1", "", 2, 0, { volume_l: 0.3 }, 0, "1.html", "https://i/1.jpg".slice(c.img.length), "5601260047108"], ["2", "N2", "", 1, 2, { volume_l: 0.3 }, 0, "2.html", 0, 0]]);
+  assert.deepEqual(c.artigos, [["1", "N1", "", 2, 0, { volume_l: 0.3 }, 0, "1.html", "https://i/1.jpg".slice(c.img.length), "5601260047108", 0], ["2", "N2", "", 1, 2, { volume_l: 0.3 }, 0, "2.html", 0, 0, "2026-12-30"]]);
 });
 test("só se leem os consumíveis", () => {
   const l = (p, loja = "auchan") => eConsumivel(p, LOJAS[loja]);
@@ -35,4 +37,8 @@ test("progresso da leitura, em grupos simples", async () => {
   const { leituraParada } = await import("../app/leitura-artigos.js");
   const agora = Date.parse("2027-01-10T00:00:00Z");
   assert.deepEqual([leituraParada([{ quando: "2027-01-09T20:00:00Z" }], agora), leituraParada([{ quando: "2027-01-05T20:00:00Z" }], agora)], [false, true]);
+});
+test("um preço com mais de um dia avisa", async () => {
+  const { precoVelho } = await import("../app/util.js");
+  assert.deepEqual(["2026-12-30", "2026-12-29", "2026-12-28"].map((data) => precoVelho({ data }, "2026-12-30")), [false, false, true]);
 });

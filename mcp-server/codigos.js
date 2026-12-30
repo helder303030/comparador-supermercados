@@ -23,7 +23,8 @@ export const LOJAS = {
     fora: /\/(regresso-as-aulas|chupetas-e-acessorios|be-beauty)\// },
 };
 const HORAS_CATALOGO = 7; // os que entram nas comparações da lista: três vezes por dia
-const DIAS_RESTO = 7;
+const HORAS_RESTO = 22; // todos os outros: uma vez por dia, para nunca faltar o preço de um artigo que alguém ponha na lista
+const DIAS_FORA = 7; // os que não estavam à venda
 const DIAS_CORREDORES = 30; // o preço destes já vem das páginas de corredor, três vezes por dia (recolher.js)
 const agora = (menosHoras = 0) => new Date(Date.now() - menosHoras * 36e5).toISOString().slice(0, 16);
 const dia = (menos = 0) => new Date(Date.now() - menos * 864e5).toISOString().slice(0, 10);
@@ -45,7 +46,7 @@ export function porLer(enderecos, estado, { ordem, seccao, id }, nosCorredores =
     if (!visto) return [{ n, u, vez: catalogo ? 0 : 2 + lugar(u) / 100, visto: "" }];
     if (nosCorredores.has(n)) return visto <= dia(DIAS_CORREDORES) ? [{ n, u, vez: 5, visto }] : [];
     if (catalogo && estado[n].nome && visto <= agora(HORAS_CATALOGO)) return [{ n, u, vez: 3, visto }];
-    return visto <= dia(DIAS_RESTO) ? [{ n, u, vez: 4, visto }] : [];
+    return visto <= (estado[n].nome ? agora(HORAS_RESTO) : dia(DIAS_FORA)) ? [{ n, u, vez: 4, visto }] : [];
   });
   return { fila: fila.sort((a, b) => a.vez - b.vez || a.visto.localeCompare(b.visto)), todos: porId };
 }
@@ -60,12 +61,12 @@ export function progresso(todos, estado, { seccao }) {
   return r;
 }
 const prefixo = (l) => l.reduce((a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return a.slice(0, i); }, l[0] ?? "");
-/** Lista compacta para a procura por nome: [id, nome, marca, preço, preço antes, embalagem, ao peso, endereço, imagem, código]. */
+/** Lista compacta para a procura por nome: [id, nome, marca, preço, preço antes, embalagem, ao peso, endereço, imagem, código, dia da leitura]. */
 export function compactar(artigos, gerado) {
   const url = prefixo(artigos.map((a) => a.url));
   const img = prefixo(artigos.map((a) => a.imagem).filter(Boolean));
   return { versao: 1, gerado, url, img, artigos: artigos.map((a) => [a.id, a.nome, a.marca, a.preco_imediato ?? a.preco_normal, a.preco_imediato ? a.preco_normal : 0, a.embalagem, a.a_peso ? 1 : 0,
-    a.url.slice(url.length), a.imagem ? a.imagem.slice(img.length) : 0, a.codigo || 0]) };
+    a.url.slice(url.length), a.imagem ? a.imagem.slice(img.length) : 0, a.codigo || 0, a.lido?.slice(0, 10) ?? 0]) };
 }
 const gravar = async (f, d) => { await writeFile(`${f}.novo`, typeof d === "string" ? d : JSON.stringify(d)); await rename(`${f}.novo`, f); };
 

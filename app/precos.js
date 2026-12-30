@@ -48,24 +48,27 @@ export async function carregarArtigos() {
   lidos.artigos = { gerado: d.gerado, artigos: d.artigos.map((a) => ({ ...a, imagem: imagemSegura(a.imagem) })) };
   lidos.todos = null;
 }
+const lidosEm = {}; // loja → quando se foram buscar
 const nomes = {}; // loja → artigos da leitura noturna
-const DIAS_NOMES = 1;
+const HORAS_NOMES = 12;
 /**
  * Todos os artigos de supermercado do Auchan e do Pingo Doce, para se encontrarem pelo nome. É um ficheiro grande: só se
- * descarrega ao procurar, uma vez por dia. Sem ele, procura-se nos artigos dos corredores.
+ * descarrega ao procurar, no máximo de 12 em 12 horas. Sem ele, procura-se nos artigos dos corredores.
  */
 export async function carregarNomes(lojas = ["auchan", "pingo-doce"]) {
-  const antes = Object.keys(nomes).length;
-  await Promise.all(lojas.filter((l) => l !== "continente" && !nomes[l]).map(async (l) => {
+  let novos = false;
+  await Promise.all(lojas.filter((l) => l !== "continente" && !(Date.now() - lidosEm[l] < HORAS_NOMES * 36e5)).map(async (l) => {
     const f = `nomes-${l}.json`;
     let d = await guardado(f, BASE_ARTIGOS);
-    if (!(Date.now() - Date.parse(d?.gerado) < DIAS_NOMES * 864e5)) d = await pedir(f, BASE_ARTIGOS, 60000).catch(() => d);
+    if (!(Date.now() - Date.parse(d?.gerado) < HORAS_NOMES * 36e5)) d = await pedir(f, BASE_ARTIGOS, 60000).catch(() => d);
     if (!d?.artigos) return;
-    nomes[l] = d.artigos.map(([id, nome, marca, preco, antes, embalagem, peso, url, imagem, codigo]) => ({ loja: l, id, nome, marca, preco_normal: antes || preco, preco_imediato: antes ? preco : null,
-      embalagem, a_peso: !!peso, esgotado: false, url: d.url + url, imagem: imagem ? imagemSegura(d.img + imagem) : null, codigo: codigo || null }));
+    nomes[l] = d.artigos.map(([id, nome, marca, preco, antes, embalagem, peso, url, imagem, codigo, lido]) => ({ loja: l, id, nome, marca, preco_normal: antes || preco, preco_imediato: antes ? preco : null,
+      embalagem, a_peso: !!peso, esgotado: false, url: d.url + url, imagem: imagem ? imagemSegura(d.img + imagem) : null, codigo: codigo || null, ...(lido && { lido }) }));
+    lidosEm[l] = Date.now();
+    novos = true;
     lidos.todos = null;
   }));
-  return Object.keys(nomes).length > antes;
+  return novos;
 }
 /** Artigos dos corredores (preço de hoje) e, a seguir, os da leitura noturna que lá não estão. */
 export function todosArtigos() {

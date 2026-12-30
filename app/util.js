@@ -18,6 +18,8 @@ export function lerNumero(texto) {
   return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
 }
 export const dataPt = (iso) => (iso ? iso.split("-").reverse().join("/") : "");
+/** O preço já tem mais de um dia: pode ter mudado. */
+export const precoVelho = (o, dia = hoje()) => !!o?.data && Date.parse(dia) - Date.parse(o.data) >= 2 * 864e5;
 /** "30/12/2026 às 14:05", na hora de Lisboa. */
 export const dataHora = (iso) => {
   const [d, h] = new Date(iso).toLocaleString("sv-SE", { timeZone: "Europe/Lisbon" }).split(" ");

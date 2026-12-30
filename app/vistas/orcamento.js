@@ -36,7 +36,8 @@ function lidosEm() {
   const com = estado.db.lojas.filter((l) => lidos.lojas[l.id]?.lido);
   if (!com.length) return html`<p class="nota">${lidos.fase === "falhou" ? "Não foi possível ir buscar os preços dos sites. Confirma a internet." : "A ir buscar os preços dos sites…"}</p>`;
   const sem = estado.db.lojas.filter((l) => !com.includes(l));
-  return html`<p class="nota">Preços das lojas online: ${com.map((l) => `${l.nome}, ${dataHora(lidos.lojas[l.id].lido)}`).join("; ")}.</p>
+  const velhas = com.filter((l) => Date.now() - Date.parse(lidos.lojas[l.id].lido) > 36 * 36e5);
+  return html`${velhas.length ? html`<p class="alerta">Os preços do ${velhas.map((l) => l.nome).join(" e do ")} não são de hoje: a leitura falhou. Confirma na prateleira.</p>` : ""}<p class="nota">Preços das lojas online: ${com.map((l) => `${l.nome}, ${dataHora(lidos.lojas[l.id].lido)}`).join("; ")}.</p>
     ${sem.length ? html`<p class="nota">O ${sem.map((l) => l.nome).join(" e o ")} não deixa ler os preços automaticamente: carrega em “Trazer preços do Continente”.</p>` : ""}`;
 }
 const artigo = (x) => {
