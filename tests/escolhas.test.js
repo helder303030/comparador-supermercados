@@ -83,3 +83,15 @@ test("à espera sem promoção: avisa quando faltam 3 dias; comprado deixa de es
   marcarComprado({ db }, "cafe::Moído", false);
   assert.equal(avisosDeEspera(db, { hoje: "2026-12-31" }).length, 1);
 });
+
+test("tamanho das garrafas: só entram as pequenas quando é isso que se quer", async () => {
+  const { marcaServe } = await import("../motor/index.js");
+  const { escolher } = await import("../motor/ofertas-lidas.js");
+  const p = { id: "agua-com-gas", metrica: "L", tamanho: "pequena", variantes: [] };
+  const o = (volume_l, unidades, preco = 1, id = `${volume_l}-${unidades}`) => ({ id, loja: "auchan", produto_id: p.id, variante: null, marca: "X", nome: "", preco_normal: preco, embalagem: { volume_l, ...(unidades && { unidades }) } });
+  assert.deepEqual([o(1.5, 6), o(1.98, 6), o(0.3), o(3, 6), o(1.5)].map((x) => marcaServe(null, p, x)), [true, true, true, false, false]);
+  assert.equal(marcaServe({ tamanho: null }, p, o(1.5)), true, "escolha só desta vez");
+  assert.equal(marcaServe(null, { ...p, tamanho: null }, o(1.5)), true);
+  const { ofertas } = escolher([...Array.from({ length: 20 }, (_, i) => o(1.5, 0, 0.5 + i / 100, `g${i}`)), o(1.5, 6, 2)], new Map([[p.id, p]]));
+  assert.ok(ofertas.some((x) => x.embalagem.unidades === 6), "as pequenas não ficam de fora por serem mais caras por litro");
+});

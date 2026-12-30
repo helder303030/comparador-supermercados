@@ -40,6 +40,6 @@ export function garantirCalculo(aoTerminar) {
   worker.onmessage = (e) => fim(e.data);
   worker.onerror = () => fim({ erro: "Não foi possível calcular. Atualiza o browser." });
   // O histórico não entra nas contas: não vale a pena copiá-lo.
-  worker.postMessage({ id: revisao, db: { ...estado.db, ofertas: ofertas(), historico: [], listas: [], codigos: [], produtos: comExtras(estado.db.produtos, estado.lista).map(({ foto, ...p }) => p) }, lista: comComprados(estado.lista, estado.riscados), hoje: dia });
+  worker.postMessage({ id: revisao, db: { ...estado.db, ofertas: ofertas(), historico: [], listas: [], codigos: [], faturas: [], produtos: comExtras(estado.db.produtos, estado.lista).map(({ foto, ...p }) => p) }, lista: comComprados(estado.lista, estado.riscados), hoje: dia });
   return false;
 }

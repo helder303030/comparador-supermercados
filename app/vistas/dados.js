@@ -1,6 +1,7 @@
 import { html, euro, dataPt, hoje, numero, uid, novoId, nomeCompleto } from "../util.js";
 import { estado, alterar, substituir, normalizar, juntar, categorias, produto, gravarOferta } from "../estado.js";
 import { abrirDialogo, campo, escolha, valorNumero, toast } from "../dialogos.js";
+import { textoPdf } from "../ficheiro.js";
 import { lerTalao, lerCabecalho, nomePorExtenso, adivinharProduto, sugerirProduto } from "../leitura.js";
 import { nuvem, aoMudarNuvem, entrar, sair, tentarDeNovo } from "../nuvem.js";
 
@@ -25,27 +26,6 @@ async function importar(ficheiro) {
   if (!confirm(`Substituir tudo o que está neste aparelho por ${n.db.produtos.length} produtos e ${n.db.ofertas.length} preços do backup?${nuvem.email ? " Muda também nos outros aparelhos ligados." : ""}`)) return false;
   substituir(n);
   return true;
-}
-
-async function textoPdf(ficheiro) {
-  const pdfjs = await import("../vendor/pdf.min.mjs");
-  pdfjs.GlobalWorkerOptions.workerSrc = new URL("../vendor/pdf.worker.min.mjs", import.meta.url).href;
-  const doc = await pdfjs.getDocument({ data: await ficheiro.arrayBuffer(), isEvalSupported: false }).promise;
-  const linhas = [];
-  for (let n = 1; n <= doc.numPages; n++) {
-    const { items } = await (await doc.getPage(n)).getTextContent();
-    const porY = new Map(); // junta os pedaços da mesma linha
-    for (const i of items) {
-      if (!i.str.trim()) continue;
-      const y = [...porY.keys()].find((k) => Math.abs(k - i.transform[5]) < 3) ?? i.transform[5];
-      porY.set(y, [...(porY.get(y) ?? []), i]);
-    }
-    for (const [, l] of [...porY].sort((a, b) => b[0] - a[0])) {
-      linhas.push(l.sort((a, b) => a.transform[4] - b.transform[4]).map((i) => i.str).join(" "));
-    }
-  }
-  if (!linhas.length) throw new Error("Este PDF é uma imagem e não tem texto para ler.");
-  return linhas.join("\n");
 }
 
 function lerTalaoForm() {
@@ -74,7 +54,7 @@ function medida(a, habitual) {
   return Object.keys(CAMPO).find((m) => a.embalagem[CAMPO[m]]) ?? "un";
 }
 
-function confirmarTalao(artigos, lojaId, data) {
+export function confirmarTalao(artigos, lojaId, data) {
   const opcoes = [["", "Ignorar"], ["novo", "+ Criar produto novo"], ...estado.db.produtos.flatMap((p) => (p.variantes.length ? p.variantes : [null])
     .map((v) => [JSON.stringify([p.id, v]), nomeCompleto(p, v)]))];
   const existente = (a) => estado.db.ofertas.find((o) => o.loja === lojaId && o.nome === a.nome);

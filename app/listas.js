@@ -81,7 +81,7 @@ export function abrirLista(e, id) {
 /** Cópia com a data de agora e nada riscado, para repetir uma compra sem mexer na original. */
 export function repetirLista(e, id) {
   const artigos = id === idAberta(e) ? e.lista : e.db.listas.find((x) => x.id === id).artigos;
-  const copia = atuais(e, artigos).filter((i) => !i.extra).map(({ so_lojas, so_marca, ...i }) => semCompra(i)); // o que só valia dessa vez não se repete
+  const copia = atuais(e, artigos).filter((i) => !i.extra).map(({ so_lojas, so_marca, tamanho, ...i }) => semCompra(i)); // o que só valia dessa vez não se repete
   novaLista(e);
   e.lista = copia;
   copiar(e, agora());

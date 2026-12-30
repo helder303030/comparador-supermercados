@@ -106,3 +106,9 @@ test("Continente Carrega: a taxa de 10% vale para qualquer valor de compras", ()
   assert.deepEqual(taxaDaLoja(db, "continente", hoje), { taxa: 0.9, compras: 0 });
   assert.equal(taxaDaLoja(db, "pingo-doce", hoje).compras, 30);
 });
+test("água com gás não traz água sem gás", async () => {
+  const { sugerir } = await import("../motor/index.js");
+  const l = ["Água sem Gás Garrafão", "Água com Gás Pack 6", "AGUA C/GAS PEDRAS"].map((nome, i) => ({ nome, loja: "auchan", id: i }));
+  assert.deepEqual(sugerir(l, "agua com gas").map((a) => a.id), [1, 2]);
+  assert.deepEqual(sugerir(l, "água sem gás").map((a) => a.id), [0]);
+});

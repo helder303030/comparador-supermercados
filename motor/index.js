@@ -7,6 +7,6 @@ export { cupaoValido } from "./descontos.js";
 export { cashbackRestante, cashbackGanho } from "./cartoes.js";
 export { chaveProduto } from "./util.js";
 export { procurar, pouparPorArtigo, sugerir, termoDe, precosPorMedida } from "./procura.js";
-export { lojasDoItem, marcaDoItem, marcaServe, podeNaLoja } from "./escolhas.js";
+export { lojasDoItem, marcaDoItem, marcaServe, podeNaLoja, tamanhoDoItem } from "./escolhas.js";
 export { avisosDeEspera, diasAte, itemDeEspera, promocoesDe, QUASE } from "./espera.js";
 export { codigoValido, comExtras, corrigirPreco, juntarPrecos, lerCodigo, maisBaratos, pesar, pesavel, precoDe, precoPorKg, produtoDoExtra, semCompra } from "./compra.js";

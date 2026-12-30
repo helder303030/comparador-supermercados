@@ -18,7 +18,19 @@ export function lojasDoItem(item, produto) {
 }
 export const podeNaLoja = (item, produto, loja) => lojasDoItem(item, produto)?.includes(loja) ?? true;
 
+/** Tamanho de cada garrafa ou pacote de bebida, em litros: [mínimo, máximo]. */
+export const TAMANHOS = { pequena: [0, 0.35], media: [0.35, 0.76], grande: [0.76, Infinity] };
+export const tamanhoDoItem = (item, produto) => (item?.tamanho !== undefined ? item.tamanho : produto.tamanho) || null;
+function tamanhoServe(item, produto, { embalagem: e }) {
+  const t = TAMANHOS[tamanhoDoItem(item, produto)];
+  if (!t || !(e?.volume_l > 0)) return !t;
+  const cada = e.volume_l / (e.unidades || 1);
+  return cada > t[0] && cada <= t[1];
+}
+
+/** A oferta é da marca e do tamanho que a pessoa quer. */
 export function marcaServe(item, produto, oferta) {
+  if (!tamanhoServe(item, produto, oferta)) return false;
   const quer = marcaDoItem(item, produto);
   // Um preço escrito à mão sem marca nem nome é do produto que a pessoa escolheu.
   if (!quer || !(oferta.marca || oferta.nome)) return true;

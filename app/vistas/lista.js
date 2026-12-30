@@ -6,7 +6,7 @@ import { formProduto } from "./catalogo.js";
 import { faixaLista } from "./listas.js";
 import { paginaDoSite } from "../precos.js";
 import { favoritos, juntarFavoritos, porFavorito } from "../listas.js";
-import { botoesOnde, seccaoEspera, acoes as acoesOnde } from "./onde.js";
+import { botoesOnde, seccaoEspera, acoes as acoesOnde, mudancas as mudancasOnde } from "./onde.js";
 import { corredores, filtroLista, filtrarProdutos, acoes as acoesCorredores } from "./corredores.js";
 
 export const titulo = "Lista de compras";
@@ -118,6 +118,7 @@ export const acoes = {
   "novo-produto": (_, ui) => formProduto(null, { nome: ui.pesquisa, juntarALista: true }),
 };
 export const mudancas = {
+  ...mudancasOnde,
   produto: (el) => {
     const { id } = el.dataset;
     if (!el.checked && !retirar(produto(id).nome)) { el.checked = true; return; }

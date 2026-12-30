@@ -33,7 +33,8 @@ main[aria-busy] { opacity: .55; }
 .separadores button { flex: 1 1 auto; max-width: 144px; min-height: 60px; min-width: 0; padding: 6px 2px; border: 0; background: none; color: var(--suave);
   font-size: .75rem; display: grid; justify-items: center; align-content: center; gap: 2px; }
 .separadores [aria-current] { color: var(--acento); font-weight: 650; }
-@media (max-width: 350px) { .separadores button { font-size: .7rem; padding-inline: 0; } }
+@media (max-width: 440px) { .separadores button { font-size: .69rem; padding-inline: 0; } }
+@media (max-width: 350px) { .separadores button { font-size: .6rem; } }
 svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 16px; border: 1px solid var(--linha);
@@ -229,3 +230,8 @@ input[type=radio] { flex: none; width: 24px; height: 24px; margin: 0; accent-col
 .desligado { display: flex; align-items: center; gap: 12px; margin: 0 16px 8px; }
 .desligado > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .desligado .btn { flex: none; }
+.divergencia { padding: 12px 0; border-top: 1px solid var(--linha); } .divergencia:first-of-type { border-top: 0; }
+.divergencia .linha { align-items: flex-start; } .divergencia .nota b { color: var(--tinta, inherit); }
+.divergencia > .btn { margin-top: 4px; }
+.leitura { display: grid; grid-template-columns: 1fr 64px 84px; gap: 6px; align-items: center; padding: 6px 0; } .leitura input { padding: 6px 8px; min-width: 0; }
+.produto .tamanho { width: 100%; margin-top: 8px; }

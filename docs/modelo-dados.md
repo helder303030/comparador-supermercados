@@ -88,4 +88,6 @@ A divisão de talões é exata para 2 cartões quando não há cupões. Com cup�
 - Oferta corrigida: `corrige: { id, preco }`, com o artigo do site que substitui e o preço que este tinha.
 - `preco_kg`: preço por kg de um artigo pesado mas pedido à unidade.
 - `codigos`: `{ id, nome, produto_id, variante, em: { [loja]: oferta }, tipo }`. `id` é o código de barras, ou `loja-` e os 7 primeiros algarismos numa etiqueta da balança; `tipo` diz se esta traz o `valor` ou o peso (`kg`).
-- `codigos.json` (ramo `precos`): `{ versao, auchan: { [artigo]: código } }`, com `""` quando a página não o indica.
+- No produto (e, só dessa vez, no artigo da lista): `tamanho` (`null`, `"pequena"`, `"media"` ou `"grande"`), pelo volume de cada garrafa ou pacote.
+- `faturas`: `{ id, loja, data, total, lida, foto, lista_id, talao, outros, artigos: [{ nome, quantidade, preco, valor, a_peso, embalagem }] }`. Só no Firestore e nos backups; o PDF ou a fotografia não se guardam.
+- Ramo `codigos` (público, leitura noturna): `estado-<loja>.json` (artigo → dados lidos e dia da leitura; só o dia quando não está à venda), `nomes-<loja>.json` (lista compacta para a procura) e `ean/00.json` a `ean/99.json` (artigos do Auchan por código de barras, pelos 2 últimos algarismos).

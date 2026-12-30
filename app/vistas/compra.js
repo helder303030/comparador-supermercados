@@ -1,8 +1,8 @@
 // Na loja: confirmar preço, peso e quantidade de cada artigo, juntar o que não estava no plano e ler códigos de barras.
-import { html, euro, numero, hoje, lerNumero, nomeCompleto, uid } from "../util.js";
+import { html, euro, numero, hoje, lerNumero, nomeCompleto, tamanho, uid } from "../util.js";
 import { estado, alterar, loja, produto, chaveItem, gravarOferta } from "../estado.js";
 import { abrirDialogo, campo, visto, valorNumero, toast } from "../dialogos.js";
-import { ofertas, ofertaPorId, lidos, carregarArtigos, carregarCodigos } from "../precos.js";
+import { ofertas, ofertaPorId, lidos, artigoDoCodigo, carregarArtigos, carregarNomes, todosArtigos } from "../precos.js";
 import { calculo, comComprados } from "../calculo.js";
 import { chaveOrigem, vigiarImagens } from "../imagem.js";
 import { lerCodigoDeBarras } from "./leitor.js";
@@ -168,7 +168,7 @@ export function formArtigo({ lojaId, item = null, oferta = null, k = null, n = 1
   abrirDialogo({
     titulo, botao: riscado ? "Guardar" : "Pôr no carrinho",
     extra: k && !riscado ? html`<button type="button" class="btn" data-so>Só guardar</button>` : "",
-    corpo: html`${oferta ? html`<div class="topo-espera">${foto(oferta)}<div><b>${[oferta.nome, oferta.marca].filter(Boolean).join(" · ") || titulo}</b><small>${loja(lojaId).nome}${oferta.corrige ? " · preço corrigido por ti" : ""}</small></div></div>`
+    corpo: html`${oferta ? html`<div class="topo-espera">${foto(oferta)}<div><b>${[oferta.nome, oferta.marca].filter(Boolean).join(" · ") || titulo}</b><small>${[loja(lojaId).nome, tamanho(oferta.embalagem, oferta.a_peso)].filter(Boolean).join(" · ")}${oferta.corrige ? " · preço corrigido por ti" : ""}</small></div></div>`
       : p ? html`<p class="nota">Ainda não há preço deste artigo no ${loja(lojaId).nome}. Escreve o da etiqueta.</p>` : campo("Nome do artigo", "nome", nome)}
       ${escolher ? html`<fieldset class="modos"><legend>O que queres fazer?</legend>
         ${daLista && !jaNoCarrinho ? op("lista", "É o que está na lista", "Risca-o e usa este artigo e este preço", true) : ""}
@@ -269,13 +269,13 @@ function atualizada(o) {
 
 async function identificar(codigo, lojaId) {
   const { id, etiqueta } = lerCodigo(codigo, lojaId);
-  const falhou = await Promise.all([carregarArtigos(), carregarCodigos()]).then(() => false, () => true);
+  toast("A procurar o artigo…");
+  const falhou = await carregarArtigos().then(() => false, () => true);
   const c = estado.db.codigos.find((x) => x.id === id);
   // Se noutro artigo desta loja a etiqueta traz o valor (ou o peso), nesta também.
   const tipo = c?.tipo ?? (etiqueta && estado.db.codigos.find((x) => x.tipo && x.id.startsWith(`${id.slice(0, lojaId.length + 3)}`))?.tipo) ?? null;
   if (c?.em?.[lojaId]) return formArtigo({ lojaId, oferta: atualizada(c.em[lojaId]), codigo, etiqueta, tipo });
-  const auchan = lidos.codigos?.get(codigo);
-  const a = auchan && lidos.artigos?.artigos.find((x) => x.loja === "auchan" && x.id === auchan);
+  const a = etiqueta ? null : await artigoDoCodigo(codigo);
   if (a && lojaId === "auchan") return formArtigo({ lojaId, oferta: ofertaDoArtigo(a), codigo, etiqueta, tipo });
   escolherArtigo(lojaId, { codigo, etiqueta, tipo, conhecido: a?.nome ?? c?.nome ?? null, produto_id: c?.produto_id ?? (a && ofertaDoArtigo(a).produto_id) ?? null, falhou });
 }
@@ -283,7 +283,7 @@ async function identificar(codigo, lojaId) {
 /** Escolher o artigo pelo nome: para juntar um fora do plano, ou para ensinar um código novo. */
 function escolherArtigo(lojaId, { codigo = null, etiqueta = null, tipo = null, conhecido = null, produto_id = null, falhou = false } = {}) {
   const nomeLoja = loja(lojaId).nome;
-  const daLoja = () => [...(lidos.artigos?.artigos ?? []).filter((a) => a.loja === lojaId),
+  const daLoja = () => [...todosArtigos().filter((a) => a.loja === lojaId),
     ...estado.db.ofertas.filter((o) => o.loja === lojaId && !o.corrige && !lidos.lojas[lojaId]?.lido && produto(o.produto_id)).map((o) => ({ ...o, nome: o.nome || nomeCompleto(produto(o.produto_id), o.variante) }))];
   let mostrados = [];
   const ladrilho = (x, i) => html`<li><button type="button" class="ladrilho sugestao" data-i="${i}">${foto(x.oferta)}<span class="nome">${x.nome}</span>${x.nota ? html`<small>${x.nota}</small>` : ""}<b>${x.oferta ? html`${euro(precoDe(x.oferta))}${x.oferta.a_peso ? "/kg" : ""}` : "sem preço"}</b></button></li>`;
@@ -294,7 +294,7 @@ function escolherArtigo(lojaId, { codigo = null, etiqueta = null, tipo = null, c
     const com = (r?.lojas.find((x) => x.loja === lojaId)?.linhas ?? []).map((x) => ({ item: estado.lista.find((i) => chaveItem(i) === chaveItem(x)), oferta: ofertaPorId(x.oferta_id), n: x.embalagens }));
     const sem = (r?.pendentes.find((x) => x.loja === lojaId)?.itens ?? []).map((i) => ({ item: estado.lista.find((x) => chaveItem(x) === chaveItem(i)), oferta: null, n: 1 }));
     return [...com, ...sem].filter((x) => x.item && !riscadoDe(estado, x.item).length)
-      .map((x) => ({ ...x, nome: nomeCompleto(produto(x.item.produto_id), x.item.variante), nota: x.oferta?.nome ?? "",
+      .map((x) => ({ ...x, nome: nomeCompleto(produto(x.item.produto_id), x.item.variante), nota: [x.oferta?.nome, tamanho(x.oferta?.embalagem, x.oferta?.a_peso)].filter(Boolean).join(" · "),
         primeiro: (x.item.produto_id === produto_id) * 4 + (!!etiqueta && pesavel(x.oferta)) * 2 + aqui.has(chaveItem(x.item)) }))
       .sort((a, b) => b.primeiro - a.primeiro);
   };
@@ -310,7 +310,7 @@ function escolherArtigo(lojaId, { codigo = null, etiqueta = null, tipo = null, c
       const caixa = form.querySelector("[data-lista]");
       const mostrar = () => {
         const t = form.elements.termo.value.trim();
-        mostrados = t.length > 1 ? sugerir(daLoja(), t, 18).map((a) => ({ oferta: a, nome: a.nome, nota: a.marca })) : codigo ? planeados() : [];
+        mostrados = t.length > 1 ? sugerir(daLoja(), t, 18).map((a) => ({ oferta: a, nome: a.nome, nota: [a.marca, tamanho(a.embalagem, a.a_peso)].filter(Boolean).join(" · ") })) : codigo ? planeados() : [];
         caixa.innerHTML = mostrados.length ? html`${t.length > 1 ? "" : html`<h3>Da tua lista</h3>`}<ul class="ladrilhos">${mostrados.map(ladrilho)}</ul>`
           : t.length > 1 ? html`<p class="nota">${lidos.artigos ? `Não encontrei esse nome no ${nomeLoja}.` : "A ir buscar os artigos…"}</p>` : "";
       };
@@ -326,6 +326,7 @@ function escolherArtigo(lojaId, { codigo = null, etiqueta = null, tipo = null, c
       });
       mostrar();
       if (!lidos.artigos) carregarArtigos().catch(() => {}).then(mostrar);
+      carregarNomes([lojaId]).then(() => { if (form.isConnected) mostrar(); }).catch(() => {});
     },
   });
 }
@@ -336,6 +337,6 @@ export const acoes = {
     const chave = k.split("|").slice(2).join("|");
     formArtigo({ lojaId, k, n: Number(n) || 1, item: estado.lista.find((i) => chaveItem(i) === chave), oferta: (o && ofertaPorId(o)) || null });
   },
-  "ler-codigo": (el) => { const lojaId = el.dataset.loja; carregarCodigos().catch(() => {}); lerCodigoDeBarras((c) => identificar(c, lojaId)); },
+  "ler-codigo": (el) => { const lojaId = el.dataset.loja; carregarArtigos().catch(() => {}); lerCodigoDeBarras((c) => identificar(c, lojaId)); },
   "juntar-artigo": (el) => escolherArtigo(el.dataset.loja),
 };

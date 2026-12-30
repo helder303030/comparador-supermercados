@@ -32,6 +32,14 @@ export function novoId(nome, existentes) {
   return id;
 }
 export const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+const medidaCurta = (n, grande, pequena, fator) => (n < 1 ? `${numero(Math.round(n * fator * 10) / 10)} ${pequena}` : `${numero(Math.round(n * 1000) / 1000)} ${grande}`);
+/** "6 × 25 cl", "300 g", "1,5 L" ou "" se não se souber. */
+export function tamanho(e, a_peso) {
+  const total = e?.volume_l ?? e?.peso_kg;
+  if (a_peso || !(total > 0)) return e?.unidades > 1 ? `${e.unidades} un` : "";
+  const n = e.unidades > 1 ? e.unidades : 1;
+  return `${n > 1 ? `${n} × ` : ""}${e.volume_l ? medidaCurta(total / n, "L", "cl", 100) : medidaCurta(total / n, "kg", "g", 1000)}`;
+}
 export const urlSegura = (u) => (/^https?:\/\//i.test(u ?? "") ? u : null);
 export const nomeCompleto = (p, variante) => (variante ? `${p.nome} (${variante})` : p.nome);
 export const NOME_UNIDADE = { kg: "kg", L: "L", dose: "doses", rolo: "rolos", un: "un", emb: "emb." };

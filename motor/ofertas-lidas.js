@@ -1,4 +1,5 @@
 // Artigos lidos dos sites → ofertas do motor. Sem rede.
+import { marcaServe, TAMANHOS } from "./escolhas.js";
 import { reconhecer, reconhecerNome } from "./regras.js";
 
 const num = (t) => Number(String(t).replace(",", "."));
@@ -143,8 +144,12 @@ export function escolher(ofertas, produtos, max = 12) {
       if (!ok) fora.push(o);
       return ok;
     });
-    return Object.values(Object.groupBy(boas, (x) => x.o.loja)).flatMap((l) =>
-      l.sort((a, b) => (a.u ? 0 : 1) - (b.u ? 0 : 1) || (a.u?.valor ?? 0) - (b.u?.valor ?? 0)).slice(0, max).map((x) => x.o));
+    return Object.values(Object.groupBy(boas, (x) => x.o.loja)).flatMap((l) => {
+      l.sort((a, b) => (a.u ? 0 : 1) - (b.u ? 0 : 1) || (a.u?.valor ?? 0) - (b.u?.valor ?? 0));
+      // As garrafas pequenas são mais caras por litro: garantir que não ficam todas de fora.
+      const tamanhos = p.metrica === "L" ? Object.keys(TAMANHOS).flatMap((t) => l.filter((x) => marcaServe({ tamanho: t }, p, x.o)).slice(0, 5)) : [];
+      return [...new Set([...l.slice(0, max), ...tamanhos])].map((x) => x.o);
+    });
   });
   return { ofertas: ficam, fora };
 }

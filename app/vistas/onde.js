@@ -6,14 +6,18 @@ import { imagem, reduzirFoto } from "../imagem.js";
 import { artigoEscolhido, ofertas } from "../precos.js";
 import { colarContinente } from "./continente.js";
 import { avisos, ligarAvisos } from "../avisos.js";
-import { diasAte, itemDeEspera, lojasDoItem, marcaDoItem, podeNaLoja, promocoesDe, QUASE, semCompra } from "../../motor/index.js";
+import { diasAte, itemDeEspera, lojasDoItem, marcaDoItem, podeNaLoja, promocoesDe, QUASE, semCompra, tamanhoDoItem } from "../../motor/index.js";
 
+/** Garrafas e pacotes, por tamanho de cada um. A água lisa já se escolhe pelos litros. */
+export const TAMANHO = { pequena: "Pequenas (até 33 cl)", media: "Médias (50 cl)", grande: "Grandes (1 L ou mais)" };
+export const temTamanhos = (p) => p.metrica === "L" && p.categoria === "bebidas" && !p.variantes.some((v) => /^\d/.test(v));
 /** "Só Continente · marca própria", ou "" se tanto faz. */
 export function etiquetaOnde(p, item) {
   if (item?.oferta) item = semCompra(item); // estar no carrinho não é uma escolha de loja
   const lojas = lojasDoItem(item, p);
   const marca = marcaDoItem(item, p);
-  return [lojas && `Só ${lojas.map((l) => loja(l).nome).join(" ou ")}`, marca && (marca === "propria" ? "marca própria" : `marca ${marca}`)].filter(Boolean).join(" · ");
+  return [lojas && `Só ${lojas.map((l) => loja(l).nome).join(" ou ")}`, marca && (marca === "propria" ? "marca própria" : `marca ${marca}`),
+    TAMANHO[tamanhoDoItem(item, p)]?.toLowerCase()].filter(Boolean).join(" · ");
 }
 
 function formOnde(p) {
@@ -81,7 +85,8 @@ function formOnde(p) {
 }
 
 /** Botões de um produto que está na lista. */
-export const botoesOnde = (p, item) => html`<div class="chips onde"><button class="chip" data-acao="onde" data-id="${p.id}">${etiquetaOnde(p, item) || "Qualquer loja"}</button>
+export const botoesOnde = (p, item) => html`${temTamanhos(p) ? html`<select class="tamanho" data-muda="tamanho" data-id="${p.id}" aria-label="Tamanho de ${p.nome}">
+    <option value="">Qualquer tamanho</option>${Object.entries(TAMANHO).map(([k, t]) => html`<option value="${k}" ${tamanhoDoItem(item, p) === k ? html`selected` : ""}>${t}</option>`)}</select>` : ""}<div class="chips onde"><button class="chip" data-acao="onde" data-id="${p.id}">${etiquetaOnde({ ...p, tamanho: null }, { ...item, tamanho: undefined }) || "Qualquer loja"}</button>
   <button class="chip" data-acao="esperar" data-id="${p.id}">Esperar promoção</button></div>`;
 
 const mesmo = (a, b) => a.produto_id === b.produto_id && (a.variante ?? null) === (b.variante ?? null);
@@ -152,6 +157,14 @@ function porNaLista(e, p, extra = {}) {
   else e.lista.push({ ...item, ...extra });
 }
 
+export const mudancas = {
+  tamanho: (el) => alterar((e) => {
+    const { id } = el.dataset;
+    produto(id, e).tamanho = el.value || null;
+    // O que já está no carrinho não muda.
+    for (const i of e.lista) if (i.produto_id === id && !Object.keys(e.riscados).some((k) => k.endsWith(`|${chaveItem(i)}`))) for (const k of ["oferta", "real", "fixo", "tamanho"]) delete i[k];
+  }),
+};
 export const acoes = {
   onde: (el) => formOnde(produto(el.dataset.id)),
   esperar: (el) => {

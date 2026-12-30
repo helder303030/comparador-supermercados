@@ -38,6 +38,7 @@ export function normalizar(x) {
   db.cartoes ??= [];
   db.movimentos ??= [];
   db.listas ??= [];
+  db.faturas ??= [];
   db.codigos ??= []; // códigos de barras que a pessoa já ensinou
   db.definicoes ??= {};
   db.definicoes.perfis_ativos ??= {};

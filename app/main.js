@@ -11,20 +11,22 @@ import * as descontos from "./vistas/descontos.js";
 import * as orcamento from "./vistas/orcamento.js";
 import * as lojas from "./vistas/lojas.js";
 import * as listas from "./vistas/listas.js";
+import * as faturas from "./vistas/faturas.js";
 import * as procurar from "./vistas/procurar.js";
 import { iniciarPrecos, refrescarPrecos } from "./precos.js";
 import { iniciarAvisos, registarSw } from "./avisos.js";
 import { vigiarImagens } from "./imagem.js";
 import * as dados from "./vistas/dados.js";
 
-const VISTAS = { lista, listas, catalogo, descontos, orcamento, lojas, procurar };
-const NAV = [["lista", "Lista"], ["listas", "Listas"], ["catalogo", "Catálogo"], ["descontos", "Descontos"], ["orcamento", "Orçamento"], ["lojas", "Loja"]];
+const VISTAS = { lista, listas, catalogo, descontos, orcamento, lojas, faturas, procurar };
+const NAV = [["lista", "Lista"], ["listas", "Listas"], ["catalogo", "Catálogo"], ["descontos", "Descontos"], ["orcamento", "Orçamento"], ["lojas", "Loja"], ["faturas", "Faturas"]];
 const TRACOS = {
   lista: "M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6h9M11 12h9M11 18h9",
   listas: "M8 4h12v13H8zM8 8H4v12h12v-3M11 8h6M11 12h6",
   catalogo: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   descontos: "M19 5L5 19M7.5 9.5a2 2 0 100-4 2 2 0 000 4zM16.5 18.5a2 2 0 100-4 2 2 0 000 4z",
   orcamento: "M5 20V10M12 20V4M19 20v-7",
+  faturas: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",
   lojas: "M3 5h2l2.5 10h10L20 8H6M9 20h.01M16 20h.01",
 };
 const raiz = document.getElementById("vista");
@@ -64,10 +66,10 @@ function desenhar(remoto = false) {
 }
 
 function ir(vista, extra = {}, historico = true) {
-  const mudou = vista !== ui.vista || (extra.produto !== undefined && extra.produto !== ui.produto);
+  const mudou = vista !== ui.vista || (extra.produto !== undefined && extra.produto !== ui.produto) || (extra.fatura ?? null) !== (ui.fatura ?? null);
   if (vista !== ui.vista) Object.assign(ui, { pesquisa: "", corredor: "" });
-  Object.assign(ui, { vista, produto: null }, extra);
-  if (mudou && historico) history.pushState({ vista, produto: ui.produto }, "");
+  Object.assign(ui, { vista, produto: null, fatura: null }, extra);
+  if (mudou && historico) history.pushState({ vista, produto: ui.produto, fatura: ui.fatura }, "");
   // Ao comparar, usar sempre os preços publicados mais recentes.
   if (mudou && ["orcamento", "lojas", "procurar"].includes(vista)) refrescarPrecos().then(() => { if (ui.vista === vista && !raiz.contains(document.activeElement)) desenhar(true); });
   desenhar();
@@ -75,7 +77,7 @@ function ir(vista, extra = {}, historico = true) {
 }
 addEventListener("popstate", (e) => {
   document.querySelectorAll("dialog").forEach((d) => d.close());
-  ir(e.state?.vista ?? "lista", { produto: e.state?.produto ?? null }, false);
+  ir(e.state?.vista ?? "lista", { produto: e.state?.produto ?? null, fatura: e.state?.fatura ?? null }, false);
 });
 
 const executar = async (fn, el) => {

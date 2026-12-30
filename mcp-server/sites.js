@@ -1,4 +1,5 @@
 // Leitura dos produtos de uma página de categoria de cada loja. Só texto → dados: não vai à rede.
+import { codigoValido } from "../motor/compra.js";
 // Só se usam páginas que o robots.txt de cada site permite (nunca a pesquisa do Continente e do Auchan).
 const ENTIDADES = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " ", euro: "€", ordm: "º", ordf: "ª", ccedil: "ç", Ccedil: "Ç" };
 const ACENTOS = { acute: "\u0301", grave: "\u0300", circ: "\u0302", tilde: "\u0303", uml: "\u0308" };
@@ -61,12 +62,19 @@ export function lerPagina(loja, html) {
 
 /** Miniatura em vez da imagem grande. */
 const miniatura = (u) => u?.replace("auchan.pt/on/demandware.static", "auchan.pt/dw/image/v2/BFRC_PRD/on/demandware.static").replace(/(hi-res\/[^?]+)$/, "$1?sw=250&sh=250&sm=fit&bgcolor=FFFFFF").replace("/images/large/", "/images/medium/") ?? null;
+/** EAN-13 ou EAN-8. Os de 12 algarismos (América) levam um zero à frente, como o leitor os lê. */
+function codigoDeBarras(gtin) {
+  let c = String(gtin ?? "").replace(/\D/g, "");
+  if (c.length === 14 && c[0] === "0") c = c.slice(1);
+  if (c.length === 12) c = `0${c}`;
+  return codigoValido(c) ? c : "";
+}
 /** Um produto a partir da sua própria página (Auchan e Pingo Doce), ou null se não tiver preço. */
 export function lerProduto(loja, html, url) {
   if (loja === "auchan") {
     const d = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => { try { return JSON.parse(m[1]); } catch { return null; } }).find((x) => x?.["@type"] === "Product");
     const preco = valor(d?.offers?.price);
-    return preco ? { id: String(d.sku), codigo: /^\d{8}(\d{5})?$/.test(d.gtin ?? "") ? d.gtin : "", nome: d.name, marca: d.brand?.name ?? "", preco, preco_normal: null, pvpr: null, medida: null, por_medida: porMedida(texto(um(html, /class="auc-measures--price-per-unit">([^<]+)</) ?? "")),
+    return preco ? { id: String(d.sku), codigo: codigoDeBarras(d.gtin), nome: d.name, marca: d.brand?.name ?? "", preco, preco_normal: null, pvpr: null, medida: null, por_medida: porMedida(texto(um(html, /class="auc-measures--price-per-unit">([^<]+)</) ?? "")),
       esgotado: /OutOfStock/.test(d.offers.availability ?? ""), loja, url, imagem: miniatura(d.image?.[0]) } : null;
   }
   const b = html.slice(Math.max(0, html.search(/<div class="container product-detail/)));

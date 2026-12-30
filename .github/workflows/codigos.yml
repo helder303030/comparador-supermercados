@@ -1,0 +1,41 @@
+name: Códigos de barras
+# De noite, lê devagar as páginas de produto e guarda códigos, tamanhos, fotografias (endereço) e preços no ramo "codigos" (sempre um só commit).
+on:
+  schedule:
+    - cron: "17 20 * * *"
+    - cron: "7 1 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: codigos
+jobs:
+  ler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 285
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Ler e publicar
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          remoto="https://github.com/$GITHUB_REPOSITORY.git"
+          if git ls-remote --exit-code "$remoto" codigos > /dev/null; then git clone -q --depth 1 -b codigos "$remoto" lidos; else mkdir lidos; fi
+          rm -rf lidos/.git
+          # Publica ao fim de cada parte, para nada se perder se a leitura for interrompida.
+          for minutos in 25 80 80 70; do
+            node mcp-server/codigos.js lidos "$minutos"
+            (
+              cd lidos
+              git init -q -b codigos
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add estado-*.json nomes-*.json ean
+              git commit -qm "Artigos lidos em $(date -u +%FT%H:%MZ)"
+              git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -qf "$remoto" codigos
+              rm -rf .git
+            )
+          done

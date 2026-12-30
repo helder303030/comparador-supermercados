@@ -43,18 +43,55 @@ export function lerCabecalho(texto) {
   const loja = [["pingo-doce", /pingo doce/], ["continente", /continente|modelo hiper/], ["auchan", /auchan/]].find(([, r]) => r.test(t))?.[0] ?? null;
   const d = t.match(/data de emissao\s*:?\s*(\d{2})[/-](\d{2})[/-](\d{4})/) ?? t.match(/\b(\d{2})[/-](\d{2})[/-](20\d{2})\b/);
   const total = t.match(/total a pagar\s+(\d+[.,]\d{2})/);
-  return { loja, data: d ? `${d[3]}-${d[2]}-${d[1]}` : null, total: total ? lerNumero(total[1]) : null };
+  const antes = t.match(/subtotal\s+(\d+[.,]\d{2})/); // antes do saldo do cartão (Continente)
+  return { ...(antes && { subtotal: lerNumero(antes[1]) }), loja, data: d ? `${d[3]}-${d[2]}-${d[1]}` : null, total: total ? lerNumero(total[1]) : null };
 }
 
-/** Artigos de um talão: nome, quantidade e preço pago por embalagem (ou por kg). */
+/** O que entra no total da fatura e não é artigo: entrega, depósito de garrafas e saldo usado (negativo). */
+export function lerOutros(texto) {
+  return texto.split(/\r?\n/).flatMap((bruta) => {
+    const l = bruta.replace(/\s+/g, " ").trim();
+    const m = l.match(/\b(valor dep[oó]sito|entrega|ofertas ecommerce|saldo pingo doce)\b.*?(\(?)(\d+,\d{2})\)?$/i);
+    if (!m) return [];
+    const nome = { v: "Depósito de garrafas", e: "Entrega", o: "Oferta da entrega", s: "Saldo usado" }[m[1][0].toLowerCase()];
+    return [{ nome, valor: lerNumero(m[3]) * (m[2] ? -1 : 1) }];
+  });
+}
+/** Tira o lixo das margens que aparece ao ler uma fotografia: "À C PEPINO KG 0,755 X 1,89 1,43 E:" */
+export function limparFoto(texto) {
+  return texto.split(/\r?\n/).map((l) => l.replace(/\s+/g, " ").trim()
+    .replace(/(\d) ?[,.] ?(\d{2})(?!\d)/g, "$1,$2")
+    .replace(/(\(?\d+,\d{2}\)?)(?: ?[^\d\s(]{1,2}[.:]?| \d)$/, "$1")
+    .replace(/^.{1,4}? ?(?=\([A-E]\) ?\S)/, "")
+    .replace(/^(?:[^\s(]{1,2} ){1,3}?(?=[A-EIc]c? \S{2,}.*\d,\d{2}$)/, "").replace(/ [ÀÁÃÉÊÍ:|]$/, "").replace(/^([A-E])c /i, "$1 ").replace(/^c /, "C ")
+    .replace(/^\W*(?:\S{1,3} )?(\d+ ?[xX] ?\d+,\d{2} \d+,\d{2})$/, "$1")
+    .replace(/^.{0,4}?\b(poupan[cç]a imediata.*)$/i, "$1")
+    .replace(/^(?:.{1,3} )?(artigos|resumo|iva descri[cç][aã]o)(?: .{1,6})?$/i, "$1")
+    .replace(/^(?:.{1,3} )?(subtotal|total) (?=\d)/i, "$1 ")).filter(Boolean).join("\n");
+}
+/** Várias fotografias da mesma fatura comprida: retira as linhas repetidas onde uma acaba e a outra começa. */
+export function juntarFotos(textos) {
+  const simples = (l) => semAcentos(l).replace(/[^a-z0-9]/g, "");
+  return textos.map((t) => t.split("\n")).reduce((a, b) => {
+    for (let n = Math.min(a.length, b.length, 40); n > 0; n--) {
+      const iguais = b.slice(0, n).filter((l, i) => simples(l) === simples(a[a.length - n + i])).length;
+      if (iguais >= Math.max(1, n * 0.6)) return [...a, ...b.slice(n)];
+    }
+    return [...a, ...b];
+  }).join("\n");
+}
+
+/** Artigos de um talão: nome, quantidade, preço por embalagem (ou por kg) e `valor` pago na linha, já com o desconto. */
 export function lerTalao(texto) {
   const artigos = [];
   let pendente = null;
   const qtd = new RegExp(String.raw`^(\d+(?:[.,]\d+)?)\s*(?:kg|un)?\s*[x*]\s*(${PRECO})(?:\s*€?\s*(?:\/\s*kg)?\s*(${PRECO}))?\s*€?$`, "i");
   const linhaPreco = new RegExp(String.raw`^(.*?[a-zà-ú].*?)\s+(${PRECO})\s*€?\s*[A-E]?$`, "i");
-  const aplicar = (a, q, p) => {
+  const centimos = (x) => Math.round(x * 100) / 100;
+  const aplicar = (a, q, p, total) => {
     a.quantidade = lerNumero(q);
     a.preco = lerNumero(p);
+    a.valor = total ? lerNumero(total) : centimos(a.quantidade * a.preco);
     // "4,000 X 3,49" num artigo com UN são 4 unidades, não 4 kg.
     a.a_peso = /[.,]/.test(q) && !(Number.isInteger(a.quantidade) && /\bun\s?\d*/i.test(a.nome));
   };
@@ -64,7 +101,7 @@ export function lerTalao(texto) {
   const seccoes = /^artigos$/i.test(linhas[inicio] ?? "");
   const fim = linhas.findIndex((l, i) => i > inicio && /^(resumo$|subtotal\b|total a pagar\b)/i.test(l));
   let foraDaLista = false; // serviços e depósitos não são produtos
-  for (const bruta of linhas.slice(inicio + 1, inicio >= 0 && fim > 0 ? fim : undefined)) {
+  for (const bruta of linhas.slice(inicio + 1, fim > 0 ? fim : undefined)) {
     const linha = bruta.replace(/^\(?[A-E]\)\s*/, "").replace(/^[A-EI] (?=\S{1,}.*\d[.,]\d{2}$)/, "").replace(/^º/, "");
     if (!linha) continue;
     if (seccoes && /^[A-ZÀ-Ú .+]+$/.test(linha)) { foraDaLista = /^(SERVI[CÇ]OS|DEP[OÓ]SITO)/.test(linha); pendente = null; continue; }
@@ -73,13 +110,14 @@ export function lerTalao(texto) {
     const menos = linha.match(/^poupan[cç]a imediata\s*\(?-?(\d+[.,]\d{2})\)?$/i);
     if (menos) {
       const a = artigos.at(-1);
+      if (a) a.valor = centimos(a.valor - lerNumero(menos[1]));
       if (a) a.desconto = Math.round(((a.desconto ?? 0) + lerNumero(menos[1]) / a.quantidade) * 1e4) / 1e4;
       continue;
     }
     const m = linha.match(qtd);
     if (m) {
       const alvo = pendente ? { nome: pendente } : artigos.at(-1);
-      if (alvo) aplicar(alvo, m[1], m[2]);
+      if (alvo) aplicar(alvo, m[1], m[2], m[3]);
       if (pendente) artigos.push(alvo);
       pendente = null;
       continue;
@@ -89,8 +127,8 @@ export function lerTalao(texto) {
     if (p) {
       pendente = null;
       const dentro = p[1].match(new RegExp(String.raw`^(.*?)\s+(\d+(?:[.,]\d+)?)\s*[x*]\s*(${PRECO})$`, "i"));
-      const a = { nome: (dentro?.[1] ?? p[1]).trim(), quantidade: 1, preco: lerNumero(p[2]), a_peso: false };
-      if (dentro) aplicar(a, dentro[2], dentro[3]);
+      const a = { nome: (dentro?.[1] ?? p[1]).trim(), quantidade: 1, preco: lerNumero(p[2]), valor: lerNumero(p[2]), a_peso: false };
+      if (dentro) aplicar(a, dentro[2], dentro[3], p[2]);
       if (a.preco > 0) artigos.push(a);
     } else {
       pendente = /[a-zà-ú]{3}/i.test(linha) ? linha : null;
@@ -103,6 +141,7 @@ export function lerTalao(texto) {
     else {
       const q = igual.quantidade + a.quantidade;
       if (a.desconto) igual.desconto = (igual.desconto * igual.quantidade + a.desconto * a.quantidade) / q;
+      igual.valor = centimos(igual.valor + a.valor);
       igual.quantidade = Math.round(q * 1000) / 1000;
     }
   }
@@ -130,6 +169,19 @@ const parecidas = (a, b) => {
   // Palavras curtas têm de ser iguais: "sal" não é "salmão".
   return a === b || (n >= 4 && a.slice(0, Math.min(n, 5)) === b.slice(0, Math.min(n, 5)));
 };
+/**
+ * Parecença (0 a 1) entre um nome da fatura e um artigo. `principal` é o nome no catálogo: a primeira palavra diz o que
+ * é, por isso tem de aparecer; o resto (marca, variante) serve para desempatar.
+ */
+export function afinidade(nome, outro, principal = outro) {
+  const alvo = [...new Set([...palavras(nomePorExtenso(nome)), ...palavras(nome)])];
+  const base = palavras(principal);
+  const nela = (b) => alvo.some((a) => parecidas(a, b));
+  const doArtigo = palavras(outro);
+  const certas = alvo.filter((a) => doArtigo.some((b) => parecidas(a, b))).length;
+  if (!certas || (!(base[0] && nela(base[0])) && certas < 2)) return 0;
+  return (base.filter(nela).length / (base.length || 1)) * 0.6 + (certas / alvo.length) * 0.4;
+}
 /** Sugestão de produto para um nome abreviado do talão (o utilizador confirma). */
 export function sugerirProduto(nome, produtos) {
   const alvo = [...new Set([...palavras(nomePorExtenso(nome)), ...palavras(nome)])];

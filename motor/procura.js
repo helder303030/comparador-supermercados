@@ -54,11 +54,18 @@ function palavrasDe(a) {
 }
 const contem = (p, alvo) => alvo.every((x) => p.some((y) => (/^\d+$/.test(x) ? y === x : y.startsWith(x))));
 
+/** "com gás" não é "sem gás", nem o contrário. */
+function contrario(termo) {
+  const m = semAcentos(termo).match(/\b(com|sem) ([a-z]{3,})/);
+  const r = m && new RegExp(`\\b${m[1] === "com" ? "sem" : "(com|c)"}[ /]${m[2]}`);
+  return (a) => !!r && r.test(semAcentos(a.nome));
+}
 /** Enquanto se escreve: artigos com palavras começadas pelas letras escritas. Primeiro os que começam por elas, alternando as lojas. */
 export function sugerir(artigos, termo, max = 24) {
   const alvo = palavras(termo);
   if (!alvo.length || alvo.join("").length < 2) return [];
-  const servem = artigos.filter((a) => !a.esgotado && contem(palavrasDe(a), alvo));
+  const oposto = contrario(termo);
+  const servem = artigos.filter((a) => !a.esgotado && contem(palavrasDe(a), alvo) && !oposto(a));
   const lojas = {};
   return servem.map((a) => ({ a, fora: palavrasDe(a)[0].startsWith(alvo[0]) ? 0 : 1 }))
     .map((x) => ({ ...x, vez: (lojas[`${x.a.loja}${x.fora}`] = (lojas[`${x.a.loja}${x.fora}`] ?? 0) + 1) }))
@@ -71,7 +78,8 @@ export const termoDe = (a) => palavrasDe(a).filter((p) => !/\d/.test(p)).slice(0
 export function procurar(db, artigos, termo, { hoje }) {
   const alvo = palavras(termo).map(raiz);
   if (!alvo.length) return null;
-  const serve = (a) => contem(palavrasDe(a), alvo);
+  const oposto = contrario(termo);
+  const serve = (a) => contem(palavrasDe(a), alvo) && !oposto(a);
   const linhas = artigos.filter((a) => !a.esgotado && (a.preco_imediato ?? a.preco_normal) > 0 && serve(a))
     .map((a) => ({ artigo: a, precos: precosPorMedida(a) })).filter((l) => Object.keys(l.precos).length);
   if (!linhas.length) return { medida: null, linhas: [], semMedida: 0, taxas: {}, melhor: null, melhorComDescontos: null };

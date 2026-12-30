@@ -90,11 +90,15 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Sincronização: escolhas feitas antes de entrar com a conta, só os campos mudados, voltar a ligar sozinha e aviso quando não está ligada
 - [ ] Confirmar nos dois telemóveis reais que as escolhas de um aparecem no outro
 - [x] Contas certas na loja (regra 14 do `CLAUDE.md`): artigo fora do plano, preço corrigido, peso real, totais por talão, artigos no carrinho presos ao talão
-- [x] Leitor de código de barras, com códigos aprendidos e os do Auchan (120 por leitura, até estarem todos)
+- [x] Leitor de código de barras, com códigos aprendidos e os do Auchan
 - [x] "Não há na loja", com confirmação
 - [x] Lista: perguntar antes de retirar um artigo e ícone que abre a página do artigo no site
 - [ ] Confirmar em telemóveis reais: câmara (Android e iPhone) e etiqueta da balança de cada loja (pedir foto de uma)
-- [ ] Separador Faturas (regra 15): PDF e foto, comparar com a lista, acertar a lista
+- [x] Separador Faturas (regra 15): PDF e foto, comparar com a lista, acertar a lista
+- [ ] Faturas: confirmar com uma fatura do Auchan e com fotografias reais
+- [x] Tamanhos (regra 17): escolha nas bebidas e tamanho nas sugestões
+- [x] Leitura noturna de todos os artigos do Auchan e do Pingo Doce (`codigos.yml`)
+- [ ] Confirmar que a leitura noturna chegou ao fim (cerca de 61 000 artigos do Auchan, perto de uma semana)
 - [ ] Confirmar no iPhone real que já abre
 - [ ] Experimentar a cópia do Continente num telemóvel real e na página de favoritos ou do carrinho
 - [ ] Pedir ao Continente autorização para a leitura automática (opcional)

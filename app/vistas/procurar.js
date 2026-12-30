@@ -1,8 +1,8 @@
 // Procura por nome nos supermercados, com o melhor preço por kg, litro, dose, rolo, metro ou unidade.
-import { html, euro, dataHora, hoje, numero, urlSegura } from "../util.js";
+import { html, euro, dataHora, hoje, numero, tamanho, urlSegura } from "../util.js";
 import { estado, loja } from "../estado.js";
 import { procurar, sugerir, termoDe } from "../../motor/index.js";
-import { lidos, carregarArtigos } from "../precos.js";
+import { lidos, carregarArtigos, carregarNomes, todosArtigos } from "../precos.js";
 import { chaveOrigem } from "../imagem.js";
 
 export const titulo = "Procurar nos supermercados";
@@ -14,7 +14,7 @@ let falhou = false;
 function todos() {
   const nomes = new Map(estado.db.produtos.map((p) => [p.id, p.nome]));
   const aMao = estado.db.ofertas.filter((o) => !lidos.lojas[o.loja]?.lido).map((o) => ({ ...o, nome: `${nomes.get(o.produto_id) ?? ""} ${o.variante ?? ""}`.trim(), a_mao: true }));
-  return [...(lidos.artigos?.artigos ?? []), ...aMao];
+  return [...todosArtigos(), ...aMao];
 }
 const unitario = (v, m) => `${v < 0.2 ? numero(v) : euro(v).replace(/\s?€/, "")} €/${POR[m]}`;
 const preco = (a) => a.preco_imediato ?? a.preco_normal;
@@ -39,7 +39,7 @@ function resultado(r) {
         const a = x.artigo;
         const outras = Object.entries(x.precos).filter(([k]) => k !== medida).map(([k, v]) => unitario(v, k)).join(" · ");
         const nome = urlSegura(a.url) ? html`<a href="${a.url}" target="_blank" rel="noopener noreferrer">${a.nome}</a>` : a.nome;
-        return html`<li class="linha">${fotografia(a)}<span>${nome}<small>${[a.marca, outras].filter(Boolean).join(" · ")}</small></span>
+        return html`<li class="linha">${fotografia(a)}<span>${nome}<small>${[a.marca, tamanho(a.embalagem, a.a_peso), outras].filter(Boolean).join(" · ")}</small>${a.codigo ? html`<small>Código ${a.codigo}</small>` : ""}</span>
           <b>${unitario(x.valor, medida)}<small>${euro(preco(a))}${a.preco_imediato != null ? html` <s>${euro(a.preco_normal)}</s>` : ""}</small>
           ${x.com_descontos < x.valor * 0.995 ? html`<small>com descontos ${unitario(x.com_descontos, medida)}</small>` : ""}</b></li>`;
       })}</ul>${linhas.length > POR_LOJA ? html`<p class="nota">E mais ${linhas.length - POR_LOJA}, mais caros por ${POR[medida]}.</p>` : ""}</section>`;
@@ -53,7 +53,7 @@ function sugestoes(termo) {
   if (!lista.length) return termo.trim().length < 2 ? "" : html`<p class="vazio">Nenhum produto com essas letras.</p>`;
   return html`<p class="nota">Toca num produto para o comparar com os parecidos, ou em Procurar.</p>
     <ul class="ladrilhos">${lista.map((a) => html`<li><button class="ladrilho sugestao" data-acao="comparar-parecidos" data-termo="${termoDe(a)}">${fotografia(a)}
-      <span class="nome">${a.nome}</span><small class="loja ${a.loja}">${loja(a.loja).nome}</small><b>${euro(preco(a))}${a.a_peso ? "/kg" : ""}</b></button></li>`)}</ul>`;
+      <span class="nome">${a.nome}</span><small>${[a.marca, tamanho(a.embalagem, a.a_peso)].filter(Boolean).join(" · ")}</small><small class="loja ${a.loja}">${loja(a.loja).nome}</small><b>${euro(preco(a))}${a.a_peso ? "/kg" : ""}</b></button></li>`)}</ul>`;
 }
 
 export function desenhar(ui) {
@@ -66,7 +66,7 @@ export function desenhar(ui) {
     ${termo ? semLeitura.map((l) => html`<p class="alerta">O ${l.nome} não deixa ler os preços automaticamente.
       ${l.id === "continente" ? html`<a href="https://www.continente.pt/pesquisa/?q=${encodeURIComponent(termo)}" target="_blank" rel="noopener noreferrer">Ver “${termo}” no site</a>
         <button class="btn" data-acao="colar-continente">Trazer preços do Continente</button>` : ""}</p>`) : ""}
-    ${lidos.gerado ? html`<p class="nota">Preços das lojas online, lidos em ${dataHora(lidos.gerado)}. Procura nos artigos que a app lê, que não são todos os que a loja vende.</p>` : ""}`;
+    ${lidos.gerado ? html`<p class="nota">Preços das lojas online, lidos em ${dataHora(lidos.gerado)}. Os artigos menos procurados podem ter o preço de há alguns dias.</p>` : ""}`;
 }
 export function depois(raiz, ui) {
   raiz.querySelector("#procurar").addEventListener("submit", (e) => {
@@ -80,6 +80,11 @@ export function depois(raiz, ui) {
     ui.escrito = e.target.value;
     if (lidos.artigos) raiz.querySelector("#resultado").innerHTML = sugestoes(ui.escrito);
   });
+  // A lista completa pode demorar: aparece quando chegar, sem apagar o que se está a escrever.
+  carregarNomes().then((novo) => {
+    if (!novo || ui.vista !== "procurar") return;
+    if (ui.escrito != null) raiz.querySelector("#resultado").innerHTML = sugestoes(ui.escrito); else ui.redesenhar();
+  }).catch(() => {});
   if (falhou || (lidos.artigos && lidos.artigos.gerado === lidos.gerado)) { falhou = false; return; }
   carregarArtigos().catch(() => { falhou = true; }).then(() => { if (ui.vista === "procurar") ui.redesenhar(); });
 }

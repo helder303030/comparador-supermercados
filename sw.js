@@ -1,8 +1,8 @@
 // Rede primeiro (para receber sempre a versão nova), cache quando não há internet.
-const CACHE = "comparador-v18";
+const CACHE = "comparador-v19";
 const BASE = ["./", "manifest.webmanifest", "data/db.json", "app/estilo.css", "app/compat.js", "app/main.js", "app/estado.js", "app/sincronizacao.js",
   "app/nuvem.js", "app/vendor/firebase.min.js", "firebase-config.js",
-  "app/util.js", "app/precos.js", "app/vistas/procurar.js", "app/vistas/continente.js", "app/vistas/onde.js", "app/avisos.js", "motor/escolhas.js", "motor/espera.js", "motor/regras.js", "motor/ofertas-lidas.js", "motor/procura.js", "app/leitura.js", "app/dialogos.js", "app/calculo.js", "app/calculo.worker.js",
+  "app/util.js", "app/precos.js", "app/vistas/procurar.js", "app/vistas/continente.js", "app/vistas/onde.js", "app/avisos.js", "motor/escolhas.js", "motor/espera.js", "motor/regras.js", "motor/ofertas-lidas.js", "motor/procura.js", "app/leitura.js", "app/ficheiro.js", "app/fatura.js", "app/vistas/faturas.js", "app/dialogos.js", "app/calculo.js", "app/calculo.worker.js",
   "app/vistas/lista.js", "app/vistas/compra.js", "app/vistas/leitor.js", "app/vendor/zxing-ean.min.js", "motor/compra.js", "app/vistas/catalogo.js", "app/vistas/descontos.js", "app/vistas/orcamento.js",
   "app/vistas/lojas.js", "app/vistas/dados.js", "app/icones/192.png", "motor/index.js", "motor/cartoes.js", "app/vistas/cartoes.js", "app/pagamento.js", "app/listas.js", "app/imagem.js", "app/vistas/corredores.js", "app/vistas/listas.js", "motor/util.js",
   "motor/ofertas.js", "motor/taloes.js", "motor/descontos.js", "motor/orcamento.js"];
@@ -17,6 +17,15 @@ self.addEventListener("activate", (e) => {
 });
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
+  // A leitura de fotografias pesa vários MB e não muda: descarrega-se uma vez, sem limite de tempo.
+  if (e.request.url.includes("/vendor/ocr/")) return e.respondWith((async () => {
+    const cache = await caches.open("leitura-fotos-1");
+    const guardado = await cache.match(e.request);
+    if (guardado) return guardado;
+    const r = await fetch(e.request);
+    if (r.ok) e.waitUntil(cache.put(e.request, r.clone()));
+    return r;
+  })());
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {

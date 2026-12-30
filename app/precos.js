@@ -2,23 +2,24 @@
 // ficam neste aparelho e não entram na sincronização nem nos backups.
 import { estado, recalcular } from "./estado.js";
 import { hoje } from "./util.js";
-import { escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, podeNaLoja } from "../motor/index.js";
+import { escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, podeNaLoja, tamanhoDoItem } from "../motor/index.js";
 
 const BASE = "https://raw.githubusercontent.com/helder303030/comparador-supermercados/precos/";
+const BASE_ARTIGOS = "https://raw.githubusercontent.com/helder303030/comparador-supermercados/codigos/"; // todos os artigos, lidos de noite
 const CACHE = "precos-lidos";
 export const lidos = { gerado: null, lojas: {}, ofertas: [], artigos: null, fase: "nada" };
 let emCurso = null;
 let ultima = 0;
 
-async function guardado(nome) {
-  try { return await (await (await caches.open(CACHE)).match(BASE + nome))?.json() ?? null; } catch { return null; }
+async function guardado(nome, base = BASE) {
+  try { return await (await (await caches.open(CACHE)).match(base + nome))?.json() ?? null; } catch { return null; }
 }
-async function pedir(nome) {
-  const r = await fetch(BASE + nome, { cache: "no-cache", signal: AbortSignal.timeout(15000) });
+async function pedir(nome, base = BASE, limite = 15000) {
+  const r = await fetch(base + nome, { cache: "no-cache", signal: AbortSignal.timeout(limite) });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const copia = r.clone();
   const dados = await r.json();
-  try { await (await caches.open(CACHE)).put(BASE + nome, copia); } catch { /* sem espaço: usa-se só agora */ }
+  try { await (await caches.open(CACHE)).put(base + nome, copia); } catch { /* sem espaço: usa-se só agora */ }
   return dados;
 }
 export const imagemSegura = (u) => (/^https:\/\/(static\.pingodoce\.pt|www\.auchan\.pt|www\.continente\.pt)\//.test(u ?? "") ? u : null);
@@ -45,17 +46,49 @@ export async function carregarArtigos() {
   let d;
   try { d = await pedir("artigos.json"); } catch (e) { d = lidos.artigos ?? await guardado("artigos.json"); if (!d) throw e; }
   lidos.artigos = { gerado: d.gerado, artigos: d.artigos.map((a) => ({ ...a, imagem: imagemSegura(a.imagem) })) };
+  lidos.todos = null;
+}
+const nomes = {}; // loja → artigos da leitura noturna
+const DIAS_NOMES = 2;
+/**
+ * Todos os artigos de supermercado do Auchan e do Pingo Doce, para se encontrarem pelo nome. É um ficheiro grande: só se
+ * descarrega ao procurar, de dois em dois dias. Sem ele, procura-se nos artigos dos corredores.
+ */
+export async function carregarNomes(lojas = ["auchan", "pingo-doce"]) {
+  const antes = Object.keys(nomes).length;
+  await Promise.all(lojas.filter((l) => l !== "continente" && !nomes[l]).map(async (l) => {
+    const f = `nomes-${l}.json`;
+    let d = await guardado(f, BASE_ARTIGOS);
+    if (!(Date.now() - Date.parse(d?.gerado) < DIAS_NOMES * 864e5)) d = await pedir(f, BASE_ARTIGOS, 60000).catch(() => d);
+    if (!d?.artigos) return;
+    nomes[l] = d.artigos.map(([id, nome, marca, preco, antes, embalagem, peso, url, imagem, codigo]) => ({ loja: l, id, nome, marca, preco_normal: antes || preco, preco_imediato: antes ? preco : null,
+      embalagem, a_peso: !!peso, esgotado: false, url: d.url + url, imagem: imagem ? imagemSegura(d.img + imagem) : null, codigo: codigo || null }));
+    lidos.todos = null;
+  }));
+  return Object.keys(nomes).length > antes;
+}
+/** Artigos dos corredores (preço de hoje) e, a seguir, os da leitura noturna que lá não estão. */
+export function todosArtigos() {
+  if (!lidos.todos) {
+    const base = lidos.artigos?.artigos ?? [];
+    const codigos = new Map(Object.values(nomes).flat().filter((a) => a.codigo).map((a) => [`${a.loja}|${a.id}`, a.codigo]));
+    const tem = new Set(base.map((a) => `${a.loja}|${a.id}`));
+    lidos.todos = [...base.map((a) => ({ ...a, codigo: codigos.get(`${a.loja}|${a.id}`) ?? null })), ...Object.values(nomes).flat().filter((a) => !tem.has(`${a.loja}|${a.id}`))];
+  }
+  return lidos.todos;
 }
 
 let memoria = {};
 /** Um artigo preso a esta compra leva a sua própria cópia do preço. */
 export const ofertaPorId = (id) => estado.lista.find((i) => i.oferta?.id === id)?.oferta ?? ofertas().find((o) => o.id === id);
-/** Códigos de barras publicados nas páginas do Auchan: código → número do artigo. Só se descarregam ao abrir o leitor. */
-export async function carregarCodigos() {
-  if (lidos.codigos) return;
-  let d;
-  try { d = await pedir("codigos.json"); } catch { d = await guardado("codigos.json"); }
-  if (d?.auchan) lidos.codigos = new Map(Object.entries(d.auchan).filter(([, c]) => c).map(([id, c]) => [c, id]));
+/** Artigo do Auchan com este código de barras, ou null. Só se descarrega a parte dos códigos com o mesmo fim. */
+export async function artigoDoCodigo(codigo) {
+  const f = `ean/${codigo.slice(-2)}.json`;
+  const d = await pedir(f, BASE_ARTIGOS).catch(() => guardado(f, BASE_ARTIGOS));
+  const a = d?.[codigo];
+  if (!a) return null;
+  // Se também veio nos corredores, esse preço é o de hoje.
+  return lidos.artigos?.artigos.find((x) => x.loja === "auchan" && x.id === a.id) ?? { ...a, loja: "auchan", esgotado: false, imagem: imagemSegura(a.imagem) };
 }
 
 /** Ofertas para as contas: as escritas ou corrigidas à mão e as lidas dos sites. */
@@ -77,7 +110,7 @@ export function ofertas() {
  */
 export function artigoEscolhido(p, item) {
   if (item?.oferta) return item.oferta;
-  if (!lojasDoItem(item, p) && !marcaDoItem(item, p)) return undefined;
+  if (!lojasDoItem(item, p) && !marcaDoItem(item, p) && !tamanhoDoItem(item, p)) return undefined;
   const pedido = { quantidade: p.quantidade_padrao || 1, unidade: p.metrica, ...item, produto_id: p.id, variante: item?.variante ?? p.variante_padrao ?? null };
   const servem = ofertas().filter((o) => o.produto_id === p.id && (o.variante ?? null) === pedido.variante && podeNaLoja(pedido, p, o.loja) && marcaServe(pedido, p, o));
   return (escolherVencedor(pedido, p, servem.filter((o) => o.imagem)) ?? escolherVencedor(pedido, p, servem))?.oferta ?? null;
