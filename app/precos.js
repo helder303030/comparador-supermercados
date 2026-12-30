@@ -82,15 +82,24 @@ export function artigoEscolhido(p, item) {
   const servem = ofertas().filter((o) => o.produto_id === p.id && (o.variante ?? null) === pedido.variante && podeNaLoja(pedido, p, o.loja) && marcaServe(pedido, p, o));
   return (escolherVencedor(pedido, p, servem.filter((o) => o.imagem)) ?? escolherVencedor(pedido, p, servem))?.oferta ?? null;
 }
-/** Imagem do site para um produto: a do artigo da loja e marca escolhidas ou, se tanto faz, a do mais barato da variante. */
-export function imagemDoSite(p, item) {
+/** Artigo do site que se mostra: o da loja e marca escolhidas (null se não se conhece) ou, se tanto faz, o mais barato da variante. */
+function artigoMostrado(p, item) {
   const escolhido = artigoEscolhido(p, item);
-  if (escolhido !== undefined) return imagemSegura(escolhido?.imagem); // nunca a imagem de outra marca
+  if (escolhido !== undefined) return escolhido; // nunca o de outra marca
   if (memoria.imagens?.de !== lidos.ofertas) {
     memoria.imagens = { de: lidos.ofertas, mapa: new Map() };
     for (const o of lidos.ofertas) if (o.imagem) {
-      for (const k of [`${o.produto_id}|${o.variante ?? ""}`, o.produto_id]) if (!memoria.imagens.mapa.has(k)) memoria.imagens.mapa.set(k, o.imagem);
+      for (const k of [`${o.produto_id}|${o.variante ?? ""}`, o.produto_id]) if (!memoria.imagens.mapa.has(k)) memoria.imagens.mapa.set(k, o);
     }
   }
   return memoria.imagens.mapa.get(`${p.id}|${item?.variante ?? p.variante_padrao ?? ""}`) ?? memoria.imagens.mapa.get(p.id) ?? null;
+}
+export const imagemDoSite = (p, item) => imagemSegura(artigoMostrado(p, item)?.imagem);
+/** Página do mesmo artigo no site da loja: { loja, url }. No Continente, sem página conhecida, a pesquisa pelo nome. */
+export function paginaDoSite(p, item) {
+  const o = artigoMostrado(p, item);
+  if (/^https:\/\//.test(o?.url ?? "")) return { loja: o.loja, url: o.url };
+  const so = lojasDoItem(item, p);
+  if (o?.loja !== "continente" && !(so?.length === 1 && so[0] === "continente")) return null;
+  return { loja: "continente", url: `https://www.continente.pt/pesquisa/?q=${encodeURIComponent(o?.nome || [p.nome, item?.variante ?? p.variante_padrao].filter(Boolean).join(" "))}` };
 }

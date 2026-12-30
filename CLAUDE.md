@@ -75,6 +75,7 @@ PWA mobile-first (GitHub Pages) + Servidor MCP local (Node.js + Playwright) para
    - **Leitor de código de barras** (`app/vistas/leitor.js`): identifica o artigo e pergunta se é o da lista, um a mais, ou só uma correção de preço. Pede sempre confirmação. Na etiqueta da balança lê também o valor ou o peso. O código normal não traz o preço: vem da app. Só o Auchan publica códigos; os outros aprendem-se na primeira leitura e passam para os outros telemóveis (`codigos`). A imagem da câmara nunca sai do telemóvel.
    - **Não há na loja:** retirar da lista desta compra, com confirmação; as contas refazem-se com as mesmas regras. Favoritos e escolhas do produto ficam.
 15. **Faturas** (separador próprio, pedido em 30/12/2026): carregar PDF ou foto, ler, comparar com a lista e mostrar em nota o que diverge (quantidade, preço, artigos a mais ou em falta). Só muda a lista depois de o utilizador confirmar. As faturas nunca vão para o Git nem para serviços externos.
+16. **Lista de compras:** nada sai da lista sem perguntar primeiro (ao tocar no produto, na variante ou ao chegar a zero). O ícone da internet abre a página do mesmo artigo que se vê na imagem, no site da loja (no Continente, a pesquisa pelo nome).
 
 **Apontar sempre:** cada regra que o utilizador der ou confirmar fica escrita aqui, e o que falta fazer em `PENDENTES.md`.
 

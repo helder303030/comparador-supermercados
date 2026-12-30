@@ -92,6 +92,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Contas certas na loja (regra 14 do `CLAUDE.md`): artigo fora do plano, preço corrigido, peso real, totais por talão, artigos no carrinho presos ao talão
 - [x] Leitor de código de barras, com códigos aprendidos e os do Auchan (120 por leitura, até estarem todos)
 - [x] "Não há na loja", com confirmação
+- [x] Lista: perguntar antes de retirar um artigo e ícone que abre a página do artigo no site
 - [ ] Confirmar em telemóveis reais: câmara (Android e iPhone) e etiqueta da balança de cada loja (pedir foto de uma)
 - [ ] Separador Faturas (regra 15): PDF e foto, comparar com a lista, acertar a lista
 - [ ] Confirmar no iPhone real que já abre

@@ -1,9 +1,10 @@
-import { html, numero, lerNumero, NOME_UNIDADE, semAcentos } from "../util.js";
+import { html, numero, lerNumero, nomeCompleto, NOME_UNIDADE, semAcentos } from "../util.js";
 import { estado, alterar, loja, produto, novoItem, chaveItem } from "../estado.js";
 import { imagem } from "../imagem.js";
 import { toast } from "../dialogos.js";
 import { formProduto } from "./catalogo.js";
 import { faixaLista } from "./listas.js";
+import { paginaDoSite } from "../precos.js";
 import { favoritos, juntarFavoritos, porFavorito } from "../listas.js";
 import { botoesOnde, seccaoEspera, acoes as acoesOnde } from "./onde.js";
 import { corredores, filtroLista, filtrarProdutos, acoes as acoesCorredores } from "./corredores.js";
@@ -28,8 +29,10 @@ function quantidade(i, p, varias) {
 
 function linha(p) {
   const itens = estado.lista.filter((i) => i.produto_id === p.id);
+  const site = paginaDoSite(p, itens[0]);
   return html`<li class="produto ${itens.length ? "ativo" : ""} ${p.favorito?.length ? "favorito" : ""}" data-nome="${semAcentos(`${p.nome} ${p.variantes.join(" ")}`)}">
     <button class="estrela" data-acao="favorito" data-id="${p.id}" aria-pressed="${p.favorito?.length ? "true" : "false"}" aria-label="Favorito: ${p.nome}">${p.favorito?.length ? "★" : "☆"}</button>
+    ${site ? html`<a class="ir-site" href="${site.url}" target="_blank" rel="noopener noreferrer" aria-label="Abrir ${p.nome} no site ${loja(site.loja).nome}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3.5 6 3.5 9s-.5 6-3.5 9c-3-3-3.5-6-3.5-9S9 6 12 3z"/></svg></a>` : ""}
     <label class="ladrilho">${imagem(p, itens[0])}<span class="nome">${p.nome}</span><input type="checkbox" class="juntar" data-muda="produto" data-id="${p.id}" ${itens.length ? html`checked` : ""}></label>
     ${itens.length && p.variantes.length ? html`<div class="chips" role="group" aria-label="Variantes de ${p.nome}">
       ${p.variantes.map((v) => html`<button class="chip" data-acao="variante" data-id="${p.id}" data-v="${v}"
@@ -69,24 +72,32 @@ export function desenhar(ui) {
 export const depois = filtrarProdutos;
 
 const item = (e, k) => e.lista.find((i) => chaveItem(i) === k);
-const somar = (sinal) => (el) => alterar((e) => {
-  const i = item(e, el.dataset.k);
-  const p = passo(i);
-  const novo = Math.round((i.quantidade + sinal * p) * 1000) / 1000;
-  delete i.real; // a quantidade mudou: deixa de valer a confirmada na loja
-  if (novo > 0) i.quantidade = novo;
-  else e.lista = e.lista.filter((x) => x !== i);
-});
+/** Nada sai da lista sem perguntar. */
+const retirar = (nome) => confirm(`Queres retirar ${nome} da lista?`);
+const somar = (sinal) => (el) => {
+  const agora = item(estado, el.dataset.k);
+  const novo = Math.round((agora.quantidade + sinal * passo(agora)) * 1000) / 1000;
+  if (novo <= 0 && !retirar(nomeCompleto(produto(agora.produto_id), agora.variante))) return;
+  alterar((e) => {
+    const i = item(e, el.dataset.k);
+    delete i.real; // a quantidade mudou: deixa de valer a confirmada na loja
+    if (novo > 0) i.quantidade = novo;
+    else e.lista = e.lista.filter((x) => x !== i);
+  });
+};
 
 export const acoes = {
   mais: somar(1),
   menos: somar(-1),
-  variante: (el) => alterar((e) => {
+  variante: (el) => {
     const { id, v } = el.dataset;
-    const k = e.lista.findIndex((i) => i.produto_id === id && i.variante === v);
-    if (k >= 0) e.lista.splice(k, 1);
-    else e.lista.push(novoItem(produto(id), v));
-  }),
+    if (estado.lista.some((i) => i.produto_id === id && i.variante === v) && !retirar(nomeCompleto(produto(id), v))) return;
+    alterar((e) => {
+      const k = e.lista.findIndex((i) => i.produto_id === id && i.variante === v);
+      if (k >= 0) e.lista.splice(k, 1);
+      else e.lista.push(novoItem(produto(id), v));
+    });
+  },
   ...acoesCorredores,
   "tirar-extra": (el) => alterar((e) => {
     e.lista = e.lista.filter((i) => i.produto_id !== el.dataset.id);
@@ -107,11 +118,14 @@ export const acoes = {
   "novo-produto": (_, ui) => formProduto(null, { nome: ui.pesquisa, juntarALista: true }),
 };
 export const mudancas = {
-  produto: (el) => alterar((e) => {
+  produto: (el) => {
     const { id } = el.dataset;
-    if (el.checked) e.lista.push(novoItem(produto(id)));
-    else e.lista = e.lista.filter((i) => i.produto_id !== id);
-  }),
+    if (!el.checked && !retirar(produto(id).nome)) { el.checked = true; return; }
+    alterar((e) => {
+      if (el.checked) e.lista.push(novoItem(produto(id)));
+      else e.lista = e.lista.filter((i) => i.produto_id !== id);
+    });
+  },
   qtd: (el) => {
     const n = lerNumero(el.value);
     if (!(n > 0)) toast("A quantidade tem de ser maior do que zero");
