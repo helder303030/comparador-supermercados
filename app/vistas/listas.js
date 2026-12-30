@@ -1,6 +1,6 @@
 import { html, dataHora } from "../util.js";
 import { estado, alterar } from "../estado.js";
-import { idAberta, listaAberta, guardarLista, novaLista, abrirLista, repetirLista, apagarLista } from "../listas.js";
+import { idAberta, listaAberta, guardarLista, novaLista, abrirLista, repetirLista, apagarLista, favoritos, novaComFavoritos } from "../listas.js";
 import { abrirDialogo, campo, toast } from "../dialogos.js";
 
 export const titulo = "As minhas listas";
@@ -43,10 +43,25 @@ export const acoes = {
   "guardar-lista": () => formNome(listaAberta(estado), (nome) => alterar((e) => guardarLista(e, nome), { contas: false })),
   "nome-lista": (el) => formNome(lista(estado, el.dataset.id), (nome) => alterar((e) => { lista(e, el.dataset.id).nome = nome; }, { contas: false })),
   "nova-lista": (el, ui) => {
-    const havia = estado.lista.length > 0;
-    alterar(novaLista);
-    ui.ir("lista");
-    if (havia) toast("A lista anterior ficou guardada em Listas");
+    const criar = (como) => {
+      const havia = estado.lista.length > 0;
+      alterar(como);
+      ui.ir("lista");
+      if (como === novaComFavoritos) { ui.corredor = "lista"; ui.redesenhar(); }
+      if (havia) toast("A lista anterior ficou guardada em Listas");
+    };
+    const n = favoritos(estado).length;
+    if (!n) return criar(novaLista);
+    abrirDialogo({
+      titulo: "Nova lista",
+      corpo: html`<button type="button" class="btn principal largo" data-com>★ Com os favoritos (${artigos(n)})</button>
+        <p class="nota">Depois tiras o que não precisas e juntas o que falta.</p>
+        <button type="button" class="btn largo" data-vazia>Vazia</button>`,
+      aoAbrir: (form, d) => {
+        form.querySelector("[data-com]").addEventListener("click", () => { d.fechar(); criar(novaComFavoritos); });
+        form.querySelector("[data-vazia]").addEventListener("click", () => { d.fechar(); criar(novaLista); });
+      },
+    });
   },
   "abrir-lista": (el, ui) => { alterar((e) => abrirLista(e, el.dataset.id)); ui.ir("lista"); },
   "repetir-lista": (el, ui) => { alterar((e) => repetirLista(e, el.dataset.id)); ui.ir("lista"); toast("Cópia criada"); },

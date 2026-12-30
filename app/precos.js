@@ -1,6 +1,7 @@
 // Preços lidos dos sites várias vezes por dia (ramo "precos" do repositório). São só preços de prateleira:
 // ficam neste aparelho e não entram na sincronização nem nos backups.
 import { estado, recalcular } from "./estado.js";
+import { escolherVencedor, lojasDoItem, marcaDoItem, marcaServe, podeNaLoja } from "../motor/index.js";
 
 const BASE = "https://raw.githubusercontent.com/helder303030/comparador-supermercados/precos/";
 const CACHE = "precos-lidos";
@@ -19,7 +20,7 @@ async function pedir(nome) {
   try { await (await caches.open(CACHE)).put(BASE + nome, copia); } catch { /* sem espaço: usa-se só agora */ }
   return dados;
 }
-const imagemSegura = (u) => (/^https:\/\/(static\.pingodoce\.pt|www\.auchan\.pt)\//.test(u ?? "") ? u : null);
+export const imagemSegura = (u) => (/^https:\/\/(static\.pingodoce\.pt|www\.auchan\.pt|www\.continente\.pt)\//.test(u ?? "") ? u : null);
 function usar(d) {
   if (!Array.isArray(d?.ofertas) || d.gerado === lidos.gerado) return;
   Object.assign(lidos, { gerado: d.gerado, lojas: d.lojas ?? {}, ofertas: d.ofertas.map((o) => ({ ...o, automatico: true, imagem: imagemSegura(o.imagem) })) });
@@ -64,13 +65,25 @@ export function ofertas() {
   if (memoria.db !== estado.db || memoria.lidas !== lidos.ofertas) memoria = { db: estado.db, lidas: lidos.ofertas, lista: juntarOfertas(estado.db, lidos.ofertas) };
   return memoria.lista;
 }
-/** Imagem do site para um produto: a da oferta mais barata da variante habitual. */
-export function imagemDoSite(p) {
+/**
+ * Artigo que corresponde à loja e marca escolhidas, com imagem se houver: o mesmo que o orçamento escolheria.
+ * Undefined se tanto faz a loja e a marca; null se foi escolhida uma mas ainda não se conhece o artigo.
+ */
+export function artigoEscolhido(p, item) {
+  if (!lojasDoItem(item, p) && !marcaDoItem(item, p)) return undefined;
+  const pedido = { quantidade: p.quantidade_padrao || 1, unidade: p.metrica, ...item, produto_id: p.id, variante: item?.variante ?? p.variante_padrao ?? null };
+  const servem = ofertas().filter((o) => o.produto_id === p.id && (o.variante ?? null) === pedido.variante && podeNaLoja(pedido, p, o.loja) && marcaServe(pedido, p, o));
+  return (escolherVencedor(pedido, p, servem.filter((o) => o.imagem)) ?? escolherVencedor(pedido, p, servem))?.oferta ?? null;
+}
+/** Imagem do site para um produto: a do artigo da loja e marca escolhidas ou, se tanto faz, a do mais barato da variante. */
+export function imagemDoSite(p, item) {
+  const escolhido = artigoEscolhido(p, item);
+  if (escolhido !== undefined) return imagemSegura(escolhido?.imagem); // nunca a imagem de outra marca
   if (memoria.imagens?.de !== lidos.ofertas) {
     memoria.imagens = { de: lidos.ofertas, mapa: new Map() };
     for (const o of lidos.ofertas) if (o.imagem) {
       for (const k of [`${o.produto_id}|${o.variante ?? ""}`, o.produto_id]) if (!memoria.imagens.mapa.has(k)) memoria.imagens.mapa.set(k, o.imagem);
     }
   }
-  return memoria.imagens.mapa.get(`${p.id}|${p.variante_padrao ?? ""}`) ?? memoria.imagens.mapa.get(p.id) ?? null;
+  return memoria.imagens.mapa.get(`${p.id}|${item?.variante ?? p.variante_padrao ?? ""}`) ?? memoria.imagens.mapa.get(p.id) ?? null;
 }

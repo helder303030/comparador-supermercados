@@ -83,6 +83,8 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Escolher loja e marca de cada produto; lista por loja que se mantém em dias diferentes
 - [x] À espera de promoção, com aviso no telemóvel (Chrome no Android, com a app instalada)
 - [ ] Confirmar os avisos em telemóveis reais; no iPhone só aparecem ao abrir a app
+- [x] Favoritos, e lista nova já com eles
+- [x] Imagem exata da loja e marca escolhidas (no Continente vem com o que se copia da página)
 - [ ] Experimentar a cópia do Continente num telemóvel real e na página de favoritos ou do carrinho
 - [ ] Pedir ao Continente autorização para a leitura automática (opcional)
 - [ ] Ler promoções "Leve X Pague Y" e saldo em cartão nas páginas das lojas

@@ -4,6 +4,7 @@ import { imagem } from "../imagem.js";
 import { toast } from "../dialogos.js";
 import { formProduto } from "./catalogo.js";
 import { faixaLista } from "./listas.js";
+import { favoritos, juntarFavoritos, porFavorito } from "../listas.js";
 import { botoesOnde, seccaoEspera, acoes as acoesOnde } from "./onde.js";
 import { corredores, filtroLista, filtrarProdutos, acoes as acoesCorredores } from "./corredores.js";
 
@@ -27,13 +28,23 @@ function quantidade(i, p, varias) {
 
 function linha(p) {
   const itens = estado.lista.filter((i) => i.produto_id === p.id);
-  return html`<li class="produto ${itens.length ? "ativo" : ""}" data-nome="${semAcentos(`${p.nome} ${p.variantes.join(" ")}`)}">
-    <label class="ladrilho">${imagem(p)}<span class="nome">${p.nome}</span><input type="checkbox" class="juntar" data-muda="produto" data-id="${p.id}" ${itens.length ? html`checked` : ""}></label>
+  return html`<li class="produto ${itens.length ? "ativo" : ""} ${p.favorito?.length ? "favorito" : ""}" data-nome="${semAcentos(`${p.nome} ${p.variantes.join(" ")}`)}">
+    <button class="estrela" data-acao="favorito" data-id="${p.id}" aria-pressed="${p.favorito?.length ? "true" : "false"}" aria-label="Favorito: ${p.nome}">${p.favorito?.length ? "★" : "☆"}</button>
+    <label class="ladrilho">${imagem(p, itens[0])}<span class="nome">${p.nome}</span><input type="checkbox" class="juntar" data-muda="produto" data-id="${p.id}" ${itens.length ? html`checked` : ""}></label>
     ${itens.length && p.variantes.length ? html`<div class="chips" role="group" aria-label="Variantes de ${p.nome}">
       ${p.variantes.map((v) => html`<button class="chip" data-acao="variante" data-id="${p.id}" data-v="${v}"
         aria-pressed="${itens.some((i) => i.variante === v) ? "true" : "false"}">${v}</button>`)}</div>` : ""}
     ${itens.map((i) => quantidade(i, p, itens.length > 1))}
     ${itens.length ? botoesOnde(p, itens[0]) : ""}</li>`;
+}
+
+/** Por baixo do filtro: juntar todos os favoritos à lista, ou guardar a lista toda nos favoritos. */
+function atalhos(ui) {
+  const faltaFav = () => estado.db.produtos.filter((p) => !p.favorito?.length && estado.lista.some((i) => i.produto_id === p.id)).length;
+  const faltaLista = () => favoritos(estado).filter((i) => !estado.lista.some((x) => chaveItem(x) === chaveItem(i))).length;
+  if (ui.corredor === "favoritos" && faltaLista()) return html`<button class="btn largo" data-acao="juntar-favoritos">Juntar à lista os ${faltaLista()} que faltam</button>`;
+  if (ui.corredor === "lista" && faltaFav()) return html`<button class="btn largo" data-acao="tudo-favorito">★ Guardar ${faltaFav()} nos favoritos</button>`;
+  return "";
 }
 
 export function desenhar(ui) {
@@ -42,7 +53,8 @@ export function desenhar(ui) {
     <div class="barra"><input type="search" id="pesquisa" placeholder="Procurar produto" aria-label="Procurar produto" value="${ui.pesquisa}">
       <button class="btn" data-acao="novo-produto">+ Novo</button></div>
     <button class="btn largo" data-ir="procurar">🔍 Procurar preços nos supermercados</button>
-    ${filtroLista(ui, n)}
+    ${filtroLista(ui, n, estado.db.produtos.filter((p) => p.favorito?.length).length)}
+    ${atalhos(ui)}
     ${corredores(ui, { classe: "ladrilhos", linha, nota: (ps) => {
       const na = ps.filter((p) => estado.lista.some((i) => i.produto_id === p.id)).length;
       return na ? html`<b>${na} na lista</b>` : ps.length;
@@ -72,6 +84,17 @@ export const acoes = {
     else e.lista.push(novoItem(produto(id), v));
   }),
   ...acoesCorredores,
+  favorito: (el) => {
+    const { id } = el.dataset;
+    const tinha = produto(id).favorito?.length;
+    alterar((e) => { const p = produto(id, e); if (tinha) p.favorito = null; else porFavorito(e, p, novoItem(p)); }, { contas: false });
+    toast(tinha ? "Saiu dos favoritos" : "Guardado nos favoritos");
+  },
+  "tudo-favorito": () => {
+    alterar((e) => { for (const p of e.db.produtos) if (!p.favorito?.length && e.lista.some((i) => i.produto_id === p.id)) porFavorito(e, p); }, { contas: false });
+    toast("Guardados nos favoritos, com estas quantidades");
+  },
+  "juntar-favoritos": () => { alterar(juntarFavoritos); toast("Favoritos juntos à lista"); },
   ...acoesOnde,
   "novo-produto": (_, ui) => formProduto(null, { nome: ui.pesquisa, juntarALista: true }),
 };

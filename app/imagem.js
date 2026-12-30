@@ -13,12 +13,12 @@ const DESENHOS = [[/arroz/, "🍚"], [/massa|esparguete/, "🍝"], [/farinha/, "
 const POR_CORREDOR = { "fruta-legumes": "🥗", "talho-peixaria": "🥩", "laticinios-ovos": "🥛", padaria: "🥖", mercearia: "🥫", bebidas: "🧃", "limpeza-casa": "🧽", "higiene-pessoal": "🧴" };
 const fotoSegura = (f) => (/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(f ?? "") ? f : null);
 
-export function imagem(p) {
+export function imagem(p, item) {
   const foto = fotoSegura(p.foto);
   if (foto) return html`<span class="imagem"><img src="${foto}" alt=""></span>`;
   const nome = semAcentos(p.nome);
   const desenho = DESENHOS.find(([r]) => r.test(nome))?.[1] ?? POR_CORREDOR[p.categoria] ?? "🛒";
-  const site = imagemDoSite(p);
+  const site = imagemDoSite(p, item);
   if (site) return html`<span class="imagem"><img src="${site}" alt="" loading="lazy" referrerpolicy="no-referrer" ${chaveOrigem(desenho)}></span>`;
   return html`<span class="imagem" aria-hidden="true">${desenho}</span>`;
 }

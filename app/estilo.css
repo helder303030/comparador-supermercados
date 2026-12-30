@@ -201,3 +201,7 @@ a.linha { color: inherit; text-decoration: none; }
 .topo-espera .selo { margin-left: 6px; white-space: nowrap; }
 .espera .acoes { margin: 0; }
 .topo-espera .imagem img { height: 64px; }
+.ladrilhos > li { position: relative; }
+.estrela { position: absolute; z-index: 1; top: 0; left: 0; width: 44px; height: 44px; border: 0; background: none; color: var(--suave); font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.estrela[aria-pressed="true"] { color: #c98a00; }
+.mini { width: 44px; height: 44px; object-fit: contain; flex: none; background: #fff; border-radius: 6px; }

@@ -2,8 +2,9 @@
 import { html, euro, numero, dataPt, hoje, nomeCompleto, NOME_UNIDADE } from "../util.js";
 import { estado, alterar, loja, produto, novoItem } from "../estado.js";
 import { abrirDialogo, campo, escolha, visto, valorNumero, toast } from "../dialogos.js";
-import { imagem } from "../imagem.js";
-import { ofertas } from "../precos.js";
+import { imagem, reduzirFoto } from "../imagem.js";
+import { artigoEscolhido, ofertas } from "../precos.js";
+import { colarContinente } from "./continente.js";
 import { avisos, ligarAvisos } from "../avisos.js";
 import { diasAte, itemDeEspera, lojasDoItem, marcaDoItem, podeNaLoja, promocoesDe, QUASE } from "../../motor/index.js";
 
@@ -19,22 +20,52 @@ function formOnde(p) {
   const temVez = itens.some((i) => i.so_lojas !== undefined || i.so_marca !== undefined);
   const lojas = lojasDoItem(itens[0], p) ?? [];
   const marca = marcaDoItem(itens[0], p);
+  let foto = p.foto ?? null;
+  const ler = (f) => {
+    const marcadas = estado.db.lojas.map((l) => l.id).filter((id) => f.elements[`loja-${id}`].checked);
+    const tipo = f.elements.marca.value;
+    return { so_lojas: marcadas.length === estado.db.lojas.length ? [] : marcadas, so_marca: tipo === "outra" ? f.elements.marca_nome.value.trim() : tipo || null, tipo };
+  };
+  /** O artigo exato que corresponde à escolha, com a imagem do site. */
+  const amostra = (f) => {
+    const { so_lojas, so_marca } = ler(f);
+    const item = { ...(itens[0] ?? novoItem(p)), so_lojas, so_marca };
+    const a = artigoEscolhido(p, item);
+    return html`<div class="topo-espera">${imagem({ ...p, foto }, item)}<div>${a ? html`<b>${a.nome || a.marca || p.nome}</b><small>${loja(a.loja).nome} · ${euro(a.preco_imediato ?? a.preco_normal)}</small>`
+      : a === null ? html`<b>Ainda não conheço este artigo</b><small>${so_lojas.length === 1 && so_lojas[0] === "continente" ? "Procura-o no Continente e usa “Trazer preços do Continente”: vem o preço e a imagem." : "Não encontrei nenhum desta marca nos preços lidos."}</small>`
+        : html`<small>A app escolhe o mais barato.</small>`}
+      ${foto ? html`<small>Imagem escolhida por ti.</small>` : ""}</div></div>
+      <div class="acoes"><label class="btn">Escolher imagem<input class="escondido" type="file" accept="image/*" data-ficheiro></label>
+        ${foto ? html`<button type="button" class="btn" data-sem-foto>Usar a do site</button>` : ""}
+        ${so_lojas.includes("continente") ? html`<button type="button" class="btn" data-continente>Trazer do Continente</button>` : ""}</div>`;
+  };
   abrirDialogo({
     titulo: p.nome,
-    corpo: html`<h3>Onde compras isto?</h3>
+    corpo: html`<div data-amostra></div><h3>Onde compras isto?</h3>
       ${estado.db.lojas.map((l) => visto(l.nome, `loja-${l.id}`, lojas.includes(l.id)))}
       <p class="nota">Sem nenhuma marcada, a app escolhe a mais barata.</p>
       ${escolha("Que marca?", "marca", [["", "Qualquer marca"], ["propria", "Só marca própria da loja"], ["outra", "Só uma marca que eu escrevo"]], marca && marca !== "propria" ? "outra" : marca)}
       ${campo("Marca", "marca_nome", marca && marca !== "propria" ? marca : "", { se: "marca=outra" })}
       ${itens.length ? visto("Só desta vez", "vez", temVez, { ajuda: "Vale só para esta lista" }) : ""}`,
+    aoAbrir: (form, d) => {
+      const mostrar = () => { form.querySelector("[data-amostra]").innerHTML = amostra(form); };
+      form.addEventListener("input", (ev) => { if (!ev.target.matches("[data-ficheiro]")) mostrar(); });
+      form.addEventListener("change", async (ev) => {
+        if (!ev.target.matches("[data-ficheiro]") || !ev.target.files[0]) return;
+        try { foto = await reduzirFoto(ev.target.files[0]); d.erro(""); mostrar(); } catch (x) { d.erro(x.message); }
+      });
+      form.addEventListener("click", (ev) => {
+        if (ev.target.closest("[data-sem-foto]")) { foto = null; mostrar(); }
+        if (ev.target.closest("[data-continente]")) colarContinente([{ produto_id: p.id, variante: itens[0]?.variante ?? p.variante_padrao ?? null }], mostrar);
+      });
+      mostrar();
+    },
     guardar: (f) => {
-      const marcadas = estado.db.lojas.map((l) => l.id).filter((id) => f.elements[`loja-${id}`].checked);
-      const so_lojas = marcadas.length === estado.db.lojas.length ? [] : marcadas;
-      const tipo = f.elements.marca.value;
-      const so_marca = tipo === "outra" ? f.elements.marca_nome.value.trim() : tipo || null;
+      const { so_lojas, so_marca, tipo } = ler(f);
       if (tipo === "outra" && !so_marca) return "Escreve o nome da marca.";
       const vez = f.elements.vez?.checked;
       alterar((e) => {
+        produto(p.id, e).foto = foto;
         if (!vez) Object.assign(produto(p.id, e), { so_lojas, so_marca });
         for (const i of e.lista) if (i.produto_id === p.id) {
           if (vez) Object.assign(i, { so_lojas, so_marca });
@@ -70,7 +101,7 @@ function cartaoEspera(p, { promocoes: ps, mais_barato: mb }) {
   const quase = falta != null && falta <= QUASE;
   const so = etiquetaOnde(p);
   const aMao = lojasDoItem(null, p)?.every((l) => l === "continente");
-  return html`<li class="espera ${ps.length ? "promo" : ""}"><div class="topo-espera">${imagem(p)}<div><b>${nomeDe(p)}</b>
+  return html`<li class="espera ${ps.length ? "promo" : ""}"><div class="topo-espera">${imagem(p, itemDeEspera(p))}<div><b>${nomeDe(p)}</b>
       ${ps.length ? html`<span class="selo">Em promoção</span>` : ""}
       ${ps.slice(0, 2).map((x) => html`<p>${textoPromocao(x)}</p>`)}
       ${mb ? html`<p class="nota">Atenção: ${mb.oferta.nome || mb.oferta.marca} no ${loja(mb.loja).nome} fica mais barato, mesmo sem promoção (${numero(Math.round(mb.por_medida * 100) / 100)} €/${mb.metrica}).</p>` : ""}

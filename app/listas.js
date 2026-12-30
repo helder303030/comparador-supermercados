@@ -40,6 +40,24 @@ export function novaLista(e) {
   Object.assign(e, { lista: [], riscados: {} });
   e.db.definicoes.lista_aberta = null;
 }
+const espera = (e, i) => { const x = e.db.produtos.find((p) => p.id === i.produto_id)?.espera; return x && !x.comprado && x.variante === i.variante; };
+/** Artigos favoritos, com as quantidades do costume. Os que estão à espera de promoção ficam de fora. */
+export const favoritos = (e) => atuais(e, e.db.produtos.flatMap((p) => (p.favorito ?? []).map((i) => ({ produto_id: p.id, ...i })))).filter((i) => !espera(e, i));
+export function juntarFavoritos(e) {
+  const tem = new Set(e.lista.map((i) => chaveProduto(i.produto_id, i.variante)));
+  e.lista.push(...favoritos(e).filter((i) => !tem.has(chaveProduto(i.produto_id, i.variante))));
+}
+export function novaComFavoritos(e) {
+  novaLista(e);
+  juntarFavoritos(e);
+  copiar(e, agora());
+}
+/** Guarda um produto nos favoritos como está na lista (variantes e quantidades) ou, se não estiver, com o habitual. */
+export function porFavorito(e, p, habitual) {
+  const itens = e.lista.filter((i) => i.produto_id === p.id);
+  p.favorito = (itens.length ? itens : [habitual]).map(({ variante, quantidade, unidade }) => ({ variante, quantidade, unidade }));
+}
+
 /** Artigos que ainda existem no catálogo, com variantes e unidades válidas. */
 function atuais(e, artigos) {
   const vistos = new Set();

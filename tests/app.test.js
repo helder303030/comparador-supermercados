@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { lerTalao, lerCabecalho, nomePorExtenso, lerEmbalagem, lerCupao, sugerirProduto } from "../app/leitura.js";
 import { lerNumero, html, novoId, urlSegura } from "../app/util.js";
-import { lerLigacao } from "../app/listas.js";
+import { juntarFavoritos, lerLigacao, novaComFavoritos, porFavorito } from "../app/listas.js";
 import { novidades, juntarEm, normalizar, mudarVariantes, gravarOferta } from "../app/estado.js";
 
 const raiz = new URL("../", import.meta.url);
@@ -201,4 +201,18 @@ test("novidades corrige um nome, mas respeita o que a pessoa escolheu", () => {
   assert.equal(com("Entrecosto cozinhado lento"), "Entrecosto barbecue para o forno");
   assert.equal(com("O meu entrecosto"), "O meu entrecosto");
   assert.equal(sugerirProduto("PORCO ENTREC SLOW PD", inicial.produtos).produto_id, id);
+});
+test("favoritos: nova lista com as quantidades guardadas, sem o que está à espera; juntar não repete", () => {
+  const e = normalizar({ db: semente() });
+  const p = (id) => e.db.produtos.find((x) => x.id === id);
+  e.lista = [{ produto_id: "sal", variante: "Fino", quantidade: 3, unidade: "kg" }];
+  porFavorito(e, p("sal"));
+  porFavorito(e, p("cafe"), { variante: "Moído", quantidade: 0.25, unidade: "kg" });
+  porFavorito(e, p("arroz-agulha"), { variante: null, quantidade: 1, unidade: "kg" });
+  p("cafe").espera = { variante: "Moído", quantidade: 1, unidade: "kg", desde: "2026-12-30", ate: null };
+  novaComFavoritos(e);
+  assert.deepEqual(e.lista.map((i) => [i.produto_id, i.quantidade]).sort(), [["arroz-agulha", 1], ["sal", 3]]);
+  assert.equal(e.db.listas.length, 2, "a lista anterior ficou guardada");
+  juntarFavoritos(e);
+  assert.equal(e.lista.length, 2);
 });

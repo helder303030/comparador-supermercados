@@ -1,16 +1,15 @@
 // Corredores que abrem e fecham (um de cada vez) e pesquisa, comuns à lista de compras e ao catálogo.
-// `ui.corredor`: "" = tudo recolhido, id do corredor aberto, ou "lista" = só o que está na lista.
+// `ui.corredor`: "" = tudo recolhido, id do corredor aberto, "lista" = só o que está na lista ou "favoritos".
 import { html, semAcentos } from "../util.js";
 import { estado, categorias } from "../estado.js";
 
-/** Atalho entre os corredores e só o que está na lista. */
-export function filtroLista(ui, n) {
-  if (!n && ui.corredor === "lista") ui.corredor = "";
-  if (!n) return "";
-  const so = ui.corredor === "lista";
+/** Atalho entre os corredores, os favoritos e só o que está na lista. */
+export function filtroLista(ui, n, favoritos) {
+  if ((!n && ui.corredor === "lista") || (!favoritos && ui.corredor === "favoritos")) ui.corredor = "";
+  if (!n && !favoritos) return "";
+  const botao = (v, t, sim = ui.corredor === v) => html`<button class="chip" data-acao="corredor" data-v="${v}" aria-pressed="${sim ? "true" : "false"}">${t}</button>`;
   return html`<div class="chips corredores" role="group" aria-label="Mostrar">
-    <button class="chip" data-acao="corredor" data-v="" aria-pressed="${so ? "false" : "true"}">Corredores</button>
-    <button class="chip" data-acao="corredor" data-v="lista" aria-pressed="${so ? "true" : "false"}">Na lista (${n})</button></div>`;
+    ${botao("", "Corredores", !["lista", "favoritos"].includes(ui.corredor))}${favoritos ? botao("favoritos", `★ Favoritos (${favoritos})`) : ""}${n ? botao("lista", `Na lista (${n})`) : ""}</div>`;
 }
 
 /** Um corredor por categoria. `nota(produtos)` é o texto pequeno do cabeçalho. */
@@ -27,20 +26,20 @@ export function corredores(ui, { classe = "", linha, nota }) {
 export function filtrarProdutos(raiz, ui) {
   const filtrar = () => {
     const alvo = semAcentos(ui.pesquisa.trim());
-    const so = !alvo && ui.corredor === "lista";
+    const so = !alvo && { lista: "ativo", favoritos: "favorito" }[ui.corredor];
     let algum = false;
     for (const g of raiz.querySelectorAll(".seccao")) {
       let visiveis = 0;
       for (const li of g.querySelectorAll("li")) {
-        li.hidden = alvo ? !li.dataset.nome.includes(alvo) : so && !li.classList.contains("ativo");
+        li.hidden = alvo ? !li.dataset.nome.includes(alvo) : !!so && !li.classList.contains(so);
         if (!li.hidden) visiveis++;
       }
-      const aberto = !!alvo || so || ui.corredor === g.dataset.cat;
+      const aberto = !!alvo || !!so || ui.corredor === g.dataset.cat;
       g.hidden = !visiveis;
       g.querySelector("ul").hidden = !aberto;
       const botao = g.querySelector("h2 button");
       botao.setAttribute("aria-expanded", String(aberto));
-      botao.disabled = !!alvo || so;
+      botao.disabled = !!alvo || !!so;
       algum ||= visiveis > 0;
     }
     const faixa = raiz.querySelector(".corredores");
