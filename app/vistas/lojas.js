@@ -43,6 +43,32 @@ function artigos(l, i) {
   }).sort((a, b) => ordem.get(a.p.categoria) - ordem.get(b.p.categoria) || a.p.nome.localeCompare(b.p.nome, "pt"));
 }
 
+const somar = (as) => as.reduce((s, a) => s + Math.round(a.valor * 100), 0) / 100;
+/** Preço de cada um, quando se levam vários ou é a peso. Nas promoções de quantidade o preço por unidade varia. */
+const cada = (a) => a.embalagens !== 1 && a.o && !a.o.promocao_quantidade ? `${euro(a.valor / a.embalagens)}${a.o.a_peso ? "/kg" : " cada"}` : "";
+const artigo = (k, texto, valor) => html`<li><label class="visto"><input type="checkbox" data-muda="riscar" data-k="${k}" ${estado.riscados[k] ? html`checked` : ""}>
+  <span>${texto}</span>${valor}</label></li>`;
+const linha = (a) => artigo(a.chave, html`<b>${qtdTexto(a.embalagens, a.o?.a_peso)}</b> ${nomeCompleto(a.p, a.variante)}<small>${[a.o?.marca, a.o?.nome].filter(Boolean).join(" · ")}</small>`,
+  html`<b class="valor">${euro(a.valor)}<small>${cada(a)}</small></b>`);
+function porApanhar(as) {
+  let categoria = null;
+  return as.length ? html`<ul>${as.map((a) => {
+    const nova = a.p.categoria !== categoria;
+    categoria = a.p.categoria;
+    return html`${nova ? html`<li class="corredor">${estado.db.categorias.find((c) => c.id === categoria)?.nome}</li>` : ""}${linha(a)}`;
+  })}</ul>` : html`<p class="nota">Já tens tudo no carrinho.</p>`;
+}
+/** O que já foi riscado passa para baixo. Tirar o visto devolve o artigo à lista. */
+const carrinho = (as) => (as.length ? html`<div class="carrinho"><header><h4>🛒 No carrinho (${as.length})</h4><b>${euro(somar(as))}</b></header><ul>${as.map(linha)}</ul></div>` : "");
+function blocoSemPreco(l, itens) {
+  const as = itens.map((i) => ({ i, k: chaveRiscado(l, 0, i) }));
+  const ver = ({ i, k }) => artigo(k, html`<b>${numero(i.quantidade)} ${NOME_UNIDADE[i.unidade]}</b> ${nomeCompleto(produto(i.produto_id), i.variante)}<small>${etiquetaOnde(produto(i.produto_id), i)}</small>`,
+    html`<small class="valor">sem preço</small>`);
+  const feitos = as.filter((a) => estado.riscados[a.k]);
+  return html`<div class="talao"><header><h3>Sem preço na app</h3></header><p class="nota">Não entram no total.</p><ul>${as.filter((a) => !estado.riscados[a.k]).map(ver)}</ul>
+    ${feitos.length ? html`<div class="carrinho"><header><h4>🛒 No carrinho (${feitos.length})</h4></header><ul>${feitos.map(ver)}</ul></div>` : ""}</div>`;
+}
+
 export function desenhar(ui) {
   const r = calculo.resultado;
   const vazio = !(estado.lista.length && r?.pendentes.length) && semResultado();
@@ -56,26 +82,17 @@ export function desenhar(ui) {
       ${oportunidades(l)}
       ${l.taloes.map((t, i) => {
         const as = artigos(l, i);
-        const feitos = as.filter((a) => estado.riscados[a.chave]).length;
-        let categoria = null;
-        return html`<div class="talao"><header><h3>${l.taloes.length > 1 ? t.nome : "Talão único"}</h3><span>${feitos}/${as.length}</span></header>
-          <ul>${as.map((a) => {
-            const nova = a.p.categoria !== categoria;
-            categoria = a.p.categoria;
-            return html`${nova ? html`<li class="corredor">${estado.db.categorias.find((c) => c.id === categoria)?.nome}</li>` : ""}
-              <li><label class="visto"><input type="checkbox" data-muda="riscar" data-k="${a.chave}" ${estado.riscados[a.chave] ? html`checked` : ""}>
-                <span><b>${qtdTexto(a.embalagens, a.o?.a_peso)}</b> ${nomeCompleto(a.p, a.variante)}<small>${[a.o?.marca, a.o?.nome].filter(Boolean).join(" · ")}</small></span></label></li>`;
-          })}</ul>
+        const feitos = as.filter((a) => estado.riscados[a.chave]);
+        const prateleira = somar(as);
+        return html`<div class="talao"><header><h3>${l.taloes.length > 1 ? t.nome : "Talão único"}</h3><span>${feitos.length}/${as.length}</span></header>
+          ${porApanhar(as.filter((a) => !estado.riscados[a.chave]))}
+          ${carrinho(feitos)}
           ${tresValores(t)}
+          ${Math.abs(prateleira - t.valor_caixa) >= 0.01 ? html`<p class="nota">Na prateleira são ${euro(prateleira)}. O Valor de Caixa já conta com os cupões e a forma de pagamento.</p>` : ""}
           ${t.patamares.filter((x) => x.blocos).length ? html`<p class="nota">Bónus: ${[t.patamares.reduce((s, x) => s + x.retorno_loja, 0), t.patamares.reduce((s, x) => s + x.retorno_combustivel, 0)]
             .map((v, k) => v && `${euro(v)} em ${k ? "combustível" : "loja"}`).filter(Boolean).join(" + ")}</p>` : ""}</div>`;
       })}
-      ${semPreco(r, l.loja).length ? html`<div class="talao"><header><h3>Sem preço na app</h3></header><p class="nota">Não entram no total.</p><ul>${semPreco(r, l.loja).map((i) => {
-        const p = produto(i.produto_id);
-        const k = chaveRiscado(l, 0, i);
-        return html`<li><label class="visto"><input type="checkbox" data-muda="riscar" data-k="${k}" ${estado.riscados[k] ? html`checked` : ""}>
-          <span><b>${numero(i.quantidade)} ${NOME_UNIDADE[i.unidade]}</b> ${nomeCompleto(p, i.variante)}<small>${etiquetaOnde(p, i)}</small></span></label></li>`;
-      })}</ul></div>` : ""}
+      ${semPreco(r, l.loja).length ? blocoSemPreco(l, semPreco(r, l.loja)) : ""}
       ${ui.plano !== "recomendado" && l.fora.some((x) => !x.comprado) ? html`<p class="nota">Não estão aqui, porque só os compras noutra loja: ${l.fora.filter((x) => !x.comprado).map((x) => `${nomeCompleto(produto(x.produto_id), x.variante)} (${loja(x.loja).nome})`).join(", ")}.</p>` : ""}
       ${l.taxa_entrega ? html`<p class="nota">Acresce a taxa de entrega: ${euro(l.taxa_entrega)}</p>` : ""}
       ${planoPagamento(l)}

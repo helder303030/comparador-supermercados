@@ -111,13 +111,14 @@ function apresentar(r, entreLojas = new Map(), divisao = false) {
       const artigos = new Map();
       for (const g of t.grupos) {
         const a = artigos.get(g.oferta) ??
-          { produto_id: g.produto.id, variante: g.oferta.variante ?? null, oferta_id: g.oferta.id, embalagens: 0 };
+          { produto_id: g.produto.id, variante: g.oferta.variante ?? null, oferta_id: g.oferta.id, embalagens: 0, valor: 0 };
         a.embalagens += g.unidades;
+        a.valor += g.valor;
         artigos.set(g.oferta, a);
       }
       return { nome: `Talão ${i + 1}`, ...totais(t), cupoes_aplicados: t.cupoes,
         patamares: t.patamares.map((p) => ({ id: p.id, blocos: p.blocos, retorno_loja: euros(p.loja),
-          retorno_combustivel: euros(p.combustivel) })), artigos: [...artigos.values()] };
+          retorno_combustivel: euros(p.combustivel) })), artigos: [...artigos.values()].map((a) => ({ ...a, valor: euros(a.valor) })) };
     }),
   };
 }

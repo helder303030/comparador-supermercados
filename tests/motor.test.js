@@ -476,3 +476,12 @@ test("limite do bónus: 15/15 com 2 cartões são 200€", () => {
   assert.equal(limiteDoBonus(p, promo), 200);
   assert.equal(limiteDoBonus({ ...p, num_cartoes: 1 }, { ...promo, retorno_loja: 20, retorno_combustivel: 20, max_por_cartao: 40 }), 100);
 });
+
+test("cada artigo do talão traz o seu valor e a soma é o total das compras", () => {
+  const promo = { promocao_quantidade: { tipo: "leve_pague", leve: 3, pague: 2 } };
+  const db = nova([artigo("arroz-agulha", 1.5, promo), artigo("sal", 0.35)]);
+  const r = calcularLoja(db, PD, [pedir("arroz-agulha", 4), pedir("sal", 2)], { hoje });
+  const as = r.taloes.flatMap((t) => t.artigos);
+  assert.deepEqual(as.map((a) => [a.produto_id, a.valor]).sort(), [["arroz-agulha", 4.5], ["sal", 0.7]]);
+  assert.equal(r.valor_compras, 5.2);
+});
