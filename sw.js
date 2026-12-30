@@ -1,8 +1,8 @@
 // Rede primeiro (para receber sempre a versão nova), cache quando não há internet.
-const CACHE = "comparador-v19";
+const CACHE = "comparador-v20";
 const BASE = ["./", "manifest.webmanifest", "data/db.json", "app/estilo.css", "app/compat.js", "app/main.js", "app/estado.js", "app/sincronizacao.js",
   "app/nuvem.js", "app/vendor/firebase.min.js", "firebase-config.js",
-  "app/util.js", "app/precos.js", "app/vistas/procurar.js", "app/vistas/continente.js", "app/vistas/onde.js", "app/avisos.js", "motor/escolhas.js", "motor/espera.js", "motor/regras.js", "motor/ofertas-lidas.js", "motor/procura.js", "app/leitura.js", "app/ficheiro.js", "app/fatura.js", "app/vistas/faturas.js", "app/dialogos.js", "app/calculo.js", "app/calculo.worker.js",
+  "app/util.js", "app/precos.js", "app/leitura-artigos.js", "app/vistas/procurar.js", "app/vistas/continente.js", "app/vistas/onde.js", "app/avisos.js", "motor/escolhas.js", "motor/espera.js", "motor/regras.js", "motor/ofertas-lidas.js", "motor/procura.js", "app/leitura.js", "app/ficheiro.js", "app/fatura.js", "app/vistas/faturas.js", "app/dialogos.js", "app/calculo.js", "app/calculo.worker.js",
   "app/vistas/lista.js", "app/vistas/compra.js", "app/vistas/leitor.js", "app/vendor/zxing-ean.min.js", "motor/compra.js", "app/vistas/catalogo.js", "app/vistas/descontos.js", "app/vistas/orcamento.js",
   "app/vistas/lojas.js", "app/vistas/dados.js", "app/icones/192.png", "motor/index.js", "motor/cartoes.js", "app/vistas/cartoes.js", "app/pagamento.js", "app/listas.js", "app/imagem.js", "app/vistas/corredores.js", "app/vistas/listas.js", "motor/util.js",
   "motor/ofertas.js", "motor/taloes.js", "motor/descontos.js", "motor/orcamento.js"];

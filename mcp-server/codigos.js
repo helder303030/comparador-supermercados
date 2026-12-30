@@ -2,6 +2,7 @@
 // Uso: node mcp-server/codigos.js pasta [minutos] [loja]   (continua do que lá estiver)
 // Escreve na pasta: estado-<loja>.json (tudo o que se leu), nomes-<loja>.json (para a procura por nome) e
 // ean/00.json … ean/99.json (artigos do Auchan pelos 2 últimos algarismos do código: a app só descarrega o que precisa).
+// Para atualizar basta voltar a correr: os produtos novos são lidos primeiro e os que saíram do site são retirados.
 // Só o Auchan publica códigos de barras. O Continente não permite leituras automáticas e fica de fora.
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { abrirSite } from "./rede.js";
@@ -68,6 +69,7 @@ const gravar = async (f, d) => { await writeFile(`${f}.novo`, typeof d === "stri
 async function percorrer(loja, pasta, fim) {
   const c = LOJAS[loja];
   const estado = JSON.parse(await readFile(`${pasta}/estado-${loja}.json`, "utf8").catch(() => "{}"));
+  const antes = JSON.parse(await readFile(`${pasta}/progresso-${loja}.json`, "utf8").catch(() => "{}"));
   const site = await abrirSite(c.base);
   const enderecos = [];
   for (const m of c.mapas) {
@@ -83,7 +85,9 @@ async function percorrer(loja, pasta, fim) {
       if (Date.now() > fim) break;
       const html = await site.ler(u);
       const a = html && lerProduto(loja, html, u);
-      if (a) { const { loja: _, pvpr, ...x } = a; estado[n] = Object.fromEntries(Object.entries({ ...x, lido: dia() }).filter(([, v]) => v != null && v !== false && v !== "")); }
+      // Depois da primeira volta completa, o que aparecer no mapa do site é um produto novo.
+      const novo = estado[n]?.novo ?? (antes.completo && !estado[n] ? dia() : undefined);
+      if (a) { const { loja: _, pvpr, ...x } = a; estado[n] = Object.fromEntries(Object.entries({ ...x, novo, lido: dia() }).filter(([, v]) => v != null && v !== false && v !== "")); }
       else estado[n] = { lido: dia() }; // sem preço: não está à venda
       lidos++;
     }
@@ -93,7 +97,8 @@ async function percorrer(loja, pasta, fim) {
   const artigos = Object.values(estado).filter((a) => a.nome).map((a) => ({ ...criarArtigo({ ...a, loja }), id: a.id, nome: a.nome, marca: a.marca ?? "", codigo: a.codigo, url: a.url, imagem: a.imagem ?? null, preco_normal: a.preco_normal ?? a.preco,
     preco_imediato: a.preco_normal ? a.preco : null }));
   await gravar(`${pasta}/nomes-${loja}.json`, compactar(artigos.filter((a) => a.embalagem), new Date().toISOString()));
-  await gravar(`${pasta}/progresso-${loja}.json`, { quando: new Date().toISOString(), seccoes: progresso(todos, estado, c) });
+  await gravar(`${pasta}/progresso-${loja}.json`, { quando: new Date().toISOString(), completo: !!antes.completo || [...todos.keys()].every((n) => estado[n]),
+    novos: Object.values(estado).filter((a) => a.nome && a.novo > dia(7)).length, seccoes: progresso(todos, estado, c) });
   if (loja === "auchan") {
     await mkdir(`${pasta}/ean`, { recursive: true });
     const partes = Array.from({ length: 100 }, () => ({}));

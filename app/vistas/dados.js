@@ -1,6 +1,8 @@
 import { html, euro, dataPt, hoje, numero, uid, novoId, nomeCompleto } from "../util.js";
 import { estado, alterar, substituir, normalizar, juntar, categorias, produto, gravarOferta } from "../estado.js";
 import { abrirDialogo, campo, escolha, valorNumero, toast } from "../dialogos.js";
+import { progressoDaLeitura } from "../precos.js";
+import { mostrarLeitura } from "../leitura-artigos.js";
 import { textoPdf } from "../ficheiro.js";
 import { lerTalao, lerCabecalho, nomePorExtenso, adivinharProduto, sugerirProduto } from "../leitura.js";
 import { nuvem, aoMudarNuvem, entrar, sair, tentarDeNovo } from "../nuvem.js";
@@ -153,6 +155,8 @@ export const acoes = {
       corpo: html`<h3>Sincronização</h3><div data-conta>${conta()}</div>
         <h3>Talão</h3><p class="nota">Atualiza os preços com o que pagaste.</p>
         <button type="button" class="btn" data-op="talao">Ler talão (PDF ou texto)</button>
+        <h3>Artigos dos sites</h3><p class="nota">Códigos de barras, fotografias e preços que a app está a ler sozinha.</p>
+        <div data-leitura aria-live="polite"><p class="nota">A ver…</p></div>
         <h3>Cópia de segurança</h3><p class="nota">Guarda um ficheiro com tudo. Exporta de vez em quando.</p>
         <div class="acoes"><button type="button" class="btn" data-op="exportar">Exportar</button>
           <label class="btn">Importar<input type="file" accept="application/json,.json" class="escondido" data-importar></label></div>
@@ -160,6 +164,7 @@ export const acoes = {
       aoAbrir: (form, { erro, fechar }) => {
         const redesenhar = () => { form.querySelector("[data-conta]").innerHTML = conta(); };
         const parar = aoMudarNuvem(redesenhar);
+        progressoDaLeitura().catch(() => []).then((l) => { form.querySelector("[data-leitura]").innerHTML = mostrarLeitura(l); });
         form.closest("dialog").addEventListener("close", parar);
         form.addEventListener("click", async (ev) => {
           const op = ev.target.closest("[data-op]")?.dataset.op;

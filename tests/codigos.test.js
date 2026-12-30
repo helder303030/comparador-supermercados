@@ -26,3 +26,12 @@ test("só se leem os consumíveis", () => {
   for (const p of ["tecnologia/tv/lcd", "brinquedos/jogos/puzzles", "casa-e-jardim/cozinha/panelas-e-tachos", "animais/caes/acessorios-para-caes", "beleza-e-higiene/maquilhagem-e-perfumes/verniz-unhas", "o-mundo-do-bebe/quarto-do-bebe/bercos"]) assert.ok(!A(p), p);
   assert.ok(!l("https://www.pingodoce.pt/home/produtos/livraria-e-papelaria/livraria/livro-1.html", "pingo-doce"));
 });
+test("progresso da leitura, em grupos simples", async () => {
+  const { resumirLeitura } = await import("../app/leitura-artigos.js");
+  const r = resumirLeitura({ "vinhos": { vistos: 10, total: 10 }, "aguas-sumos-e-refrigerantes": { vistos: 5, total: 5 }, "limpeza": { vistos: 0, total: 1800 }, "campanhas": { vistos: 0, total: 1 } });
+  assert.deepEqual(r.grupos.map((g) => [g.nome, g.vistos, g.total]), [["Bebidas", 15, 15], ["Limpeza", 0, 1800], ["Outros", 0, 1]]);
+  assert.deepEqual([r.faltam, r.horas], [1801, 2]);
+  const { leituraParada } = await import("../app/leitura-artigos.js");
+  const agora = Date.parse("2027-01-10T00:00:00Z");
+  assert.deepEqual([leituraParada([{ quando: "2027-01-09T20:00:00Z" }], agora), leituraParada([{ quando: "2027-01-05T20:00:00Z" }], agora)], [false, true]);
+});

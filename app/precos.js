@@ -81,6 +81,15 @@ export function todosArtigos() {
 let memoria = {};
 /** Um artigo preso a esta compra leva a sua própria cópia do preço. */
 export const ofertaPorId = (id) => estado.lista.find((i) => i.oferta?.id === id)?.oferta ?? ofertas().find((o) => o.id === id);
+/** Até onde já foi a leitura de todos os artigos: [{ nome, quando, seccoes }]. */
+export async function progressoDaLeitura() {
+  const r = await Promise.all(estado.db.lojas.filter((l) => l.id !== "continente").map(async (l) => {
+    const f = `progresso-${l.id}.json`;
+    const d = await pedir(f, BASE_ARTIGOS).catch(() => guardado(f, BASE_ARTIGOS));
+    return d?.seccoes ? { nome: l.nome, ...d } : null;
+  }));
+  return r.filter(Boolean);
+}
 /** Artigo do Auchan com este código de barras, ou null. Só se descarrega a parte dos códigos com o mesmo fim. */
 export async function artigoDoCodigo(codigo) {
   const f = `ean/${codigo.slice(-2)}.json`;
