@@ -188,3 +188,17 @@ test("lerLigacao aceita só produtos do catálogo", () => {
   assert.deepEqual(lerLigacao(e, "leite~meio-gordo=12,sal=1,nao-ha=2,<b>=1,leite=0"), [
     { produto_id: "leite", variante: "Meio-Gordo", quantidade: 12, unidade: "L" }, { produto_id: "sal", variante: "Fino", quantidade: 1, unidade: "kg" }]);
 });
+test("novidades corrige um nome, mas respeita o que a pessoa escolheu", () => {
+  const inicial = semente();
+  const id = "entrecosto-cozinhado-lento";
+  const com = (nome) => {
+    const e = normalizar({ db: semente() });
+    e.db.definicoes.catalogo_versao = 2;
+    e.db.produtos.find((p) => p.id === id).nome = nome;
+    novidades(e, inicial);
+    return e.db.produtos.find((p) => p.id === id).nome;
+  };
+  assert.equal(com("Entrecosto cozinhado lento"), "Entrecosto barbecue para o forno");
+  assert.equal(com("O meu entrecosto"), "O meu entrecosto");
+  assert.equal(sugerirProduto("PORCO ENTREC SLOW PD", inicial.produtos).produto_id, id);
+});

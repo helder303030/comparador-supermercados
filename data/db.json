@@ -1151,7 +1151,7 @@
     },
     {
       "id": "entrecosto-cozinhado-lento",
-      "nome": "Entrecosto cozinhado lento",
+      "nome": "Entrecosto barbecue para o forno",
       "categoria": "talho-peixaria",
       "metrica": "kg",
       "quantidade_padrao": 0.6,
@@ -2408,7 +2408,7 @@
         "teto_rigido": false
       }
     },
-    "catalogo_versao": 2
+    "catalogo_versao": 3
   },
   "cartoes": [],
   "movimentos": [],
@@ -2545,6 +2545,16 @@
         ],
         "macas": [
           "Pink Lady"
+        ]
+      }
+    },
+    {
+      "versao": 3,
+      "produtos": [],
+      "nomes": {
+        "entrecosto-cozinhado-lento": [
+          "Entrecosto cozinhado lento",
+          "Entrecosto barbecue para o forno"
         ]
       }
     }

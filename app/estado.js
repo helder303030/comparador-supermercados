@@ -103,6 +103,11 @@ export function novidades(e, inicial) {
       if (p?.variantes.length) p.variantes = [...new Set([...p.variantes, ...variantes])];
     }
   }
+  // Nomes corrigidos: só se a pessoa não lhe tiver dado outro.
+  for (const n of novas) for (const [id, [antigo, novo]] of Object.entries(n.nomes ?? {})) {
+    const p = e.db.produtos.find((x) => x.id === id);
+    if (p?.nome === antigo) p.nome = novo;
+  }
   e.db.definicoes.catalogo_versao = Math.max(...novas.map((n) => n.versao));
   return true;
 }
