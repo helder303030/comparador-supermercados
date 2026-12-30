@@ -28,7 +28,7 @@ const dia = (menos = 0) => new Date(Date.now() - menos * 864e5).toISOString().sl
 /** Só interessa o que se gasta: comida, bebidas, limpeza, higiene, bebé e animais. O que está no catálogo entra sempre. */
 export const eConsumivel = (u, { ordem, seccao, tambem, fora }) => reconhecer(u).length > 0 || tambem.test(u) || (ordem.includes(u.match(seccao)?.[1]) && !fora.test(u));
 
-/** Por que ordem se leem: do catálogo, depois os que nunca se viram (supermercado primeiro) e por fim os mais antigos. */
+/** Por que ordem se leem: primeiro os que nunca se viram (os do catálogo à frente), depois os preços do catálogo e por fim os mais antigos. */
 export function porLer(enderecos, estado, { ordem, seccao, id }) {
   const lugar = (u) => { const i = ordem.indexOf(u.match(seccao)?.[1]); return i < 0 ? ordem.length : i; };
   const porId = new Map(); // o mesmo artigo pode estar em várias secções: fica a de supermercado
@@ -40,7 +40,7 @@ export function porLer(enderecos, estado, { ordem, seccao, id }) {
     const visto = estado[n]?.lido;
     const catalogo = reconhecer(u).length > 0;
     if (!visto) return [{ n, u, vez: catalogo ? 0 : 2 + lugar(u) / 100, visto: "" }];
-    if (catalogo && estado[n].nome && visto <= dia(DIAS_CATALOGO)) return [{ n, u, vez: 1, visto }];
+    if (catalogo && estado[n].nome && visto <= dia(DIAS_CATALOGO)) return [{ n, u, vez: 3, visto }];
     return visto <= dia(DIAS_RESTO) ? [{ n, u, vez: 4, visto }] : [];
   });
   return { fila: fila.sort((a, b) => a.vez - b.vez || a.visto.localeCompare(b.visto)), todos: porId };

@@ -6,10 +6,10 @@ const B = "https://www.auchan.pt/pt";
 const ha = (d) => new Date(Date.now() - d * 864e5).toISOString().slice(0, 10);
 test("leitura de todos os artigos: catálogo e supermercado primeiro, sem repetir", () => {
   const us = [`${B}/tecnologia/x/tv/1.html`, `${B}/bebidas-e-garrafeira/sumos-e-nectares/nectares/nectar-pera-0.30l/2.html`, `${B}/campanhas/y/nectar-pera-0.30l/2.html`,
-    `${B}/alimentacao/mercearia/x/coisa/3.html`, `${B}/alimentacao/mercearia/x/coisa-antiga/4.html`, `${B}/alimentacao/mercearia/x/coisa-recente/5.html`];
-  const { fila, todos } = porLer(us, { 4: { nome: "a", lido: ha(20) }, 5: { nome: "b", lido: ha(2) } }, LOJAS.auchan);
-  assert.equal(todos.size, 5);
-  assert.deepEqual(fila.map((x) => x.n), ["2", "3", "1", "4"]);
+    `${B}/alimentacao/mercearia/x/coisa/3.html`, `${B}/alimentacao/mercearia/x/coisa-antiga/4.html`, `${B}/alimentacao/mercearia/x/coisa-recente/5.html`, `${B}/alimentacao/produtos-lacteos/leites/leite-uht/leite-agros-uht-meio-gordo-1l/6.html`];
+  const { fila, todos } = porLer(us, { 4: { nome: "a", lido: ha(20) }, 5: { nome: "b", lido: ha(2) }, 6: { nome: "c", lido: ha(2) } }, LOJAS.auchan);
+  assert.equal(todos.size, 6);
+  assert.deepEqual(fila.map((x) => x.n), ["2", "3", "1", "6", "4"]);
   assert.match(fila[0].u, /sumos-e-nectares/);
 });
 test("lista compacta para a procura por nome", () => {

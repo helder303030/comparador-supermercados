@@ -1,9 +1,8 @@
 name: Códigos de barras
-# De noite, lê devagar as páginas de produto e guarda códigos, tamanhos, fotografias (endereço) e preços no ramo "codigos" (sempre um só commit).
+# De dia e de noite, uma leitura de cada vez (quando está tudo visto, acaba depressa), lê devagar as páginas de produto e guarda códigos, tamanhos, fotografias (endereço) e preços no ramo "codigos" (sempre um só commit).
 on:
   schedule:
-    - cron: "17 20 * * *"
-    - cron: "7 1 * * *"
+    - cron: "17 0,4,8,12,16,20 * * *"
   workflow_dispatch:
 permissions:
   contents: write
