@@ -42,3 +42,10 @@ test("um preço com mais de um dia avisa", async () => {
   const { precoVelho } = await import("../app/util.js");
   assert.deepEqual(["2026-12-30", "2026-12-29", "2026-12-28"].map((data) => precoVelho({ data }, "2026-12-30")), [false, false, true]);
 });
+test("produtos comuns: marca da loja e frescos também três vezes por dia", async () => {
+  const { eComum } = await import("../mcp-server/codigos.js");
+  const A = (p) => eComum("auchan", `${B}/${p}/1.html`);
+  assert.deepEqual([A("alimentacao/mercearia/x/molho-auchan-barbecue-300g"), A("produtos-frescos/fruta/x/manga"), A("bebidas-e-garrafeira/garrafeira/vinho-tinto/vinho-x"), A("alimentacao/mercearia/x/molho-marca-300g")], [true, true, false, false]);
+  const P = (p) => eComum("pingo-doce", `https://www.pingodoce.pt/home/produtos/${p}-1.html`);
+  assert.deepEqual([P("talho/aves/coxas"), P("mercearia/x/molho-pingo-doce"), P("vinhos/vinho-tinto/x")], [true, true, false]);
+});

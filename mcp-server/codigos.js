@@ -11,18 +11,18 @@ import { reconhecer } from "../motor/regras.js";
 import { criarArtigo } from "../motor/ofertas-lidas.js";
 
 export const LOJAS = {
-  auchan: { base: "https://www.auchan.pt", mapas: ["/sitemap_0-product.xml", "/sitemap_1-product.xml"], seccao: /auchan\.pt\/pt\/([^/]+)\//, id: /\/(\d+)\.html$/,
+  auchan: { loja: "auchan", base: "https://www.auchan.pt", mapas: ["/sitemap_0-product.xml", "/sitemap_1-product.xml"], seccao: /auchan\.pt\/pt\/([^/]+)\//, id: /\/(\d+)\.html$/,
     ordem: ["bebidas-e-garrafeira", "alimentacao", "produtos-frescos", "congelados", "limpeza-e-cuidados-do-lar", "o-mundo-do-bebe", "beleza-e-higiene", "biologicos-e-alternativas", "animais"],
     // De secções que não são de supermercado, só isto: descartáveis, guardanapos, velas, pilhas, promoções…
     tambem: /\/casa-e-jardim\/(artigos-de-festa-e-descartaveis\/(copos|velas)|decoracao\/velas|limpeza-e-lavandaria\/limpeza-da-casa|cozinha\/conservacao|mesa\/toalhas|pilhas-[^/]*\/(lampadas|pilhas))|\/pt\/(promocoes|campanhas|sabores-auchan|produtos-locais|iva-zero|natal|fim-de-ano)[^/]*\//,
     fora: /\/(maquilhagem|perfumes|presentes-natal|suplementos-e-nutricao|suplementos-desportivos|medicamentos[^/]*|dermocosmetica|acessorios[^/]*|natal-para-cao-e-gato|tetinas-e-biberons|biberoes-e-chupetas|chupetas|gravidez-e-pos-parto|escovas-de-dentes-eletricas|quarto-do-bebe|viagens-e-passeios|pratos-talheres[^/]*|maquilhagem-e-perfumes)\// },
-  "pingo-doce": { base: "https://www.pingodoce.pt", mapas: ["/home/sitemap_0-product.xml", "/home/sitemap_1-product.xml"], seccao: /\/produtos\/([^/]+)\//, id: /-(\d+)\.html$/,
+  "pingo-doce": { loja: "pingo-doce", base: "https://www.pingodoce.pt", mapas: ["/home/sitemap_0-product.xml", "/home/sitemap_1-product.xml"], seccao: /\/produtos\/([^/]+)\//, id: /-(\d+)\.html$/,
     ordem: ["aguas-sumos-e-refrigerantes", "mercearia", "iogurtes-e-sobremesas", "leite-e-bebidas-vegetais", "charcutaria-e-queijos", "bolachas-cereais-e-guloseimas", "congelados", "frutas-e-vegetais", "talho", "peixaria", "padaria-e-pastelaria",
       "cafe-cha-e-achocolatados", "manteiga-margarina-e-natas", "ovos", "limpeza", "higiene-pessoal-e-beleza", "bebe-e-crianca", "take-away", "alternativas-alimentares", "cervejas-e-sidras", "vinhos", "espirituosas", "animais", "promocoes", "as-nossas-marcas", "natal-e-ano-novo", "pascoa", "santos-populares"],
     tambem: /\/casa-e-eletrodomesticos\/(acendalhas|ambientadores|artigos-de-festa|guardanapos|inseticidas|pilhas)|\/parafarmacia\/bebe/,
     fora: /\/(regresso-as-aulas|chupetas-e-acessorios|be-beauty)\// },
 };
-const HORAS_CATALOGO = 7; // os que entram nas comparações da lista: três vezes por dia
+const HORAS_COMUNS = 7; // catálogo e produtos comuns: três vezes por dia
 const HORAS_RESTO = 22; // todos os outros: uma vez por dia, para nunca faltar o preço de um artigo que alguém ponha na lista
 const DIAS_FORA = 7; // os que não estavam à venda
 const DIAS_CORREDORES = 30; // o preço destes já vem das páginas de corredor, três vezes por dia (recolher.js)
@@ -32,8 +32,15 @@ const dia = (menos = 0) => new Date(Date.now() - menos * 864e5).toISOString().sl
 /** Só interessa o que se gasta: comida, bebidas, limpeza, higiene, bebé e animais. O que está no catálogo entra sempre. */
 export const eConsumivel = (u, { ordem, seccao, tambem, fora }) => reconhecer(u).length > 0 || tambem.test(u) || (ordem.includes(u.match(seccao)?.[1]) && !fora.test(u));
 
-/** Por que ordem se leem: primeiro os que nunca se viram (os do catálogo à frente), depois os preços do catálogo e por fim os mais antigos. */
-export function porLer(enderecos, estado, { ordem, seccao, id }, nosCorredores = new Set()) {
+/** Produtos comuns, além do catálogo: marca da loja, frescos, laticínios, águas, sumos, roupa e loiça. Também três vezes por dia. */
+const COMUNS = {
+  auchan: /\/[^/]*\b(auchan|polegar)\b[^/]*\/\d+\.html$|\/produtos-frescos\/(fruta|legumes|talho|peixaria|padaria)\/|\/produtos-lacteos\/|\/bebidas-e-garrafeira\/(sumos-e-nectares|aguas)\/|\/(detergente|papel-higienico|rolos-de-cozinha)[^/]*\//,
+  "pingo-doce": /pingo-doce[^/]*\.html$|\/produtos\/(frutas-e-vegetais|talho|peixaria|ovos|leite-e-bebidas-vegetais|manteiga-margarina-e-natas)\/|\/iogurtes\/|\/(nectares|aguas-com-gas|aguas-sem-gas)\/|\/padaria-e-pastelaria\/padaria\/|\/limpeza\/(roupa|loica)\//,
+};
+export const eComum = (loja, u) => reconhecer(u).length > 0 || COMUNS[loja].test(u);
+
+/** Por que ordem se leem: primeiro os que nunca se viram (os comuns à frente), depois os preços dos comuns e por fim os mais antigos. */
+export function porLer(enderecos, estado, { loja, ordem, seccao, id }, nosCorredores = new Set()) {
   const lugar = (u) => { const i = ordem.indexOf(u.match(seccao)?.[1]); return i < 0 ? ordem.length : i; };
   const porId = new Map(); // o mesmo artigo pode estar em várias secções: fica a de supermercado
   for (const u of enderecos) {
@@ -42,10 +49,10 @@ export function porLer(enderecos, estado, { ordem, seccao, id }, nosCorredores =
   }
   const fila = [...porId].flatMap(([n, u]) => {
     const visto = estado[n]?.lido;
-    const catalogo = reconhecer(u).length > 0;
-    if (!visto) return [{ n, u, vez: catalogo ? 0 : 2 + lugar(u) / 100, visto: "" }];
+    const comum = eComum(loja, u);
+    if (!visto) return [{ n, u, vez: comum ? 0 : 2 + lugar(u) / 100, visto: "" }];
     if (nosCorredores.has(n)) return visto <= dia(DIAS_CORREDORES) ? [{ n, u, vez: 5, visto }] : [];
-    if (catalogo && estado[n].nome && visto <= agora(HORAS_CATALOGO)) return [{ n, u, vez: 3, visto }];
+    if (comum && estado[n].nome && visto <= agora(HORAS_COMUNS)) return [{ n, u, vez: 3, visto }];
     return visto <= (estado[n].nome ? agora(HORAS_RESTO) : dia(DIAS_FORA)) ? [{ n, u, vez: 4, visto }] : [];
   });
   return { fila: fila.sort((a, b) => a.vez - b.vez || a.visto.localeCompare(b.visto)), todos: porId };
