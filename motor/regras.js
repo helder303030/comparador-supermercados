@@ -64,7 +64,7 @@ export const REGRAS = {
   "papel-higienico": ["papel|higien", "papel-higienico", "humid|toalhit"], "papel-higienico-humido": ["papel|higien|toalhit", "(papel-higienico.*humid|toalhitas?.*(wc|higienic))", "bebe"], "papel-cozinha": ["cozinha|papel|rolo", "(rolo|papel)s?-(de-)?cozinha", "vegetal|aluminio|suporte"], "sacos-lixo": ["saco|lixo|limpeza|casa", "sacos?-.*lixo", "cao|dejet", { "30L": "30-?l", "50L": "50-?l", "100L": "100-?l" }],
   "gel-sanitario-com-lixivia": ["wc|casa-de-banho|limpeza|lixiv", "(gel|wc|sanit).*lixiv|lixiv.*(gel|wc)", "roupa|toalhit"], "bloco-sanitario": ["wc|casa-de-banho|limpeza", "bloco", "cera|recarga-ambi"], "percarbonato-de-sodio": ["", "percarb", ""], "limpa-tudo-em-spray": ["limpeza|multiu", "(multiusos|limpa-tudo|multi-?superf).*(spray|pistola)|spray.*multi", "madeira|vidro|recarga|nodoa|textil|vanish"],
   // Higiene
-  "gel-banho": ["banho|sabonete|corpo", "gel-(de-)?(banho|duche)", "bebe|crianca|infant|pack|coffret"], champo: ["champo", "champo", "caspa|seco|bebe|crianca|cao|gato|kids|infant|solido"], "champo-anticaspa": ["champo", "champo.*caspa|caspa.*champo|head", "2em1-pack"], "pasta-dentes": ["dent|oral", "(pasta|dentifric)", "bebe|crianca|kids|junior|escova|protese|corega"],
+  "gel-banho": ["banho|sabonete|corpo", "gel-(de-)?(banho|duche)", "bebe|crianca|infant|pack|coffret"], champo: ["champo", "champo", "caspa|seco|bebe|crianca|cao|gato|kids|infant|solido"], "champo-anticaspa": ["champo", "champo.*caspa|caspa.*champo|head", "2em1-pack"], "pasta-dentes": ["dent|oral", "(pastas?-|dentifric)", "bebe|crianca|kids|junior|escova|protese|corega"],
   desodorizante: ["desodor", "", "ambient|calcado|wc|pes", { "Roll-on": "roll", Spray: "spray|aero|vapor|deo-sp" }], toalhitas: ["toalhit|fralda|bebe", "toalhitas?", "desmaq|wc|higienic|chao|limpeza|oculos|intim|resguard"], fraldas: ["fralda|bebe", "fraldas?", "cueca|pants|toalhit|incont|banho|adult|praia|noite", Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [`T${n}`, `(t|tamanho-|tam-)${n}(?!\\d)`]))],
   "agua-micelar": ["rosto|corpo|face|limpeza|desmaq|creme", "micelar", "toalhit|pack|gel"], "sabonete-liquido": ["sabonete|banho|maos", "sabonete-liquido|sabao-liquido", "intim|bebe|roupa"], cotonetes: ["algod|cotonet|higien|saude|primeir", "cotonet", ""], compressas: ["saude|primeir|algod|penso", "^compressas?-", "gel|frio"], "alcool-96": ["saude|primeir|limpeza", "alcool", "gel|sem-alcool|toalhit|vinho|cerveja"],
   "gel-intimo": ["intim|higien", "(gel|emulsao|solucao|higiene).*intim|intim.*gel", "toalhit|lubrif|creme"], "laminas-descartaveis": ["barb|depil|lamin", "(laminas?|maquinas?).*descart", "recarga|creme|espuma|eletric|cera"], "pensos-higienicos": ["penso|feminina|higien", "^pensos?-.*higienic", "diari|incont|reutiliz|tampo"],
@@ -84,9 +84,15 @@ const FORA = /^(pt\/)?(animalia|garrafeira)\b|animais|bebe-e-crianca\/alimentaca
 /** Produtos do catálogo a que este artigo pode corresponder: [{ produto_id, variante }]. */
 export function reconhecer(url) {
   const { nome, corredor } = partirEndereco(url);
-  if (FORA.test(corredor)) return [];
+  return FORA.test(corredor) ? [] : aplicar(nome, corredor);
+}
+/** O mesmo só pelo nome, sem saber o corredor (texto copiado de uma página). A pessoa confirma sempre. */
+export const reconhecerNome = (nome) => aplicar(semAcentos(nome).replace(/[^a-z0-9%&']+/g, "-").replace(/^-|-$/g, ""), null);
+
+function aplicar(nome, corredor) {
   return compiladas.flatMap((r) => {
-    if (!r.corredor.test(corredor) || !r.sim.test(nome) || r.nao?.test(nome)) return [];
+    // Sem corredor, o nome tem de dizer o que é: "cereais" ou uma palavra do corredor.
+    if (!(corredor == null ? nome.includes(r.id.split("-")[0].replace(/s$/, "").slice(0, 5)) || (r.corredor.source !== "(?:)" && r.corredor.test(nome)) : r.corredor.test(corredor)) || !r.sim.test(nome) || r.nao?.test(nome)) return [];
     if (!r.variantes) return [{ produto_id: r.id, variante: null }];
     const v = r.variantes.find(([, x]) => x.test(nome));
     if (!v) return [];

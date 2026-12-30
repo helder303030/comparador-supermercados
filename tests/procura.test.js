@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { procurar, sugerir, termoDe } from "../motor/index.js";
-import { criarOfertas, escolher, lerConteudo } from "../mcp-server/ofertas-lidas.js";
-import { REGRAS, reconhecer } from "../mcp-server/regras.js";
+import { criarOfertas, escolher, lerConteudo, lerTextoContinente } from "../motor/ofertas-lidas.js";
+import { REGRAS, reconhecer } from "../motor/regras.js";
 import { juntarOfertas } from "../app/precos.js";
 
 const catalogo = JSON.parse(readFileSync(new URL("../data/db.json", import.meta.url)));
@@ -72,4 +72,12 @@ test("sugestões: afinam a cada letra", () => {
   assert.deepEqual(ver("co"), ["Cola Pingo Doce", "COUVE", "REFRIGERANTE COCA-COLA 1L"]);
   assert.deepEqual(ver("coca"), ["REFRIGERANTE COCA-COLA 1L"]);
   assert.equal(termoDe(artigos[0]), "refrigerante coca");
+});
+test("texto copiado do Continente: nome, embalagem e preço; o PVPR não conta como desconto", () => {
+  const texto = "Filtros\nLimpar\n\nLeite UHT Meio Gordo XX\nemb. 6 x 1 lt\n\nIndisponível\nPVPR 6,00€\n5,40€\n0,90€/lt\n\n10 %\n\nArroz Agulha YY\nemb. 1 kg\n1,15€\nMaçã Gala\nQuant. Mínima = 150 gr (1 un)\n1,99€/kg\n";
+  const lidos = lerTextoContinente(texto);
+  assert.deepEqual(lidos.map((x) => [x.nome, x.preco, x.preco_normal]), [["Leite UHT Meio Gordo XX", 5.4, null], ["Arroz Agulha YY", 1.15, null], ["Maçã Gala", 1.99, null]]);
+  const ofertas = lidos.flatMap((x) => criarOfertas(x, produtos, hoje));
+  assert.deepEqual(ofertas.map((o) => [o.produto_id, o.variante, o.embalagem.volume_l ?? o.embalagem.peso_kg]), [["leite", "Meio-Gordo", 6], ["arroz-agulha", null, 1], ["macas", "Gala", 1]]);
+  assert.deepEqual(lerTextoContinente("qualquer coisa 3,00€"), []);
 });

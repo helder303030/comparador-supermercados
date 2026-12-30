@@ -73,11 +73,13 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 
 - [x] Teste dos sites (30/12/2026): o Pingo Doce e o Auchan deixam ler. O Continente bloqueia leituras automáticas (HTTP 403)
 - [x] Leitura automática três vezes por dia no GitHub, sem PC (`.github/workflows/precos.yml`), para o ramo público `precos`
-- [x] Ligar cada produto do catálogo aos artigos das lojas (`mcp-server/regras.js`)
+- [x] Ligar cada produto do catálogo aos artigos das lojas (`motor/regras.js`)
 - [x] Mostrar os preços e as imagens na app, e ir buscar os mais recentes ao comparar
 - [x] Procura por nome com imagens a cada letra, melhor preço por medida e melhor com os descontos ligados
 - [ ] Ler os preços no próprio momento, com um botão (precisa de uma chave: decisão do utilizador)
-- [ ] Continente: decidir como obter os preços sem contornar o bloqueio
+- [x] Continente: a pessoa copia o texto de uma página e a app lê todos os produtos de uma vez, com confirmação (não há API pública nem se contorna o bloqueio)
+- [ ] Experimentar a cópia do Continente num telemóvel real e na página de favoritos ou do carrinho
+- [ ] Pedir ao Continente autorização para a leitura automática (opcional)
 - [ ] Ler promoções "Leve X Pague Y" e saldo em cartão nas páginas das lojas
 - [ ] Preços automáticos para produtos criados pelo utilizador (hoje só os do catálogo e a procura)
 - [ ] Acertar as ligações produto ↔ artigo que se revelem erradas no uso

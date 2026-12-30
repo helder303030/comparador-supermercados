@@ -1,5 +1,5 @@
 // Artigos lidos dos sites → ofertas do motor. Sem rede.
-import { reconhecer } from "./regras.js";
+import { reconhecer, reconhecerNome } from "./regras.js";
 
 const num = (t) => Number(String(t).replace(",", "."));
 const arred = (x) => Math.round(x * 1e4) / 1e4;
@@ -60,8 +60,8 @@ const POR_LAVAGEM = new Set(["detergente-roupa", "amaciador", "detergente-loica"
 /** Ofertas de um artigo lido: uma por produto do catálogo a que corresponda. */
 export function criarOfertas(artigo, produtos, data) {
   const c = lerConteudo(artigo);
-  if (!c || !artigo.url) return [];
-  return reconhecer(artigo.url).flatMap(({ produto_id, variante }) => {
+  if (!c) return [];
+  return (artigo.url ? reconhecer(artigo.url) : reconhecerNome(artigo.nome)).flatMap(({ produto_id, variante }) => {
     const p = produtos.get(produto_id);
     if (!p) return [];
     let v = variante;
@@ -90,6 +90,33 @@ export function criarArtigo(a) {
   const c = lerConteudo(a);
   return c && { loja: a.loja, id: a.id, nome: a.nome, marca: a.marca ?? "", preco_normal: a.preco_normal ?? a.preco, preco_imediato: a.preco_normal ? a.preco : null,
     embalagem: c.embalagem, a_peso: c.a_peso, esgotado: Boolean(a.esgotado), url: a.url, imagem: a.imagem ?? null };
+}
+
+/**
+ * Produtos no texto copiado pela pessoa de uma página do Continente: nome, "emb. 6 x 1 lt", "PVPR 6,00€"
+ * (preço recomendado pela marca, não conta como desconto), "5,40€" e "0,90€/lt".
+ */
+export function lerTextoContinente(texto) {
+  const linhas = texto.split(/\r?\n/).map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const vistos = new Map();
+  const medida = /^(emb\.?|quant\.?|peso|garrafa|frasco|lata|caixa|saco|pack)\b.*\d/i;
+  linhas.forEach((l, i) => {
+    if (i < 1 || !medida.test(l)) return;
+    // Do "emb." até ao produto seguinte: primeiro o preço, depois (se houver) o preço por kg ou litro.
+    const zona = linhas.slice(i + 1, i + 9);
+    const outro = zona.findIndex((x) => medida.test(x));
+    const valores = (outro < 0 ? zona : zona.slice(0, outro)).map((x) => x.match(/^(\d+[.,]\d{2}) ?€(?: ?\/ ?(kg|lt?|un|dose|rolo|mt?)\b)?/i)).filter(Boolean)
+      .map((m) => ({ valor: num(m[1]), por: m[2]?.toLowerCase().replace("lt", "l").replace("mt", "m") }));
+    if (!valores.length) return;
+    const nome = linhas[i - 1];
+    // Só "1,99€/kg", sem outro preço antes: vende-se ao peso.
+    const por_kg = valores[0].por === "kg";
+    const a = { loja: "continente", nome, marca: "", preco: valores[0].valor, preco_normal: null, medida: l.replace(/^emb\.?\s*/i, "").replace(/[()]/g, " "),
+      por_medida: por_kg ? null : valores.slice(1).find((v) => v.por) ?? null, por_kg, url: null };
+    a.id = `${nome.normalize("NFD").replace(/[^A-Za-z0-9]+/g, "-").toLowerCase()}-${a.medida.replace(/[^\da-z]+/gi, "")}`;
+    if (/[a-zà-ú]{3}/i.test(nome) && !/€/.test(nome) && a.preco > 0) vistos.set(a.id, a);
+  });
+  return [...vistos.values()];
 }
 
 const CAMPO = { kg: ["peso_escorrido_kg", "peso_kg"], L: ["volume_l"], dose: ["doses", "volume_l"], rolo: ["rolos"], un: ["unidades"] };

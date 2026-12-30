@@ -64,7 +64,8 @@ export function desenhar(ui) {
       <button class="btn principal">Procurar</button></form>
     <div id="resultado" aria-live="polite">${aEscrever && lidos.artigos ? sugestoes(ui.escrito) : termo && lidos.artigos ? resultado(procurar(estado.db, todos(), termo, { hoje: hoje() })) : falhou ? html`<p class="alerta">Não foi possível ir buscar os artigos. Confirma a internet e tenta outra vez.</p>` : lidos.artigos ? "" : html`<p class="nota">A ir buscar os artigos…</p>`}</div>
     ${termo ? semLeitura.map((l) => html`<p class="alerta">O ${l.nome} não deixa ler os preços automaticamente.
-      ${l.id === "continente" ? html`<a href="https://www.continente.pt/pesquisa/?q=${encodeURIComponent(termo)}" target="_blank" rel="noopener noreferrer">Ver “${termo}” no site</a>` : ""}</p>`) : ""}
+      ${l.id === "continente" ? html`<a href="https://www.continente.pt/pesquisa/?q=${encodeURIComponent(termo)}" target="_blank" rel="noopener noreferrer">Ver “${termo}” no site</a>
+        <button class="btn" data-acao="colar-continente">Trazer preços do Continente</button>` : ""}</p>`) : ""}
     ${lidos.gerado ? html`<p class="nota">Preços das lojas online, lidos em ${dataHora(lidos.gerado)}. Procura nos artigos que a app lê, que não são todos os que a loja vende.</p>` : ""}`;
 }
 export function depois(raiz, ui) {

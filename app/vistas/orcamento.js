@@ -4,6 +4,7 @@ import { calculo } from "../calculo.js";
 import { lidos, ofertas } from "../precos.js";
 import { toast } from "../dialogos.js";
 import { formPreco } from "./catalogo.js";
+import { colarContinente } from "./continente.js";
 import { planoPagamento } from "./cartoes.js";
 
 export const titulo = "Orçamento";
@@ -35,7 +36,7 @@ function lidosEm() {
   if (!com.length) return html`<p class="nota">${lidos.fase === "falhou" ? "Não foi possível ir buscar os preços dos sites. Confirma a internet." : "A ir buscar os preços dos sites…"}</p>`;
   const sem = estado.db.lojas.filter((l) => !com.includes(l));
   return html`<p class="nota">Preços das lojas online: ${com.map((l) => `${l.nome}, ${dataHora(lidos.lojas[l.id].lido)}`).join("; ")}.</p>
-    ${sem.length ? html`<p class="nota">O ${sem.map((l) => l.nome).join(" e o ")} não deixa ler os preços automaticamente: só conta com os que escreveres.</p>` : ""}`;
+    ${sem.length ? html`<p class="nota">O ${sem.map((l) => l.nome).join(" e o ")} não deixa ler os preços automaticamente: carrega em “Trazer preços do Continente”.</p>` : ""}`;
 }
 const artigo = (x) => {
   const o = ofertas().find((y) => y.id === x.oferta_id);
@@ -66,6 +67,7 @@ export function desenhar(ui) {
     ${r.lojas.map((l) => html`<section class="cartao ${r.melhor_loja_unica === l.loja ? "melhor" : ""}">
       <h2 class="loja ${l.loja}">${loja(l.loja).nome}${r.melhor_loja_unica === l.loja ? html` <span class="selo">Mais barato</span>` : ""}</h2>
       ${l.linhas.length ? tresValores(l) : ""}
+      ${l.loja === "continente" ? html`<button class="btn" data-acao="colar-continente">Trazer preços do Continente</button>` : ""}
       ${l.em_falta.length ? html`<p class="alerta">${l.linhas.length ? "Total parcial: f" : "F"}alta o preço de ${l.em_falta.length} ${l.em_falta.length === 1 ? "artigo" : "artigos"}.</p>
         <details data-det="falta-${l.loja}" ${l.em_falta.length <= 6 || ui.abertos.has(`falta-${l.loja}`) ? html`open` : ""}><summary>Ver quais</summary><div class="chips">${l.em_falta.map((i) => html`<button class="chip" data-acao="preco-em-falta" data-id="${i.produto_id}" data-v="${i.variante ?? ""}" data-loja="${l.loja}">+ ${nomeItem(i)}</button>`)}</div></details>` : ""}
       ${l.avisos.map(aviso)}
@@ -79,6 +81,7 @@ export function desenhar(ui) {
 }
 
 export const acoes = {
+  "colar-continente": () => colarContinente(calculo.resultado?.lojas.find((l) => l.loja === "continente")?.em_falta ?? []),
   aproveitar: (el) => {
     alterar((e) => {
       const i = e.lista.find((x) => x.produto_id === el.dataset.id && (x.variante ?? "") === el.dataset.v);

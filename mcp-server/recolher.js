@@ -4,8 +4,8 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { abrirSite } from "./rede.js";
 import { decifrar, lerPagina, lerProduto } from "./sites.js";
-import { reconhecer } from "./regras.js";
-import { criarArtigo, criarOfertas, escolher } from "./ofertas-lidas.js";
+import { reconhecer } from "../motor/regras.js";
+import { criarArtigo, criarOfertas, escolher } from "../motor/ofertas-lidas.js";
 
 const LOJAS = {
   auchan: { base: "https://www.auchan.pt", mapas: ["/sitemap_0-product.xml", "/sitemap_1-product.xml"], marca: /auchan/, barra: "/" },
