@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { LOJAS, compactar, porLer } from "../mcp-server/codigos.js";
+import { LOJAS, compactar, eConsumivel, porLer } from "../mcp-server/codigos.js";
 
 const B = "https://www.auchan.pt/pt";
 const ha = (d) => new Date(Date.now() - d * 864e5).toISOString().slice(0, 10);
@@ -17,4 +17,11 @@ test("lista compacta para a procura por nome", () => {
   const c = compactar([a("1"), a("2", { preco_imediato: 1, imagem: null, codigo: "" })], "g");
   assert.equal(c.url, `${B}/a/`);
   assert.deepEqual(c.artigos, [["1", "N1", "", 2, 0, { volume_l: 0.3 }, 0, "1.html", "https://i/1.jpg".slice(c.img.length), "5601260047108"], ["2", "N2", "", 1, 2, { volume_l: 0.3 }, 0, "2.html", 0, 0]]);
+});
+test("só se leem os consumíveis", () => {
+  const l = (p, loja = "auchan") => eConsumivel(p, LOJAS[loja]);
+  const A = (p) => l(`${B}/${p}/x/1.html`);
+  for (const p of ["alimentacao/mercearia/arroz", "animais/caes/comida-para-caes", "o-mundo-do-bebe/fraldas-e-toalhitas-de-bebe/muda-fraldas", "casa-e-jardim/mesa/toalhas-de-mesa-e-guardanapos", "beleza-e-higiene/higiene-oral/escovas"]) assert.ok(A(p), p);
+  for (const p of ["tecnologia/tv/lcd", "brinquedos/jogos/puzzles", "casa-e-jardim/cozinha/panelas-e-tachos", "animais/caes/acessorios-para-caes", "beleza-e-higiene/maquilhagem-e-perfumes/verniz-unhas", "o-mundo-do-bebe/quarto-do-bebe/bercos"]) assert.ok(!A(p), p);
+  assert.ok(!l("https://www.pingodoce.pt/home/produtos/livraria-e-papelaria/livraria/livro-1.html", "pingo-doce"));
 });

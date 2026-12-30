@@ -1,4 +1,4 @@
-// Percorre, devagar, todas as páginas de produto do mapa de cada site: código de barras, nome, tamanho, fotografia e preço.
+// Percorre, devagar, as páginas de produto de supermercado (consumíveis) do mapa de cada site: código de barras, nome, tamanho, fotografia e preço.
 // Uso: node mcp-server/codigos.js pasta [minutos] [loja]   (continua do que lá estiver)
 // Escreve na pasta: estado-<loja>.json (tudo o que se leu), nomes-<loja>.json (para a procura por nome) e
 // ean/00.json … ean/99.json (artigos do Auchan pelos 2 últimos algarismos do código: a app só descarrega o que precisa).
@@ -11,14 +11,22 @@ import { criarArtigo } from "../motor/ofertas-lidas.js";
 
 export const LOJAS = {
   auchan: { base: "https://www.auchan.pt", mapas: ["/sitemap_0-product.xml", "/sitemap_1-product.xml"], seccao: /auchan\.pt\/pt\/([^/]+)\//, id: /\/(\d+)\.html$/,
-    ordem: ["bebidas-e-garrafeira", "alimentacao", "produtos-frescos", "congelados", "limpeza-e-cuidados-do-lar", "o-mundo-do-bebe", "beleza-e-higiene", "saude-e-bem-estar", "biologicos-e-alternativas", "animais"] },
+    ordem: ["bebidas-e-garrafeira", "alimentacao", "produtos-frescos", "congelados", "limpeza-e-cuidados-do-lar", "o-mundo-do-bebe", "beleza-e-higiene", "biologicos-e-alternativas", "animais"],
+    // De secções que não são de supermercado, só isto: descartáveis, guardanapos, velas, pilhas, promoções…
+    tambem: /\/casa-e-jardim\/(artigos-de-festa-e-descartaveis\/(copos|velas)|decoracao\/velas|limpeza-e-lavandaria\/limpeza-da-casa|cozinha\/conservacao|mesa\/toalhas|pilhas-[^/]*\/(lampadas|pilhas))|\/pt\/(promocoes|campanhas|sabores-auchan|produtos-locais|iva-zero|natal|fim-de-ano)[^/]*\//,
+    fora: /\/(maquilhagem|perfumes|presentes-natal|suplementos-e-nutricao|suplementos-desportivos|medicamentos[^/]*|dermocosmetica|acessorios[^/]*|natal-para-cao-e-gato|tetinas-e-biberons|biberoes-e-chupetas|chupetas|gravidez-e-pos-parto|escovas-de-dentes-eletricas|quarto-do-bebe|viagens-e-passeios|pratos-talheres[^/]*|maquilhagem-e-perfumes)\// },
   "pingo-doce": { base: "https://www.pingodoce.pt", mapas: ["/home/sitemap_0-product.xml", "/home/sitemap_1-product.xml"], seccao: /\/produtos\/([^/]+)\//, id: /-(\d+)\.html$/,
     ordem: ["aguas-sumos-e-refrigerantes", "mercearia", "iogurtes-e-sobremesas", "leite-e-bebidas-vegetais", "charcutaria-e-queijos", "bolachas-cereais-e-guloseimas", "congelados", "frutas-e-vegetais", "talho", "peixaria", "padaria-e-pastelaria",
-      "cafe-cha-e-achocolatados", "manteiga-margarina-e-natas", "ovos", "limpeza", "higiene-pessoal-e-beleza", "bebe-e-crianca", "take-away", "alternativas-alimentares", "cervejas-e-sidras", "vinhos", "espirituosas", "animais", "parafarmacia"] },
+      "cafe-cha-e-achocolatados", "manteiga-margarina-e-natas", "ovos", "limpeza", "higiene-pessoal-e-beleza", "bebe-e-crianca", "take-away", "alternativas-alimentares", "cervejas-e-sidras", "vinhos", "espirituosas", "animais", "promocoes", "as-nossas-marcas", "natal-e-ano-novo", "pascoa", "santos-populares"],
+    tambem: /\/casa-e-eletrodomesticos\/(acendalhas|ambientadores|artigos-de-festa|guardanapos|inseticidas|pilhas)|\/parafarmacia\/bebe/,
+    fora: /\/(regresso-as-aulas|chupetas-e-acessorios|be-beauty)\// },
 };
 const DIAS_CATALOGO = 1; // os que entram nas comparações da lista
 const DIAS_RESTO = 14;
 const dia = (menos = 0) => new Date(Date.now() - menos * 864e5).toISOString().slice(0, 10);
+
+/** Só interessa o que se gasta: comida, bebidas, limpeza, higiene, bebé e animais. O que está no catálogo entra sempre. */
+export const eConsumivel = (u, { ordem, seccao, tambem, fora }) => reconhecer(u).length > 0 || tambem.test(u) || (ordem.includes(u.match(seccao)?.[1]) && !fora.test(u));
 
 /** Por que ordem se leem: do catálogo, depois os que nunca se viram (supermercado primeiro) e por fim os mais antigos. */
 export function porLer(enderecos, estado, { ordem, seccao, id }) {
@@ -35,7 +43,7 @@ export function porLer(enderecos, estado, { ordem, seccao, id }) {
     if (catalogo && estado[n].nome && visto <= dia(DIAS_CATALOGO)) return [{ n, u, vez: 1, visto }];
     return visto <= dia(DIAS_RESTO) ? [{ n, u, vez: 4, visto }] : [];
   });
-  return { fila: fila.sort((a, b) => a.vez - b.vez || a.visto.localeCompare(b.visto)), todos: porId, lugar };
+  return { fila: fila.sort((a, b) => a.vez - b.vez || a.visto.localeCompare(b.visto)), todos: porId };
 }
 const prefixo = (l) => l.reduce((a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return a.slice(0, i); }, l[0] ?? "");
 /** Lista compacta para a procura por nome: [id, nome, marca, preço, preço antes, embalagem, ao peso, endereço, imagem, código]. */
@@ -57,8 +65,8 @@ async function percorrer(loja, pasta, fim) {
     if (!xml) throw new Error(`não foi possível ler ${m}`); // com meio mapa apagavam-se artigos que ainda existem
     for (const [, u] of xml.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)) enderecos.push(decifrar(u));
   }
-  const { fila, todos, lugar } = porLer(enderecos.filter((u) => /\.html$/.test(u)), estado, c);
-  if (todos.size < Math.max(5000, Object.keys(estado).length * 0.8)) throw new Error(`o mapa do site só tem ${todos.size} artigos`);
+  const { fila, todos } = porLer(enderecos.filter((u) => /\.html$/.test(u) && eConsumivel(u, c)), estado, c);
+  if (todos.size < 5000) throw new Error(`o mapa do site só tem ${todos.size} artigos`);
   let lidos = 0;
   try {
     for (const { n, u } of fila) {
@@ -74,7 +82,7 @@ async function percorrer(loja, pasta, fim) {
   await gravar(`${pasta}/estado-${loja}.json`, estado);
   const artigos = Object.values(estado).filter((a) => a.nome).map((a) => ({ ...criarArtigo({ ...a, loja }), id: a.id, nome: a.nome, marca: a.marca ?? "", codigo: a.codigo, url: a.url, imagem: a.imagem ?? null, preco_normal: a.preco_normal ?? a.preco,
     preco_imediato: a.preco_normal ? a.preco : null }));
-  await gravar(`${pasta}/nomes-${loja}.json`, compactar(artigos.filter((a) => a.embalagem && lugar(a.url) < c.ordem.length), new Date().toISOString()));
+  await gravar(`${pasta}/nomes-${loja}.json`, compactar(artigos.filter((a) => a.embalagem), new Date().toISOString()));
   if (loja === "auchan") {
     await mkdir(`${pasta}/ean`, { recursive: true });
     const partes = Array.from({ length: 100 }, () => ({}));

@@ -98,7 +98,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [ ] Faturas: confirmar com uma fatura do Auchan e com fotografias reais
 - [x] Tamanhos (regra 17): escolha nas bebidas e tamanho nas sugestões
 - [x] Leitura noturna de todos os artigos do Auchan e do Pingo Doce (`codigos.yml`)
-- [ ] Confirmar que a leitura noturna chegou ao fim (cerca de 61 000 artigos do Auchan, perto de uma semana)
+- [ ] Confirmar que a leitura noturna chegou ao fim (só consumíveis: cerca de 30 000 artigos do Auchan, umas 3 noites)
 - [ ] Confirmar no iPhone real que já abre
 - [ ] Experimentar a cópia do Continente num telemóvel real e na página de favoritos ou do carrinho
 - [ ] Pedir ao Continente autorização para a leitura automática (opcional)
