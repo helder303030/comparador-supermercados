@@ -1,20 +1,21 @@
 import { html, numero, lerNumero, NOME_UNIDADE, semAcentos } from "../util.js";
 import { estado, alterar, categorias, produto, novoItem, chaveItem } from "../estado.js";
+import { imagem } from "../imagem.js";
 import { toast } from "../dialogos.js";
 import { formProduto } from "./catalogo.js";
 import { faixaLista } from "./listas.js";
+import { corredores, filtrarProdutos, acoes as acoesCorredores } from "./corredores.js";
 
 export const titulo = "Lista de compras";
-let pesquisa = "";
 const PASSO = { kg: 0.25, L: 0.5, dose: 10, rolo: 2, un: 1, emb: 1 };
 const passo = (i) => (i.unidade === produto(i.produto_id).metrica
   ? Math.min(PASSO[i.unidade], produto(i.produto_id).quantidade_padrao || Infinity) : PASSO[i.unidade] ?? 1);
 
-function quantidade(i, p) {
+function quantidade(i, p, varias) {
   const k = chaveItem(i);
   const nome = i.variante ?? p.nome;
   return html`<div class="quantidade">
-    ${i.variante ? html`<span class="qual">${i.variante}</span>` : ""}
+    ${varias ? html`<span class="qual">${i.variante}</span>` : ""}
     <button class="btn redondo" data-acao="menos" data-k="${k}" aria-label="Menos ${nome}">−</button>
     <input class="qtd" inputmode="decimal" data-muda="qtd" data-k="${k}" value="${numero(i.quantidade)}" aria-label="Quantidade de ${nome}">
     <button class="btn redondo" data-acao="mais" data-k="${k}" aria-label="Mais ${nome}">+</button>
@@ -26,53 +27,26 @@ function quantidade(i, p) {
 function linha(p) {
   const itens = estado.lista.filter((i) => i.produto_id === p.id);
   return html`<li class="produto ${itens.length ? "ativo" : ""}" data-nome="${semAcentos(`${p.nome} ${p.variantes.join(" ")}`)}">
-    <label class="visto"><input type="checkbox" data-muda="produto" data-id="${p.id}" ${itens.length ? html`checked` : ""}>
-      <span>${p.nome}</span></label>
+    <label class="ladrilho">${imagem(p)}<span class="nome">${p.nome}</span><input type="checkbox" class="juntar" data-muda="produto" data-id="${p.id}" ${itens.length ? html`checked` : ""}></label>
     ${itens.length && p.variantes.length ? html`<div class="chips" role="group" aria-label="Variantes de ${p.nome}">
       ${p.variantes.map((v) => html`<button class="chip" data-acao="variante" data-id="${p.id}" data-v="${v}"
         aria-pressed="${itens.some((i) => i.variante === v) ? "true" : "false"}">${v}</button>`)}</div>` : ""}
-    ${itens.map((i) => quantidade(i, p))}</li>`;
+    ${itens.map((i) => quantidade(i, p, itens.length > 1))}</li>`;
 }
 
 export function desenhar(ui) {
   const n = estado.lista.length;
   return html`${faixaLista()}
-    <div class="barra"><input type="search" id="pesquisa" placeholder="Procurar produto" aria-label="Procurar produto" value="${pesquisa}">
+    <div class="barra"><input type="search" id="pesquisa" placeholder="Procurar produto" aria-label="Procurar produto" value="${ui.pesquisa}">
       <button class="btn" data-acao="novo-produto">+ Novo</button></div>
-    ${categorias().map((c) => {
-      const ps = estado.db.produtos.filter((p) => p.categoria === c.id);
-      const sel = estado.lista.filter((i) => produto(i.produto_id).categoria === c.id).length;
-      return ps.length ? html`<details class="grupo" data-det="lista-${c.id}" ${ui.abertos.has(`lista-${c.id}`) ? html`open` : ""}>
-        <summary><span>${c.nome}</span>${sel ? html`<b class="conta">${sel}</b>` : html`<small>${ps.length}</small>`}</summary>
-        <ul>${ps.map(linha)}</ul></details>` : "";
-    })}
-    <p class="vazio" id="sem-resultados" hidden>Nenhum produto com esse nome. Usa “+ Novo” para o criar.</p>
+    ${corredores(ui, { naLista: n })}
+    ${categorias().map((c) => html`<section class="grupo" data-cat="${c.id}"><h2>${c.nome}</h2>
+      <ul class="ladrilhos">${estado.db.produtos.filter((p) => p.categoria === c.id).map(linha)}</ul></section>`)}
+    <div class="vazio" id="sem-resultados" hidden><p>Nenhum produto com esse nome.</p><button class="btn principal" data-acao="novo-produto">+ Criar e juntar à lista</button></div>
     ${n ? html`<div class="resumo"><button class="btn" data-acao="guardar-lista">Guardar</button>
-      <button class="btn principal" data-ir="orcamento">Comparar ${n} ${n === 1 ? "artigo" : "artigos"}</button></div>`
-      : html`<p class="vazio">Abre uma categoria e escolhe o que precisas de comprar.</p>`}`;
+      <button class="btn principal" data-ir="orcamento">Comparar ${n} ${n === 1 ? "artigo" : "artigos"}</button></div>` : ""}`;
 }
-
-export function depois(raiz, ui) {
-  const filtrar = () => {
-    const alvo = semAcentos(pesquisa.trim());
-    let algum = false;
-    for (const d of raiz.querySelectorAll("details.grupo")) {
-      let visiveis = 0;
-      for (const li of d.querySelectorAll("li")) {
-        li.hidden = !!alvo && !li.dataset.nome.includes(alvo);
-        if (!li.hidden) visiveis++;
-      }
-      d.hidden = !visiveis;
-      algum ||= visiveis > 0;
-      d.open = alvo ? visiveis > 0 : ui.abertos.has(d.dataset.det);
-    }
-    raiz.querySelector("#sem-resultados").hidden = algum;
-  };
-  const el = raiz.querySelector("#pesquisa");
-  el.addEventListener("input", () => { pesquisa = el.value; ui.semRegisto = !!pesquisa; filtrar(); });
-  ui.semRegisto = !!pesquisa;
-  if (pesquisa) filtrar();
-}
+export const depois = filtrarProdutos;
 
 const item = (e, k) => e.lista.find((i) => chaveItem(i) === k);
 const somar = (sinal) => (el) => alterar((e) => {
@@ -92,7 +66,8 @@ export const acoes = {
     if (k >= 0) e.lista.splice(k, 1);
     else e.lista.push(novoItem(produto(id), v));
   }),
-  "novo-produto": () => formProduto(null, { nome: pesquisa, juntarALista: true }),
+  ...acoesCorredores,
+  "novo-produto": (_, ui) => formProduto(null, { nome: ui.pesquisa, juntarALista: true }),
 };
 export const mudancas = {
   produto: (el) => alterar((e) => {

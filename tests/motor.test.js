@@ -413,3 +413,30 @@ test("cabaz completo com talões e cupões é calculado depressa", () => {
   assert.ok(r.divisao.poupanca >= 0);
   assert.ok(ms < 10000);
 });
+test("contra a ilusão do preço: mais barato mas com menos doses", () => {
+  const o = (id, preco, embalagem, x) => artigo("amaciador", preco, { id, marca: id, embalagem, ...x });
+  const pede = { produto_id: "amaciador", variante: null, quantidade: 40, unidade: "dose" };
+  const calc = (...l) => calcularLoja(nova(l), PD, [pede], { hoje });
+  let r = calc(o("Rende", 4, { doses: 80, volume_l: 2 }), o("Barato", 2, { doses: 20, volume_l: 1.5 }));
+  let nota = r.avisos.find((a) => a.tipo === "ilusao").mensagem;
+  assert.equal(nota, "Atenção: Barato custa menos (2,00 €), mas só dá 20 doses: fica a 0,100 €/dose em vez de 0,050.");
+  r = calc(o("Rende", 2, { doses: 40, volume_l: 1 }), o("Aguado", 3, { doses: 40, volume_l: 3 }));
+  nota = r.avisos.find((a) => a.tipo === "ilusao").mensagem;
+  assert.equal(nota, "Atenção: Aguado é mais barato por litro (1,00 €/L), mas dá 40 doses: fica a 0,075 €/dose em vez de 0,050.");
+  r = calc(o("Rende", 2, { doses: 40, volume_l: 1 }), o("Mudo", 1, { volume_l: 1 }));
+  assert.match(r.avisos.find((a) => a.tipo === "ilusao").mensagem, /Mudo é mais barato por litro, mas não indica as doses/);
+  r = calc(o("Rende", 2, { doses: 40, volume_l: 1 }), o("Pior", 3, { doses: 30, volume_l: 1 }));
+  assert.ok(!r.avisos.some((a) => a.tipo === "ilusao")); // não parece mais barato: sem ruído
+});
+test("contra a ilusão do preço: embalagens diferentes entre lojas", () => {
+  const db = nova([artigo("amaciador", 2, { embalagem: { doses: 20 } }), artigo("amaciador", 3, { loja: "continente", embalagem: { doses: 40 } })]);
+  const r = calcularOrcamento(db, [pedir("amaciador")], { hoje });
+  const de = (l) => r.lojas.find((x) => x.loja === l).avisos.filter((a) => a.tipo === "ilusao").map((a) => a.mensagem);
+  assert.deepEqual(de(PD), ["Atenção: aqui pagas menos, mas só trazes 20 doses, a 0,100 €/dose. No Continente são 40 doses, a 0,075 €/dose."]);
+  assert.deepEqual(de("continente"), []);
+});
+test("mostra o preço por todas as medidas e não ignora embalagens sem a medida habitual", () => {
+  const linha = (...l) => calcularLoja(nova(l), PD, [pedir("arroz-agulha")], { hoje }).linhas[0];
+  assert.equal(linha(artigo("arroz-agulha", 2, { embalagem: { peso_kg: 1, unidades: 4 } })).texto_preco_unitario, "2,00 €/kg · 0,50 €/un");
+  assert.equal(linha(artigo("arroz-agulha", 2, { id: "a", embalagem: { unidades: 4 } }), artigo("arroz-agulha", 2, { id: "b", embalagem: { unidades: 8 } })).oferta_id, "b");
+});

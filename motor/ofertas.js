@@ -2,6 +2,8 @@ import { cent, euros, pct, soma, chaveProduto, numeroPt } from "./util.js";
 
 const EPS = 1e-9;
 const CAMPO = { kg: "peso_kg", L: "volume_l", dose: "doses", rolo: "rolos", un: "unidades" };
+const NOME_MEDIDA = { kg: "o peso", L: "o volume", dose: "as doses", rolo: "os rolos", un: "as unidades" };
+const casasDe = (v) => (v < 0.2 ? 3 : 2);
 const positivo = (n) => (Number(n) > 0 ? Number(n) : null);
 
 /** Conteúdo de uma embalagem numa unidade, ou null se o site não o indicar. */
@@ -23,9 +25,10 @@ export function metricaComparacao(oferta, produto) {
     return { unidade: produto.metrica, valor, fiavel: !semEscorrido,
       aviso: semEscorrido ? "sem_peso_escorrido" : null };
   }
-  if (produto.metrica === "dose") {
-    const litros = conteudo(oferta, "L");
-    if (litros) return { unidade: "L", valor: litros, fiavel: false, aviso: "sem_doses" };
+  // Falta a medida habitual: usa-se outra que a embalagem indique.
+  for (const unidade of produto.metrica === "dose" ? ["L", "kg", "rolo", "un"] : ["dose", "rolo", "kg", "L", "un"]) {
+    const outro = conteudo(oferta, unidade, produto);
+    if (outro) return { unidade, valor: outro, fiavel: false, aviso: produto.metrica === "dose" ? "sem_doses" : "sem_medida" };
   }
   return null;
 }
@@ -98,7 +101,7 @@ function poupancaCupoes(valor, cupoes) {
     ...cupoes.filter((c) => !c.acumula).map((c) => aplicar([c])));
 }
 
-/** Preço unitário para apresentar. Detergentes: €/dose e €/L lado a lado. */
+/** Preço por todas as medidas conhecidas. Detergentes: €/dose e €/L lado a lado. */
 export function textoPrecoUnitario(linha) {
   const u = linha.precos_unitarios;
   if (linha.metrica === "dose") {
@@ -106,7 +109,8 @@ export function textoPrecoUnitario(linha) {
       linha.doses_embalagem && `${linha.doses_embalagem} doses`].filter(Boolean);
     return `${numeroPt(u.dose)} €/dose${partes.length ? ` (${partes.join(" · ")})` : ""}`;
   }
-  return `${numeroPt(u[linha.metrica])} €/${linha.metrica}`;
+  return [linha.metrica, ...Object.keys(u).filter((k) => k !== linha.metrica)]
+    .map((k) => `${numeroPt(u[k], casasDe(u[k]))} €/${k}`).join(" · ");
 }
 
 export function criarLinha(item, produto, oferta, cupoes = [], extra = 0) {
@@ -128,11 +132,13 @@ export function criarLinha(item, produto, oferta, cupoes = [], extra = 0) {
     const c = conteudo(oferta, u, produto);
     return c ? liquido / 100 / (n * c) : null;
   };
-  const precos_unitarios = { [comparacao.unidade]: porUnidade(comparacao.unidade) };
-  if (produto.metrica === "dose") precos_unitarios.L = porUnidade("L");
+  // Preço por todas as medidas que a embalagem indica, a principal primeiro.
+  const precos_unitarios = Object.fromEntries([comparacao.unidade, ...Object.keys(CAMPO)]
+    .map((u) => [u, porUnidade(u)]).filter(([, v]) => v != null));
   const avisos = [];
   const avisar = (tipo, mensagem) => avisos.push({ tipo, produto_id: produto.id, mensagem });
-  if (comparacao.aviso === "sem_doses") avisar("sem_doses", "ℹ️ Sem info de doses — comparado por €/L");
+  if (comparacao.aviso === "sem_doses") avisar("sem_doses", `ℹ️ Sem info de doses — comparado por €/${comparacao.unidade}`);
+  if (comparacao.aviso === "sem_medida") avisar("sem_medida", `ℹ️ A embalagem não indica ${NOME_MEDIDA[produto.metrica]} — comparado por €/${comparacao.unidade}`);
   if (comparacao.aviso === "sem_peso_escorrido") {
     avisar("sem_peso_escorrido", "ℹ️ Sem peso escorrido — comparado pelo peso total");
   }
@@ -194,6 +200,7 @@ function doTamanhoPedido(linhas) {
   return linhas.filter((l) => proporcao(l) <= minimo * FOLGA + EPS);
 }
 
+const NOME_UNIDADE = { kg: "quilo", L: "litro", dose: "dose", rolo: "rolo", un: "unidade" };
 const PLURAL = { kg: "kg", L: "L", dose: "doses", rolo: "rolos", un: "unidades" };
 /** Nota sobre um formato maior do que o pedido que fica mais barato por kg, L, dose, rolo ou unidade. */
 function notaFormatoMaior(vencedor, candidatas) {
@@ -211,6 +218,50 @@ function notaFormatoMaior(vencedor, candidatas) {
       + `Pagas ${numeroPt(euros(l.valor))} € em vez de ${numeroPt(euros(vencedor.valor))} €.` };
 }
 
+/**
+ * Aviso contra a ilusão do preço: outra embalagem parece mais barata (na etiqueta, por litro…) mas
+ * rende menos e sai mais cara na medida que conta.
+ */
+function notaIlusao(vencedor, candidatas, linhas) {
+  const { produto, metrica } = vencedor;
+  const nomeDe = (l) => l.oferta.marca || l.oferta.nome || "Outra embalagem";
+  const nota = (l, mensagem) => ({ tipo: "ilusao", produto_id: produto.id, oferta_id: l.oferta.id, mensagem });
+  const etiqueta = (l) => l.valor / l.embalagens;
+  const enganos = candidatas.filter((l) => l !== vencedor && l.preco_comparacao > vencedor.preco_comparacao * 1.005).flatMap((l) => {
+    if (metrica === "dose" && etiqueta(l) < etiqueta(vencedor)) return [{ l, porque: `custa menos (${numeroPt(euros(etiqueta(l)))} €)` }];
+    const u = Object.keys(l.precos_unitarios).find((k) => k !== metrica && l.precos_unitarios[k] < vencedor.precos_unitarios[k] * 0.995);
+    return u ? [{ l, porque: `é mais barato por ${NOME_UNIDADE[u]} (${numeroPt(l.precos_unitarios[u], casasDe(l.precos_unitarios[u]))} €/${u})` }] : [];
+  }).sort((a, b) => etiqueta(a.l) - etiqueta(b.l));
+  if (enganos.length) {
+    const { l, porque } = enganos[0];
+    const doses = conteudo(l.oferta, "dose");
+    const rende = metrica === "dose" ? `${doses < conteudo(vencedor.oferta, "dose") ? "só dá" : "dá"} ${String(doses).replace(".", ",")} doses: ` : "";
+    return nota(l, `Atenção: ${nomeDe(l)} ${porque}, mas ${rende}fica a ${numeroPt(l.preco_comparacao, 3)} €/${metrica} em vez de ${numeroPt(vencedor.preco_comparacao, 3)}.`);
+  }
+  if (metrica !== "dose") return null;
+  const semDoses = linhas.filter((l) => !l.fiavel && l.precos_unitarios.L < vencedor.precos_unitarios.L).sort((a, b) => etiqueta(a) - etiqueta(b))[0];
+  return semDoses ? nota(semDoses, `Atenção: ${nomeDe(semDoses)} é mais barato por litro, mas não indica as doses. Pode render menos.`) : null;
+}
+
+/**
+ * Pedidos em embalagens entre lojas: avisa quando a embalagem mais barata traz menos.
+ * Recebe a linha de cada loja para o mesmo artigo e devolve Map(linha -> aviso).
+ */
+export function ilusaoEntreLojas(linhas, nomeLoja) {
+  const avisos = new Map();
+  for (const a of linhas) {
+    if ((a.item.unidade ?? a.produto.metrica) !== "emb") continue;
+    const traz = (l) => l.embalagens * conteudo(l.oferta, l.metrica, l.produto);
+    const b = linhas.filter((x) => x.metrica === a.metrica && x.valor > a.valor && traz(x) > traz(a) && x.preco_comparacao < a.preco_comparacao * 0.995).sort(porPreco)[0];
+    if (!b) continue;
+    const texto = (l) => `${String(Math.round(traz(l) * 1000) / 1000).replace(".", ",")} ${PLURAL[a.metrica]}`;
+    avisos.set(a, { tipo: "ilusao", produto_id: a.produto.id, oferta_id: a.oferta.id,
+      mensagem: `Atenção: aqui pagas menos, mas só trazes ${texto(a)}, a ${numeroPt(a.preco_comparacao, 3)} €/${a.metrica}. `
+        + `No ${nomeLoja(b.oferta.loja)} são ${texto(b)}, a ${numeroPt(b.preco_comparacao, 3)} €/${a.metrica}.` });
+  }
+  return avisos;
+}
+
 const porPreco = (a, b) => a.preco_comparacao - b.preco_comparacao || a.valor - b.valor;
 /**
  * Vencedor por preço unitário real, entre as embalagens que servem a quantidade pedida. Uma maior
@@ -225,11 +276,14 @@ export function escolherVencedor(item, produto, ofertas, cupoes = []) {
     .map((o) => criarLinha(item, produto, o, cupoes))
     .filter(Boolean);
   const fiaveis = linhas.filter((l) => l.fiavel);
-  const candidatas = fiaveis.length ? fiaveis : linhas;
-  if (!candidatas.length) return null;
+  if (!linhas.length) return null;
+  // Sem a medida habitual em nenhuma, compara-se pela medida que mais embalagens têm em comum.
+  const comuns = Object.values(Object.groupBy(linhas, (l) => l.metrica)).sort((a, b) => b.length - a.length)[0];
+  const candidatas = fiaveis.length ? fiaveis : comuns;
   const servem = doTamanhoPedido(candidatas);
   const pedido = servem.sort(porPreco)[0];
   const vencedor = candidatas.filter((l) => l.valor <= pedido.valor).sort(porPreco)[0];
-  const notas = [oportunidade(item, produto, vencedor, servem, cupoes), notaFormatoMaior(vencedor, candidatas)].filter(Boolean);
+  const notas = [oportunidade(item, produto, vencedor, servem, cupoes), notaFormatoMaior(vencedor, candidatas),
+    notaIlusao(vencedor, candidatas, linhas)].filter(Boolean);
   return notas.length ? { ...vencedor, avisos: [...vencedor.avisos, ...notas] } : vencedor;
 }

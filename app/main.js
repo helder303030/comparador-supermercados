@@ -25,7 +25,7 @@ const raiz = document.getElementById("vista");
 const nav = document.getElementById("nav");
 const acoes = Object.assign({}, ...Object.values(VISTAS).map((v) => v.acoes), dados.acoes);
 const mudancas = Object.assign({}, ...Object.values(VISTAS).map((v) => v.mudancas));
-const ui = { vista: "lista", produto: null, plano: "recomendado", abertos: new Set(), semRegisto: false,
+const ui = { vista: "lista", produto: null, plano: "recomendado", abertos: new Set(), corredor: "", pesquisa: "",
   redesenhar: () => desenhar(), ir };
 
 const identidade = (el) => el && el !== document.body && raiz.contains(el) ? JSON.stringify({ ...el.dataset, id2: el.id }) : null;
@@ -41,7 +41,6 @@ function desenhar(remoto = false) {
     return;
   }
   raiz.removeAttribute("aria-busy");
-  ui.semRegisto = false;
   raiz.dataset.vista = ui.vista;
   raiz.innerHTML = v.desenhar(ui);
   v.depois?.(raiz, ui);
@@ -57,6 +56,7 @@ function desenhar(remoto = false) {
 
 function ir(vista, extra = {}, historico = true) {
   const mudou = vista !== ui.vista || (extra.produto !== undefined && extra.produto !== ui.produto);
+  if (vista !== ui.vista) Object.assign(ui, { pesquisa: "", corredor: "" });
   Object.assign(ui, { vista, produto: null }, extra);
   if (mudou && historico) history.pushState({ vista, produto: ui.produto }, "");
   desenhar();
@@ -90,7 +90,7 @@ document.addEventListener("visibilitychange", () => {
 });
 raiz.addEventListener("toggle", (e) => {
   const k = e.target.dataset?.det;
-  if (!k || ui.semRegisto) return;
+  if (!k) return;
   if (e.target.open) ui.abertos.add(k); else ui.abertos.delete(k);
 }, true);
 

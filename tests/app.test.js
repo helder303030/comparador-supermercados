@@ -61,3 +61,9 @@ test("todos os ficheiros guardados para uso offline existem", () => {
   const lista = readFileSync(new URL("sw.js", raiz), "utf8").match(/BASE = \[([^\]]+)\]/)[1].match(/"[^"]+"/g).map((x) => JSON.parse(x));
   for (const f of lista) assert.ok(existsSync(new URL(f, raiz)), f);
 });
+test("adivinharProduto: os produtos do catálogo ficam no corredor e unidade certos", async () => {
+  const { adivinharProduto } = await import("../app/leitura.js");
+  const db = semente();
+  const errados = db.produtos.filter((p) => { const s = adivinharProduto(p.nome, db.categorias); return s.metrica !== p.metrica || s.categoria !== p.categoria; });
+  assert.deepEqual(errados.map((p) => p.nome), []);
+});

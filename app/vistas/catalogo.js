@@ -1,12 +1,16 @@
-import { html, euro, numero, dataPt, hoje, novoId, uid, urlSegura } from "../util.js";
+import { html, euro, numero, dataPt, hoje, novoId, uid, urlSegura, semAcentos } from "../util.js";
 import { estado, alterar, categorias, produto, loja, novoItem, gravarOferta, apagarProduto, mudarVariantes } from "../estado.js";
 import { abrirDialogo, campo, escolha, visto, valorNumero, toast } from "../dialogos.js";
+import { imagem, reduzirFoto } from "../imagem.js";
+import { adivinharProduto } from "../leitura.js";
+import { corredores, filtrarProdutos } from "./corredores.js";
 
 export const titulo = "Catálogo";
-const CAMPOS = { kg: ["peso_kg"], L: ["volume_l"], dose: ["doses", "volume_l"], rolo: ["rolos"], un: ["unidades"] };
+const PRINCIPAIS = { kg: ["peso_kg"], L: ["volume_l"], dose: ["doses", "volume_l"], rolo: ["rolos"], un: ["unidades"] };
 const ROTULO = { peso_kg: ["Peso", "kg"], peso_escorrido_kg: ["Peso escorrido", "kg"], volume_l: ["Volume", "L"],
   doses: ["Doses", "lavagens"], rolos: ["Rolos", "por embalagem"], unidades: ["Unidades", "por embalagem"] };
-const camposEmbalagem = (p) => [...CAMPOS[p.metrica], ...(p.usa_peso_escorrido ? ["peso_escorrido_kg"] : [])];
+const camposPrincipais = (p) => [...PRINCIPAIS[p.metrica], ...(p.usa_peso_escorrido ? ["peso_escorrido_kg"] : [])];
+const outrosCampos = (p) => Object.keys(ROTULO).filter((k) => !camposPrincipais(p).includes(k));
 const textoEmbalagem = (o) => (o.a_peso ? "vendido ao peso" : Object.entries(o.embalagem ?? {})
   .map(([k, v]) => `${numero(v)} ${{ peso_kg: "kg", peso_escorrido_kg: "kg escorrido", volume_l: "L" }[k] ?? k}`).join(" · "));
 
@@ -15,14 +19,18 @@ export function desenhar(ui) {
   return p ? ficha(p) : html`
     <div class="barra"><button class="btn principal" data-acao="criar-produto">+ Novo produto</button>
       <button class="btn" data-acao="gerir-categorias">Categorias</button></div>
-    ${categorias().map((c) => html`<details class="grupo" data-det="cat-${c.id}" ${ui.abertos.has(`cat-${c.id}`) ? html`open` : ""}>
-      <summary><span>${c.nome}</span><small>${estado.db.produtos.filter((x) => x.categoria === c.id).length}</small></summary>
+    <input type="search" id="pesquisa" placeholder="Procurar produto" aria-label="Procurar produto" value="${ui.pesquisa}">
+    ${corredores(ui)}
+    ${categorias().map((c) => html`<section class="grupo" data-cat="${c.id}"><h2>${c.nome}</h2>
       <ul>${estado.db.produtos.filter((x) => x.categoria === c.id).map((x) => {
-        const n = estado.db.ofertas.filter((o) => o.produto_id === x.id).length;
-        return html`<li><button class="linha" data-acao="abrir-produto" data-id="${x.id}">
-          <span>${x.enchimento_patamar ? "★ " : ""}${x.nome}</span><small>${n ? `${n} ${n === 1 ? "preço" : "preços"}` : "sem preços"}</small></button></li>`;
-      })}</ul></details>`)}`;
+        const ofertas = estado.db.ofertas.filter((o) => o.produto_id === x.id);
+        return html`<li data-nome="${semAcentos(`${x.nome} ${x.variantes.join(" ")}`)}"><button class="linha" data-acao="abrir-produto" data-id="${x.id}">
+          ${imagem(x)}<span>${x.nome}<small>${ofertas.length ? `${ofertas.length} ${ofertas.length === 1 ? "preço" : "preços"}` : "Sem preços"}</small></span>
+          <span class="pontos">${estado.db.lojas.filter((l) => ofertas.some((o) => o.loja === l.id)).map((l) => html`<i class="loja ${l.id}" title="${l.nome}"></i>`)}</span></button></li>`;
+      })}</ul></section>`)}
+    <div class="vazio" id="sem-resultados" hidden><p>Nenhum produto com esse nome.</p><button class="btn principal" data-acao="criar-produto">+ Criar</button></div>`;
 }
+export const depois = (raiz, ui) => { if (!ui.produto) filtrarProdutos(raiz, ui); };
 
 function ficha(p) {
   const etiquetas = [p.excluido_campanha && "Não conta para campanhas", p.enchimento_patamar && "Enchimento de patamar",
@@ -32,7 +40,7 @@ function ficha(p) {
     <div class="barra"><button class="btn" data-acao="fechar-produto">‹ Catálogo</button>
       <button class="btn" data-acao="editar-produto" data-id="${p.id}">Editar</button></div>
     <h2>${p.nome}</h2>
-    <p class="nota">Comparado por €/${p.metrica}${etiquetas.map((t) => ` · ${t}`)}</p>
+    <p class="nota">Comparado por kg, litro, dose, rolo e unidade, conforme o que cada embalagem indicar${etiquetas.map((t) => ` · ${t}`)}</p>
     ${estado.db.lojas.map((l) => {
       const ofertas = estado.db.ofertas.filter((o) => o.produto_id === p.id && o.loja === l.id);
       const links = p.links?.[l.id] ?? {};
@@ -52,33 +60,66 @@ function ficha(p) {
 }
 
 export function formProduto(p, { nome = "", juntarALista = false } = {}) {
-  const x = p ?? { nome, categoria: categorias()[0]?.id, metrica: "kg", quantidade_padrao: 1, variantes: [] };
+  const x = p ?? { nome, ...adivinharProduto(nome, categorias()), variantes: [] };
+  x.quantidade_padrao ??= x.quantidade;
+  let foto = x.foto ?? null;
   abrirDialogo({
     titulo: p ? "Editar produto" : "Novo produto",
     corpo: html`
-      ${campo("Nome", "nome", x.nome)}
-      ${escolha("Categoria", "categoria", categorias().map((c) => [c.id, c.nome]), x.categoria)}
-      ${escolha("Comparar por", "metrica", [["kg", "€/kg"], ["L", "€/L"], ["dose", "€/dose (detergentes)"], ["rolo", "€/rolo"], ["un", "€/unidade"]], x.metrica)}
-      ${campo("Quantidade habitual", "quantidade", x.quantidade_padrao, { tipo: "numero", ajuda: "Na unidade escolhida acima, ex.: 2 (kg) ou 40 (doses)" })}
-      ${campo("Doses por litro", "doses_por_litro", x.doses_por_litro, { tipo: "numero", se: "metrica=dose", ajuda: "Opcional: usado quando o site não indica as doses" })}
-      <label class="campo"><span>Variantes</span><textarea name="variantes" rows="3">${x.variantes.join("\n")}</textarea><small>Uma por linha, ex.: M, L, XL</small></label>
+      ${campo("Nome", "nome", x.nome, { ajuda: p ? "" : "Só precisas do nome: o resto fica preenchido e podes corrigir" })}
+      <div class="lado">${campo("Costumas comprar", "quantidade", x.quantidade_padrao, { tipo: "numero" })}
+        ${escolha("Em", "metrica", [["kg", "kg"], ["L", "litros"], ["dose", "doses"], ["rolo", "rolos"], ["un", "unidades"]], x.metrica)}</div>
+      ${escolha("Corredor", "categoria", categorias().map((c) => [c.id, c.nome]), x.categoria)}
+      <div class="foto"><span data-foto>${imagem(x)}</span><label class="btn">Escolher imagem<input class="escondido" type="file" accept="image/*" data-ficheiro></label>
+        <button type="button" class="btn" data-sem-foto ${x.foto ? "" : html`hidden`}>Retirar</button></div>
+      <p class="nota">A app compara sempre por kg, litro, dose, rolo e unidade, com tudo o que a embalagem indicar.</p>
+      <details><summary>Mais opções</summary><div class="corpo-extra">
+      ${campo("Variantes", "variantes", x.variantes.join(", "), { ajuda: "Separadas por vírgulas, ex.: M, L, XL" })}
+      ${campo("Doses por litro", "doses_por_litro", x.doses_por_litro, { tipo: "numero", se: "metrica=dose", ajuda: "Usado quando a embalagem não indica as doses" })}
       ${visto("Usar peso escorrido", "usa_peso_escorrido", x.usa_peso_escorrido, { se: "metrica=kg", ajuda: "Conservas e congelados" })}
       ${visto("Excluído das campanhas", "excluido_campanha", x.excluido_campanha, { ajuda: "Paga-se, mas não conta para os mínimos do talão" })}
-      ${visto("★ Bom para completar um patamar", "enchimento_patamar", x.enchimento_patamar)}
+      ${visto("Bom para completar um patamar", "enchimento_patamar", x.enchimento_patamar, { ajuda: "Ex.: papel higiénico, arroz, detergente" })}
       ${visto("Dá para congelar", "permite_congelar", x.permite_congelar)}
+      </div></details>
       <details><summary>Links nos sites</summary>${estado.db.lojas.map((l) => html`<h3 class="loja ${l.id}">${l.nome}</h3>
         ${campo("Produto favorito", `fav-${l.id}`, x.links?.[l.id]?.favorito ?? "", { tipo: "url" })}
         ${campo("Pesquisa por preço mais baixo", `pes-${l.id}`, x.links?.[l.id]?.pesquisa ?? "", { tipo: "url" })}`)}</details>`,
     extra: p ? html`<button type="button" class="btn perigo" data-apagar>Apagar</button>` : "",
-    aoAbrir: (form, d) => form.querySelector("[data-apagar]")?.addEventListener("click", () => {
-      if (!confirm(`Apagar "${p.nome}" e todos os seus preços?`)) return;
-      alterar((e) => apagarProduto(e, p.id));
-      d.fechar();
-    }),
+    aoAbrir: (form, d) => {
+      form.querySelector("[data-apagar]")?.addEventListener("click", () => {
+        if (!confirm(`Apagar "${p.nome}" e todos os seus preços?`)) return;
+        alterar((e) => apagarProduto(e, p.id));
+        d.fechar();
+      });
+      const mostrar = () => {
+        form.querySelector("[data-foto]").innerHTML = imagem({ nome: form.elements.nome.value, categoria: form.elements.categoria.value, foto });
+        form.querySelector("[data-sem-foto]").hidden = !foto;
+      };
+      form.querySelector("[data-sem-foto]").addEventListener("click", () => { foto = null; mostrar(); });
+      form.querySelector("[data-ficheiro]").addEventListener("change", async (ev) => {
+        const [ficheiro] = ev.target.files;
+        ev.target.value = "";
+        if (!ficheiro) return;
+        try { foto = await reduzirFoto(ficheiro); d.erro(""); mostrar(); } catch (e) { d.erro(e.message); }
+      });
+      form.elements.nome.addEventListener("change", mostrar);
+      if (p) return;
+      // Preenche a partir do nome, sem mexer no que a pessoa já escolheu.
+      const mexidos = new Set();
+      form.addEventListener("input", (ev) => {
+        if (ev.target.name !== "nome") { mexidos.add(ev.target.name); return; }
+        const s = adivinharProduto(ev.target.value, categorias());
+        const por = (n, v) => { if (!mexidos.has(n)) form.elements[n].value = v; };
+        por("categoria", s.categoria);
+        if (!mexidos.has("metrica")) { form.elements.metrica.value = s.metrica; por("quantidade", numero(s.quantidade)); }
+        if (!mexidos.has("usa_peso_escorrido")) form.elements.usa_peso_escorrido.checked = s.usa_peso_escorrido;
+        d.atualizar();
+      });
+    },
     guardar: (f) => {
       const g = (n) => f.elements[n].value.trim();
       if (!g("nome")) return "Dá um nome ao produto.";
-      const variantes = [...new Set(g("variantes").split("\n").map((v) => v.trim()).filter(Boolean))];
+      const variantes = [...new Set(g("variantes").split(",").map((v) => v.trim()).filter(Boolean))];
       const links = {};
       for (const l of estado.db.lojas) {
         const par = { favorito: g(`fav-${l.id}`) || null, pesquisa: g(`pes-${l.id}`) || null };
@@ -86,10 +127,10 @@ export function formProduto(p, { nome = "", juntarALista = false } = {}) {
         if (par.favorito || par.pesquisa) links[l.id] = par;
       }
       const dados = { nome: g("nome"), categoria: g("categoria"), metrica: g("metrica"),
-        quantidade_padrao: valorNumero(f, "quantidade", "Quantidade habitual", { obrigatorio: true, min: 0.001 }),
+        quantidade_padrao: valorNumero(f, "quantidade", "Costumas comprar", { obrigatorio: true, min: 0.001 }),
         usa_peso_escorrido: g("metrica") === "kg" && f.elements.usa_peso_escorrido.checked,
         excluido_campanha: f.elements.excluido_campanha.checked, enchimento_patamar: f.elements.enchimento_patamar.checked,
-        permite_congelar: f.elements.permite_congelar.checked, links };
+        permite_congelar: f.elements.permite_congelar.checked, links, foto };
       if (dados.metrica === "dose") dados.doses_por_litro = valorNumero(f, "doses_por_litro", "Doses por litro", { min: 0.1 });
       const orfaos = p ? estado.db.ofertas.filter((o) => o.produto_id === p.id && o.variante && !variantes.includes(o.variante) && variantes.length).length : 0;
       if (orfaos && !confirm(`Vais retirar variantes com ${orfaos} preço(s) guardado(s). Continuar?`)) return "Nada foi alterado.";
@@ -115,6 +156,7 @@ export function formProduto(p, { nome = "", juntarALista = false } = {}) {
 export function formPreco(p, lojaId, o = null) {
   const x = o ?? { variante: p.variante_padrao, retorno_cartao: 0, embalagem: {}, data: hoje() };
   const promo = x.promocao_quantidade;
+  const medida = (k) => campo(ROTULO[k][0], k, x.embalagem?.[k], { tipo: "numero", sufixo: ROTULO[k][1] });
   abrirDialogo({
     titulo: `${p.nome} · ${loja(lojaId).nome}`,
     corpo: html`
@@ -124,7 +166,9 @@ export function formPreco(p, lojaId, o = null) {
       ${campo("Preço com desconto", "preco_imediato", x.preco_imediato, { tipo: "numero", sufixo: "€, se houver" })}</div>
       ${campo("Retorno em cartão", "retorno_cartao", x.retorno_cartao || "", { tipo: "numero", sufixo: "€ por embalagem" })}
       ${p.metrica === "kg" ? visto("Vendido ao peso", "a_peso", x.a_peso, { ajuda: "O preço indicado é por kg" }) : html`<input type="checkbox" name="a_peso" hidden>`}
-      <div class="lado" data-se="a_peso=false">${camposEmbalagem(p).map((k) => campo(ROTULO[k][0], k, x.embalagem?.[k], { tipo: "numero", sufixo: ROTULO[k][1] }))}</div>
+      <div class="lado" data-se="a_peso=false">${camposPrincipais(p).map(medida)}</div>
+      <details data-se="a_peso=false" ${outrosCampos(p).some((k) => x.embalagem?.[k]) ? html`open` : ""}><summary>Outras medidas da embalagem</summary>
+        <div class="lado">${outrosCampos(p).map(medida)}</div></details>
       ${escolha("Promoção de quantidade", "promo", [["", "Nenhuma"], ["leve_pague", "Leve X Pague Y"], ["n_unidade", "N.ª unidade com desconto"]], promo?.tipo)}
       <div class="lado" data-se="promo=leve_pague">${campo("Leve", "leve", promo?.leve, { tipo: "numero" })}${campo("Pague", "pague", promo?.pague, { tipo: "numero" })}</div>
       <div class="lado" data-se="promo=n_unidade">${campo("Unidade n.º", "n", promo?.n ?? 2, { tipo: "numero" })}${campo("Desconto", "desconto_pct", promo?.desconto_pct, { tipo: "numero", sufixo: "%" })}</div>
@@ -142,12 +186,12 @@ export function formPreco(p, lojaId, o = null) {
       const imediato = valorNumero(f, "preco_imediato", "Preço com desconto", { min: 0.01 });
       if (imediato != null && imediato > normal) return "O preço com desconto é maior do que o preço normal.";
       const embalagem = a_peso ? { peso_kg: 1 } : {};
-      if (!a_peso) for (const k of camposEmbalagem(p)) {
+      if (!a_peso) for (const k of Object.keys(ROTULO)) {
         const v = valorNumero(f, k, ROTULO[k][0], { min: 0.001 });
         if (v) embalagem[k] = v;
       }
       if (embalagem.peso_escorrido_kg > embalagem.peso_kg) return "O peso escorrido é maior do que o peso total.";
-      if (!Object.keys(embalagem).length) return `Falta indicar: ${camposEmbalagem(p).map((k) => ROTULO[k][0].toLowerCase()).join(" ou ")}.`;
+      if (!Object.keys(embalagem).length) return `Falta indicar o que traz a embalagem: ${camposPrincipais(p).map((k) => ROTULO[k][0].toLowerCase()).join(" ou ")}.`;
       const inteiro = (n, r) => {
         const v = valorNumero(f, n, r, { obrigatorio: true, min: 1 });
         if (!Number.isInteger(v)) throw new Error(`${r} tem de ser um número inteiro.`);
@@ -204,7 +248,7 @@ function gerirCategorias() {
 }
 
 export const acoes = {
-  "criar-produto": () => formProduto(null),
+  "criar-produto": (_, ui) => formProduto(null, { nome: ui.pesquisa }),
   "gerir-categorias": gerirCategorias,
   "abrir-produto": (el, ui) => ui.ir("catalogo", { produto: el.dataset.id }),
   "fechar-produto": (_, ui) => ui.ir("catalogo", { produto: null }),

@@ -108,3 +108,30 @@ export function lerCupao(texto, categorias, hoje) {
   else if (/toda a loja|total da compra|todas as compras|em compras/i.test(t)) c.ambito = "loja_inteira";
   return c;
 }
+
+// Preenchimento automático ao criar um produto: [palavras, corredor, unidade, quantidade, peso escorrido].
+const PALPITES = [
+  [/amaciador|roupa|maquina.*loica|capsulas/, "limpeza-casa", "dose", 40],
+  [/papel (higienico|de cozinha)|rolo/, "limpeza-casa", "rolo", 6],
+  [/fralda|toalhita|penso|tampoe|cotonete|lamina/, "higiene-pessoal", "un", 20],
+  [/saco|esponja|guardanapo|pilha|lampada|pano/, "limpeza-casa", "un", 10],
+  [/detergente|lixivia|limpa|multiusos|desinfetante/, "limpeza-casa", "L", 1],
+  [/champo|gel de banho|sabonete|desodorizante|pasta de dentes|elixir|condicionador|creme/, "higiene-pessoal", "L", 0.4],
+  [/^ovo/, "laticinios-ovos", "un", 12],
+  [/^leite|natas|bebida (vegetal|de)/, "laticinios-ovos", "L", 1],
+  [/queijo|manteiga|iogurte|requeijao|fiambre|presunto/, "laticinios-ovos", "kg", 0.2],
+  [/agua|sumo|refrigerante|cerveja|vinho|\bcola\b|ice tea|nectar/, "bebidas", "L", 1.5],
+  [/azeite|oleo|vinagre/, "mercearia", "L", 0.75],
+  [/conserva|atum|sardinha|cavala|grao|feijao|milho|cogumelo|azeitona|enlatad/, "mercearia", "kg", 0.4, true],
+  [/congelad|pescada|salmao|camarao|bacalhau|peixe|dourada|robalo|polvo|lula/, "talho-peixaria", "kg", 0.8, true],
+  [/frango|peru|porco|vaca|carne|bife|hamburguer|salsicha|borrego|costeleta/, "talho-peixaria", "kg", 0.5],
+  [/^pao|bolacha|tosta|croissant|bolo|broa/, "padaria", "kg", 0.5],
+  [/^alface|^couve|^repolho/, "fruta-legumes", "un", 1],
+  [/couve|espinafre|pepino|courgette|abobora|pimento|batata|cebola|alho|cenoura|tomate|brocolo|\bmacas?\b|\bperas?\b|banana|laranja|limao|uva|morango|kiwi|melao|melancia|manga|abacate|ananas|fruta|legume/, "fruta-legumes", "kg", 1],
+];
+/** O que se sabe de um produto só pelo nome. */
+export function adivinharProduto(nome, categorias) {
+  const t = semAcentos(nome.trim());
+  const [, categoria, metrica, quantidade, escorrido] = PALPITES.find(([r]) => r.test(t)) ?? [null, "mercearia", "kg", 1];
+  return { categoria: (categorias.find((c) => c.id === categoria) ?? categorias[0])?.id, metrica, quantidade, usa_peso_escorrido: !!escorrido };
+}

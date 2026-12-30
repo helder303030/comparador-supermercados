@@ -32,6 +32,8 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Exportar/Importar JSON (backup local)
 - [x] Registo de talão por texto colado ou PDF, com confirmação
 - [x] Promoções e formas de pagamento separadas, a pedido do utilizador
+- [x] Produtos em quadrados com imagem, por corredor, e novo produto só com o nome
+- [ ] Atualizar o catálogo com as faturas do utilizador (dados pessoais e preços fora do Git)
 - [x] Separador Listas: várias listas com data e hora, gravação automática, editar, repetir e apagar
 - [x] Descontos por perguntas (forma de pagamento → ACP → 15/15 editável → 3€/30€ → cupões)
 - [x] Carteira de cartões com cashback, limite mensal e registo de pagamentos
@@ -42,6 +44,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 
 - [x] Leve X Pague Y / 2.ª unidade: sugere levar mais 1 ou 2 quando compensa, também noutra marca, com botão para mudar a lista
 - [x] Escolher a quantidade pedida e mostrar em nota o formato maior que fique mais barato por kg
+- [x] Nota contra a ilusão do preço (menos doses, embalagens diferentes entre lojas)
 - [ ] Histórico, reduflação e falsas promoções
 - [ ] Alerta de formatos "poupança" enganosos
 - [ ] Alerta de enchimento de patamar
@@ -65,6 +68,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [ ] **Para mais logo:** correr o teste no PC (Windows) e analisar o resultado
 - [ ] Servidor MCP local com Playwright e Service Account
 - [ ] Links de pesquisa por loja
+- [ ] Trazer a imagem do produto juntamente com o preço
 - [ ] Ler os cupões da conta em cartaocontinente.pt (sessão iniciada pelo utilizador)
 - [ ] Fila de pedidos da PWA no Firestore
 - [ ] `atualizar_precos`

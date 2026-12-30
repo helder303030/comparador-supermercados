@@ -50,6 +50,8 @@ PWA mobile-first (GitHub Pages) + Servidor MCP local (Node.js + Playwright) para
    - escolher sempre o mais barato por kg, L, dose, rolo ou unidade, nunca pelo preço da embalagem, entre as que servem a quantidade pedida (até 25% a mais);
    - um formato maior e mais barato por kg não substitui o pedido: aparece como nota ("se levares 5 kg, fica a x €/kg");
    - Leve X Pague Y: sugerir levar mais 1 ou 2 quando compensa, incluindo trocar de marca;
+   - comparar por todas as medidas que a embalagem indicar; nunca pedir ao utilizador para escolher "comparar por";
+   - nota contra a ilusão do preço: mais barato na etiqueta ou por litro, mas com menos doses e mais caro por dose;
    - histórico de preços/reduflação;
    - formatos "poupança" enganosos;
    - alerta de "falta pouco para o patamar", com sugestões de `enchimento_patamar`.

@@ -140,3 +140,33 @@ div.passo:not(.lado) { display: grid; gap: 16px; }
 .listas .acoes { margin: 0; }
 .aberta { color: var(--acento); font-weight: 600; }
 .alerta .acoes { margin: 10px 0 0; }
+/* Produtos sempre à vista, por corredor */
+.corredores { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px; }
+.corredores::-webkit-scrollbar { display: none; }
+.corredores .chip { flex: none; }
+.grupo > h2 { font-size: .95rem; color: var(--suave); padding: 14px 16px 6px; }
+section.grupo { gap: 0; }
+.grupo > h2 + ul > li:first-child { border-top: 0; }
+.grupo .visto > span { flex: 1; }
+.produto.ativo { background: var(--tom); }
+.produto .quantidade { justify-content: flex-end; }
+input[type=checkbox].juntar { appearance: none; width: 36px; height: 36px; display: grid; place-content: center; border: 1px solid var(--linha); border-radius: 50%; background: var(--papel); color: var(--acento); cursor: pointer; }
+.juntar::before { content: "+"; font-size: 1.4rem; font-weight: 600; line-height: 1; }
+input[type=checkbox].juntar:checked { background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); }
+.juntar:checked::before { content: "✓"; font-size: 1.05rem; }
+.linha > .pontos { flex: none; display: flex; gap: 5px; }
+.corpo-extra { display: grid; gap: 14px; }
+.ladrilhos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; padding: 6px 12px 14px; }
+.ladrilhos > li { border: 1px solid var(--linha) !important; border-radius: 12px; padding: 10px; min-width: 0; }
+.ladrilhos > li.ativo { border-color: var(--acento) !important; }
+.ladrilho { position: relative; display: grid; gap: 6px; cursor: pointer; }
+.ladrilho .nome { font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.ladrilho .juntar { position: absolute; top: 0; right: 0; }
+.imagem { display: grid; place-items: center; font-size: 3rem; line-height: 1; height: 84px; }
+.imagem img { max-width: 100%; height: 84px; object-fit: contain; border-radius: 8px; background: #fff; }
+.linha > .imagem { flex: none; width: 44px; height: 44px; font-size: 1.8rem; } .linha > .imagem img { height: 44px; }
+.ladrilhos .chips { margin-top: 8px; gap: 6px; } .ladrilhos .chip { padding: 4px 10px; }
+.ladrilhos .quantidade { flex-wrap: wrap; justify-content: center; gap: 6px; }
+.ladrilhos .quantidade .qual { flex: 0 0 100%; font-weight: 600; font-size: .9rem; }
+.ladrilhos .quantidade .qtd { flex: 1; min-width: 36px; width: 36px; } .ladrilhos .quantidade select { width: 100%; flex: 1 0 100%; }
+.foto { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .foto .imagem { width: 84px; }

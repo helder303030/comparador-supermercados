@@ -1,5 +1,5 @@
 import { cent, euros, soma } from "./util.js";
-import { escolherVencedor, textoPrecoUnitario } from "./ofertas.js";
+import { escolherVencedor, ilusaoEntreLojas, textoPrecoUnitario } from "./ofertas.js";
 import { cupaoValido, custoPor, otimizarDescontos } from "./descontos.js";
 import { carteira, pagarCom } from "./cartoes.js";
 
@@ -73,8 +73,8 @@ function juntar(lista, chave, campos) {
   return [...m.values()].map((x) => ({ ...x, ...Object.fromEntries(campos.map((c) => [c, euros(x[c])])) }));
 }
 
-function apresentar(r) {
-  const avisos = r.linhas.flatMap((l) => l.avisos);
+function apresentar(r, entreLojas = new Map()) {
+  const avisos = r.linhas.flatMap((l) => [...l.avisos, entreLojas.get(l)].filter(Boolean));
   if (r.excesso_teto) {
     avisos.push({ tipo: "acima_do_teto", excesso: euros(r.excesso_teto),
       mensagem: "Compras acima do teto definido para esta loja" });
@@ -171,6 +171,9 @@ export function calcularOrcamento(db, itens, { hoje = hojeLocal() } = {}) {
     cartoes = r.cartoes;
     return r;
   });
+  const nomeLoja = (id) => db.lojas.find((l) => l.id === id).nome;
+  const entreLojas = new Map(itens.flatMap((item) =>
+    [...ilusaoEntreLojas(completas.flatMap((r) => r.linhas.filter((l) => l.item === item)), nomeLoja)]));
   const poupanca = unica ? custo(unica) - soma(partes, custo) : null;
   const dividir = partes.length > 1 &&
     (poupanca === null || (poupanca > 0 && poupanca >= cent(def.poupanca_minima_dividir)));
@@ -181,9 +184,9 @@ export function calcularOrcamento(db, itens, { hoje = hojeLocal() } = {}) {
   });
   return {
     criterio, sem_preco: impossiveis,
-    lojas: completas.map(apresentar),
+    lojas: completas.map((r) => apresentar(r, entreLojas)),
     melhor_loja_unica: unica?.loja ?? null,
-    divisao: { ...resumo(partes), lojas: partes.map(apresentar),
+    divisao: { ...resumo(partes), lojas: partes.map((r) => apresentar(r)),
       // Diferença real em euros, sem a penalização interna do teto rígido.
       poupanca: unica ? euros(custoPor(criterio, unica) - soma(partes, (r) => custoPor(criterio, r))) : null },
     recomendacao: { dividir, ...resumo(escolhidas), lojas: escolhidas.map((r) => r.loja) },
