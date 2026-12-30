@@ -4,7 +4,7 @@ import { chaveProduto } from "../../motor/index.js";
 import { calculo } from "../calculo.js";
 import { toast } from "../dialogos.js";
 import { planoPagamento, podeRegistar } from "./cartoes.js";
-import { semResultado, tresValores, qtdTexto } from "./orcamento.js";
+import { oportunidades, semResultado, tresValores, qtdTexto } from "./orcamento.js";
 
 export const titulo = "Lista por loja";
 export const precisaCalculo = true;
@@ -36,6 +36,7 @@ export function desenhar(ui) {
     ${lojasDoPlano(r, ui.plano).map((l) => html`<section>
       <h2 class="loja ${l.loja}">${loja(l.loja).nome}</h2>
       ${l.em_falta.length ? html`<p class="alerta">Sem preço nesta loja: ${l.em_falta.map((i) => nomeCompleto(produto(i.produto_id), i.variante)).join(", ")}</p>` : ""}
+      ${oportunidades(l)}
       ${l.taloes.map((t, i) => {
         const as = artigos(l, i);
         const feitos = as.filter((a) => estado.riscados[a.chave]).length;

@@ -47,7 +47,8 @@ PWA mobile-first (GitHub Pages) + Servidor MCP local (Node.js + Playwright) para
 7. **Cupões:** cupões com `acumula: false` não se somam; testar automaticamente e aplicar apenas o melhor. Cada cupão é usado num só talão.
 8. **Nada hardcoded:** todos os descontos, perfis, cupões ativos e tetos por loja são dinâmicos.
 9. **Regras anti-artimanhas:**
-   - Leve X Pague Y (+ aviso de oportunidade);
+   - escolher sempre o mais barato por kg, L, dose, rolo ou unidade, nunca pelo preço da embalagem;
+   - Leve X Pague Y: sugerir levar mais 1 ou 2 quando compensa, incluindo trocar de marca;
    - histórico de preços/reduflação;
    - formatos "poupança" enganosos;
    - alerta de "falta pouco para o patamar", com sugestões de `enchimento_patamar`.

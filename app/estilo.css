@@ -139,3 +139,4 @@ div.passo:not(.lado) { display: grid; gap: 16px; }
 .listas { display: grid; gap: 12px; }
 .listas .acoes { margin: 0; }
 .aberta { color: var(--acento); font-weight: 600; }
+.alerta .acoes { margin: 10px 0 0; }

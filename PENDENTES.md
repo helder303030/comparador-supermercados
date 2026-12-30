@@ -40,7 +40,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 
 ## Fase 3: Regras anti-artimanhas
 
-- [x] Leve X Pague Y / 2.ª unidade, com aviso de oportunidade (feito no motor)
+- [x] Leve X Pague Y / 2.ª unidade: sugere levar mais 1 ou 2 quando compensa, também noutra marca, com botão para mudar a lista
 - [ ] Histórico, reduflação e falsas promoções
 - [ ] Alerta de formatos "poupança" enganosos
 - [ ] Alerta de enchimento de patamar

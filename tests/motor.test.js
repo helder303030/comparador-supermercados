@@ -106,8 +106,31 @@ test("Leve 3 Pague 2: só grupos completos, com aviso de oportunidade", () => {
   assert.equal(calc(3).valor_caixa, 3);
   assert.equal(calc(4).valor_caixa, 4.5);
   assert.equal(calc(3).avisos.length, 0);
-  assert.match(calc(2).avisos[0].mensagem, /\+1 un para ativar Leve 3 Pague 2/);
+  assert.match(calc(2).avisos[0].mensagem, /Compensa levar mais 1 \(3 embalagens\): com Leve 3 Pague 2.*Pagas o mesmo/);
   assert.equal(calc(2).avisos[0].custo_extra, 0);
+});
+
+test("ganha sempre o mais barato por kg, L, dose, rolo e unidade, e não o preço da embalagem", () => {
+  for (const [id, campo] of [["arroz-agulha", "peso_kg"], ["oleo", "volume_l"], ["detergente-roupa", "doses"], ["papel-higienico", "rolos"], ["ovos", "unidades"]]) {
+    const p = semente.produtos.find((x) => x.id === id);
+    const variante = p.variantes[0] ?? null;
+    const o = (idO, preco, tam) => artigo(id, preco, { id: idO, variante, embalagem: { [campo]: tam } });
+    const db = nova([o("pequeno", 2, 1), o("medio", 5, 4), o("grande", 12, 8)]); // 2,00 · 1,25 · 1,50 por unidade
+    const l = calcularLoja(db, PD, [{ produto_id: id, variante, quantidade: 1, unidade: p.metrica }], { hoje }).linhas[0];
+    assert.equal(l.oferta_id, "medio", id);
+  }
+});
+test("sugere outra marca se, levando mais 1 ou 2, ficar mais barata", () => {
+  const promo = (leve, pague) => ({ promocao_quantidade: { tipo: "leve_pague", leve, pague } });
+  const calc = (n, p, preco = 1.2) => calcularLoja(nova([artigo("arroz-agulha", 1, { marca: "A" }), artigo("arroz-agulha", preco, { marca: "B", ...p })]),
+    PD, [pedir("arroz-agulha", n, { unidade: "kg" })], { hoje });
+  const r = calc(1, promo(3, 2));
+  assert.equal(r.valor_caixa, 1); // sem levar mais, ganha a A
+  assert.equal(r.avisos[0].mensagem, "Compensa trocar para B e levar 3 embalagens: com Leve 3 Pague 2, 0,80 €/kg em vez de 1,00. Pagas 2,40 € em vez de 1,00 €.");
+  assert.deepEqual([r.avisos[0].unidades_extra, r.avisos[0].pedido], [2, { quantidade: 3, unidade: "kg" }]);
+  assert.equal(calc(3, promo(3, 2)).avisos.length, 0); // já ativou a promoção
+  assert.equal(calc(1, promo(4, 1)).avisos.length, 0); // seriam mais 3
+  assert.equal(calc(1, promo(3, 2), 1.6).avisos.length, 0); // mesmo com a promoção não compensa
 });
 
 test("2.ª unidade -50%", () => {

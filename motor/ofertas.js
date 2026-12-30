@@ -71,20 +71,6 @@ export function custoQuantidade(oferta, n) {
   return grupos;
 }
 
-function oportunidadeQuantidade(oferta, n) {
-  const p = oferta.promocao_quantidade;
-  const tamanho = p?.tipo === "leve_pague" ? p.leve : p?.tipo === "n_unidade" ? p.n : 0;
-  if (!tamanho || oferta.a_peso || n % tamanho === 0) return null;
-  const alvo = Math.ceil(n / tamanho) * tamanho;
-  const atual = soma(custoQuantidade(oferta, n), (g) => g.valor);
-  const novo = soma(custoQuantidade(oferta, alvo), (g) => g.valor);
-  if (novo / alvo >= atual / n) return null;
-  const nome = p.tipo === "leve_pague" ? `Leve ${p.leve} Pague ${p.pague}`
-    : `${p.n}.ª unidade -${p.desconto_pct}%`;
-  return { tipo: "oportunidade_quantidade", unidades_extra: alvo - n, custo_extra: euros(novo - atual),
-    mensagem: `Oportunidade: +${alvo - n} un para ativar ${nome} e baixar o preço unitário` };
-}
-
 export function cupaoAbrange(cupao, produto, oferta) {
   if (cupao.ambito === "loja_inteira") return !produto.excluido_campanha;
   if (cupao.ambito === "categoria") return cupao.alvo === produto.categoria;
@@ -123,10 +109,12 @@ export function textoPrecoUnitario(linha) {
   return `${numeroPt(u[linha.metrica])} €/${linha.metrica}`;
 }
 
-export function criarLinha(item, produto, oferta, cupoes = []) {
+export function criarLinha(item, produto, oferta, cupoes = [], extra = 0) {
   const comparacao = metricaComparacao(oferta, produto);
   if (!comparacao) return null;
-  const { n, estimado } = embalagensNecessarias(item, oferta, produto);
+  const necessarias = embalagensNecessarias(item, oferta, produto);
+  const n = necessarias.n + extra;
+  const { estimado } = necessarias;
   const grupos = custoQuantidade(oferta, n).map((g) => ({
     ...g, retorno: Math.round(cent(oferta.retorno_cartao) * g.unidades), produto, oferta,
   }));
@@ -151,13 +139,45 @@ export function criarLinha(item, produto, oferta, cupoes = []) {
   if (estimado) {
     avisar("quantidade_estimada", "Não foi possível converter a quantidade pedida: considerada 1 embalagem");
   }
-  const oportunidade = oportunidadeQuantidade(oferta, n);
-  if (oportunidade) avisos.push({ ...oportunidade, produto_id: produto.id });
   return {
     item, produto, oferta, grupos, embalagens: n, metrica: comparacao.unidade, fiavel: comparacao.fiavel,
     doses_embalagem: conteudo(oferta, "dose"), preco_comparacao: precos_unitarios[comparacao.unidade],
     precos_unitarios, valor, avisos,
   };
+}
+
+const MAX_EXTRA = 2;
+/**
+ * Promoção de quantidade que compensa levando mais 1 ou 2 embalagens. Procura em todas as ofertas
+ * da loja, porque outra marca pode passar a ser a mais barata quando a promoção é ativada.
+ */
+function oportunidade(item, produto, vencedor, candidatas, cupoes) {
+  let melhor = null;
+  for (const { oferta, embalagens } of candidatas) {
+    if (!oferta.promocao_quantidade || oferta.a_peso) continue;
+    for (let extra = 1; extra <= MAX_EXTRA; extra++) {
+      const l = criarLinha(item, produto, oferta, cupoes, extra);
+      // Tem de baixar o preço unitário de forma visível (0,5%), e não só por arredondamentos.
+      if (l.preco_comparacao < (melhor?.l ?? vencedor).preco_comparacao * (melhor ? 1 - EPS : 0.995)) melhor = { l, extra, antes: embalagens };
+    }
+  }
+  if (!melhor) return null;
+  const { l, extra } = melhor;
+  const p = l.oferta.promocao_quantidade;
+  const nome = p.tipo === "leve_pague" ? `Leve ${p.leve} Pague ${p.pague}` : `${p.n}.ª unidade -${numeroPt(p.desconto_pct, 0)}%`;
+  const marca = l.oferta.marca || l.oferta.nome;
+  const total = `${l.embalagens} ${l.embalagens === 1 ? "embalagem" : "embalagens"}`;
+  const outra = l.oferta !== vencedor.oferta;
+  const unidade = item.unidade ?? produto.metrica;
+  const casas = vencedor.preco_comparacao < 1 ? 3 : 2;
+  const cada = unidade === "emb" ? null : conteudo(l.oferta, unidade, produto);
+  return { tipo: "oportunidade_quantidade", produto_id: produto.id, variante: item.variante ?? null, oferta_id: l.oferta.id,
+    unidades_extra: extra, custo_extra: euros(l.valor - vencedor.valor),
+    // Pedido que ativa a promoção: na unidade da lista, para valer também nas outras lojas.
+    pedido: cada ? { quantidade: Math.round(l.embalagens * cada * 1e6) / 1e6, unidade } : { quantidade: l.embalagens, unidade: "emb" },
+    mensagem: `${outra ? `Compensa trocar para ${marca || "outra marca"} e levar ${total}` : `Compensa levar mais ${extra} (${total})`}: com ${nome}, `
+      + `${numeroPt(l.preco_comparacao, casas)} €/${l.metrica} em vez de ${numeroPt(vencedor.preco_comparacao, casas)}. `
+      + (l.valor === vencedor.valor ? "Pagas o mesmo." : `Pagas ${numeroPt(euros(l.valor))} € em vez de ${numeroPt(euros(vencedor.valor))} €.`) };
 }
 
 /**
@@ -173,5 +193,8 @@ export function escolherVencedor(item, produto, ofertas, cupoes = []) {
     .filter(Boolean);
   const fiaveis = linhas.filter((l) => l.fiavel);
   const candidatas = fiaveis.length ? fiaveis : linhas;
-  return candidatas.sort((a, b) => a.preco_comparacao - b.preco_comparacao || a.valor - b.valor)[0] ?? null;
+  const vencedor = candidatas.sort((a, b) => a.preco_comparacao - b.preco_comparacao || a.valor - b.valor)[0];
+  if (!vencedor) return null;
+  const aviso = oportunidade(item, produto, vencedor, candidatas, cupoes);
+  return aviso ? { ...vencedor, avisos: [...vencedor.avisos, aviso] } : vencedor;
 }

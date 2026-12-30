@@ -1,6 +1,7 @@
 import { html, euro, numero, nomeCompleto } from "../util.js";
-import { estado, loja, produto } from "../estado.js";
+import { estado, alterar, loja, produto } from "../estado.js";
 import { calculo } from "../calculo.js";
+import { toast } from "../dialogos.js";
 import { formPreco } from "./catalogo.js";
 import { planoPagamento } from "./cartoes.js";
 
@@ -38,6 +39,10 @@ function recomendacao(r) {
     <button class="btn principal" data-ir="lojas">Ver lista para a loja</button></section>`;
 }
 
+export const aviso = (a) => html`<div class="alerta">${a.produto_id ? html`<b>${produto(a.produto_id).nome}:</b> ` : ""}${a.mensagem}${a.excesso ? ` (${euro(a.excesso)})` : ""}
+  ${a.pedido ? html`<div class="acoes"><button class="btn" data-acao="aproveitar" data-id="${a.produto_id}" data-v="${a.variante ?? ""}" data-q="${a.pedido.quantidade}" data-u="${a.pedido.unidade}">Pôr na lista</button></div>` : ""}</div>`;
+export const oportunidades = (l) => l.avisos.filter((a) => a.pedido).map(aviso);
+
 export function desenhar(ui) {
   const vazio = semResultado();
   if (vazio) return vazio;
@@ -48,7 +53,7 @@ export function desenhar(ui) {
       ${l.linhas.length ? tresValores(l) : ""}
       ${l.em_falta.length ? html`<p class="alerta">${l.linhas.length ? "Total parcial: f" : "F"}alta o preço de ${l.em_falta.length} ${l.em_falta.length === 1 ? "artigo" : "artigos"}.</p>
         <div class="chips">${l.em_falta.map((i) => html`<button class="chip" data-acao="preco-em-falta" data-id="${i.produto_id}" data-v="${i.variante ?? ""}" data-loja="${l.loja}">+ ${nomeItem(i)}</button>`)}</div>` : ""}
-      ${l.avisos.map((a) => html`<p class="alerta">${a.produto_id ? html`<b>${produto(a.produto_id).nome}:</b> ` : ""}${a.mensagem}${a.excesso ? ` (${euro(a.excesso)})` : ""}</p>`)}
+      ${l.avisos.map(aviso)}
       ${l.linhas.length ? html`<details data-det="orc-${l.loja}" ${ui.abertos.has(`orc-${l.loja}`) ? html`open` : ""}><summary>Contas e artigos escolhidos</summary>
         <dl class="contas">${[["Compras", l.valor_compras], ["Conta para bónus", l.valor_elegivel], ["Taxa de entrega", l.taxa_entrega], ["Cashback", -l.cashback],
           ["Saldo em loja", -l.retorno_loja], ["Combustível", -l.retorno_combustivel]].filter(([, v], i) => i === 0 || v).map(([t, v]) => html`<div><dt>${t}</dt><dd>${euro(v)}</dd></div>`)}</dl>
@@ -59,6 +64,13 @@ export function desenhar(ui) {
 }
 
 export const acoes = {
+  aproveitar: (el) => {
+    alterar((e) => {
+      const i = e.lista.find((x) => x.produto_id === el.dataset.id && (x.variante ?? "") === el.dataset.v);
+      if (i) Object.assign(i, { quantidade: Number(el.dataset.q), unidade: el.dataset.u });
+    });
+    toast("Quantidade mudada na lista");
+  },
   "preco-em-falta": (el) => {
     const p = produto(el.dataset.id);
     formPreco({ ...p, variante_padrao: el.dataset.v || null }, el.dataset.loja);
