@@ -64,6 +64,16 @@ PWA mobile-first (GitHub Pages) + Servidor MCP local (Node.js + Playwright) para
 
 12. **Loja e marca por produto:** um produto pode ser só de certas lojas e só de marca própria ou de uma marca (`motor/escolhas.js`). Vai sempre para essa loja, mesmo mais caro ou sem preço, e o resto da lista continua a ser comparado. Avisar quando se vai a uma loja por muito pouco. As compras podem ser em dias diferentes: o que já foi riscado não muda de loja.
 13. **À espera de promoção:** produtos que ainda não fazem falta ficam fora da lista e do total até haver uma promoção (qualquer uma) ou estarem a acabar (`motor/espera.js`). Só saem quando comprados ou retirados à mão.
+14. **Na loja, as contas têm de bater certo antes da caixa** (plano apresentado em 30/12/2026, ainda por fazer: ver `PENDENTES.md`). Tudo no separador Loja, ao tocar no nome do artigo; o visto só risca.
+   - **Fora do plano:** juntar um artigo na loja, do catálogo ou só com nome e preço. Vai logo para o carrinho, fica preso a essa loja, só vale para esta compra e refaz total e bónus.
+   - **Preço diferente na prateleira:** o preço corrigido **substitui** o lido do site, também quando é mais alto, com a nota "corrigido por ti". Se ficar mais caro do que noutra loja, avisar, sem mudar o artigo de loja.
+   - **A peso:** escrever o peso da balança ou o valor da etiqueta (o mais certo). Até lá, o valor é estimado ("≈", "por pesar"). O peso real só vale para esta compra; a quantidade habitual não muda.
+   - **Totais por talão:** no carrinho a pagar agora (com descontos e forma de pagamento), total previsto e o que falta confirmar; "Contas certas" só quando não faltar nada.
+   - O que já está no carrinho **não muda de talão** nem de loja.
+   - Tudo passa para os outros telemóveis.
+   - Por confirmar pelo utilizador: o preço corrigido vale até o site mostrar um preço diferente do que tinha, no máximo 7 dias; os artigos fora do plano contam para o limite da loja, com aviso e sem tirar nada.
+
+**Apontar sempre:** cada regra que o utilizador der ou confirmar fica escrita aqui, e o que falta fazer em `PENDENTES.md`.
 
 ## Regra de trabalho
 
