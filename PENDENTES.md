@@ -104,7 +104,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Preço na hora: interruptor para ligar e desligar
 - [ ] Preço na hora: confirmar com a conta real no telemóvel
 - [x] Continente: atalho no Chrome que traz os preços da página aberta, com escolha à mão do que não se reconhecer
-- [ ] Continente: confirmar o atalho no telemóvel real
+- [x] Continente: atalho confirmado no telemóvel real (30/12/2026)
 - [ ] Só se um site recusar tantas leituras: ler três vezes por dia apenas os artigos já usados e os favoritos, com uma lista secreta de números de artigos (precisa de novas regras do Firestore, com autorização do utilizador)
 - [x] Produtos mais comuns lidos três vezes por dia, nas duas lojas
 - [x] Todos os artigos de supermercado relidos todos os dias, e aviso quando um preço tem mais de um dia
