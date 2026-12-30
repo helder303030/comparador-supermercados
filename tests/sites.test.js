@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { lerPagina } from "../mcp-server/sites.js";
+import { lerRobots, permitido } from "../mcp-server/rede.js";
 
 // Páginas inventadas, com a estrutura verdadeira de cada site.
 test("Continente: preço, medida e PVP recomendado à parte", () => {
@@ -22,4 +23,10 @@ test("Pingo Doce: preço reduzido, embalagem e preço por kg", () => {
     <div class="product-unit"> 1 Kg | 2,54 €/Kg </div><span class="sales reduced-price"> <span class="value" content="2.54"></span> 2,54 &euro;</span>
     <span class="strike-through list"> <span class="value" content="2.98"></span></span></div></div>`);
   assert.deepEqual([a.preco, a.preco_normal, a.medida, a.por_medida], [2.54, 2.98, "1 Kg", { valor: 2.54, por: "kg" }]);
+});
+test("robots.txt: respeita as zonas excluídas e a regra mais específica", () => {
+  const r = lerRobots("User-agent: Outro\nDisallow: /\n\nUser-agent: *\nDisallow: /pesquisa\nDisallow: *q=*\nDisallow: /*?start=\nAllow: /*.js$\nDisallow: /cart\n");
+  const ver = (c) => permitido(r, c);
+  assert.deepEqual(["/pesquisa/?q=arroz", "/x?q=1", "/a/?start=24", "/cart"].map(ver), [false, false, false, false]);
+  assert.deepEqual(["/supermercado/mercearia/", "/produto/arroz-1.html", "/cart/a.js"].map(ver), [true, true, true]);
 });
