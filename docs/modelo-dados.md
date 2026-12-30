@@ -61,7 +61,7 @@ Valores em euros nos dados; o motor calcula em cêntimos. Chave de preços: `pro
 ## Definições
 
 - `criterio_comparacao`: `com_combustivel`, `sem_combustivel` ou `caixa`.
-- `teto_compras` por loja, medido antes do cartão presente. Com `teto_rigido: false` só avisa; com `true` o excedente é reencaminhado.
+- `teto_compras` por loja, medido antes do cartão presente. É o campo "Quanto queres gastar aqui?". Com `teto_rigido: false` o que passar só sai se for mais barato noutra loja; com `true` o excedente é reencaminhado.
 - `poupanca_minima_dividir`: abaixo deste valor, comprar tudo numa loja.
 
 ## Limites do motor

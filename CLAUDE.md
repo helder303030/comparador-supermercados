@@ -56,7 +56,7 @@ PWA mobile-first (GitHub Pages) + Servidor MCP local (Node.js + Playwright) para
    - formatos "poupança" enganosos;
    - alerta de "falta pouco para o patamar", com sugestões de `enchimento_patamar`.
 10. **Quantidades:** cada item da lista tem quantidade e unidade (ex.: 2 kg, 40 doses), para comparar embalagens diferentes.
-11. **Orçamento:** mostrar o cabaz completo em cada loja e, à parte, a melhor divisão entre lojas. Uma loja com preços em falta nunca é apresentada como a mais barata.
+11. **Orçamento:** mostrar o cabaz completo em cada loja e, à parte, a melhor divisão entre lojas. O utilizador indica quanto quer gastar em cada loja (ex.: 200€ no Pingo Doce, máximo do 15/15 com 2 cartões): enche-se primeiro essa loja com os artigos onde ela ganha mais, e o resto só vai para outra se for mais barato. Uma loja com preços em falta nunca é apresentada como a mais barata.
 
 ## Regra de trabalho
 

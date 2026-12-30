@@ -73,11 +73,12 @@ function juntar(lista, chave, campos) {
   return [...m.values()].map((x) => ({ ...x, ...Object.fromEntries(campos.map((c) => [c, euros(x[c])])) }));
 }
 
-function apresentar(r, entreLojas = new Map()) {
+function apresentar(r, entreLojas = new Map(), divisao = false) {
   const avisos = r.linhas.flatMap((l) => [...l.avisos, entreLojas.get(l)].filter(Boolean));
   if (r.excesso_teto) {
     avisos.push({ tipo: "acima_do_teto", excesso: euros(r.excesso_teto),
-      mensagem: "Compras acima do teto definido para esta loja" });
+      mensagem: divisao ? "Passa do que querias gastar aqui, porque o resto não compensava noutra loja. São mais"
+        : "A lista toda passa do que queres gastar aqui. São mais" });
   }
   return {
     loja: r.loja, completo: r.em_falta.length === 0, em_falta: r.em_falta, ...totais(r),
@@ -103,6 +104,26 @@ function apresentar(r, entreLojas = new Map()) {
           retorno_combustivel: euros(p.combustivel) })), artigos: [...artigos.values()] };
     }),
   };
+}
+
+const MAX_TROCAS = 60;
+
+/** Valores (cêntimos) a que compensa encher uma loja: os patamares dos seus cartões e o valor a gastar lá. */
+function metas(db, loja) {
+  const perfil = perfilAtivo(db, loja);
+  const teto = db.definicoes?.lojas?.[loja]?.teto_compras;
+  const valores = teto == null ? [] : [cent(teto)];
+  for (const p of perfil.camada_c?.patamares ?? []) {
+    if (p.ativo === false || p.max_por_cartao == null) continue;
+    for (let n = 1; n <= (perfil.num_cartoes ?? 1); n++) valores.push(Math.round((cent(limiteDoBonus(perfil, p)) * n) / (perfil.num_cartoes ?? 1)));
+  }
+  return [...new Set(valores)].filter((v) => v > 0);
+}
+/** Até que compras (euros) uma promoção com máximo por cartão ainda dá bónus, somando os cartões. */
+export function limiteDoBonus(perfil, p) {
+  const bloco = p.retorno_loja + p.retorno_combustivel;
+  if (p.max_por_cartao == null || !(bloco > 0)) return null;
+  return p.limiar * Math.max(1, Math.floor(p.max_por_cartao / bloco + 1e-9)) * (perfil.num_cartoes ?? 1);
 }
 
 const hojeLocal = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Lisbon" });
@@ -139,29 +160,69 @@ export function calcularOrcamento(db, itens, { hoje = hojeLocal() } = {}) {
   const custoPlano = (plano) => soma(lojas, (l) => custo(calc(l, daLoja(plano, l))));
   const maisBarata = (i) => disponivel[i].toSorted((a, b) => custo(calc(a, [i])) - custo(calc(b, [i])))[0];
   const base = itens.map((_, i) => maisBarata(i));
+  // Pontos de partida: cada artigo na loja onde é mais barato; tudo numa loja; e encher uma loja,
+  // com os artigos onde ela ganha mais, até cada patamar ou até ao valor que se quer lá gastar.
+  const encher = (l) => {
+    const compras = (loja, i) => calc(loja, [i]).valor_compras;
+    const vantagem = (i) => {
+      const outras = disponivel[i].filter((x) => x !== l).map((x) => compras(x, i));
+      return outras.length ? compras(l, i) / Math.max(1, Math.min(...outras)) : 0;
+    };
+    const ordem = possiveis.filter((i) => disponivel[i].includes(l)).map((i) => [i, vantagem(i)]).sort((a, b) => a[1] - b[1]).map(([i]) => i);
+    return metas(db, l).flatMap((meta) => {
+      const plano = base.map((b, i) => (b === l ? disponivel[i].filter((x) => x !== l)
+        .toSorted((a, c) => compras(a, i) - compras(c, i))[0] ?? l : b));
+      let total = 0;
+      const planos = [];
+      for (const i of ordem) {
+        if (total >= meta) break;
+        if (total + compras(l, i) > meta) planos.push([...plano]); // a última que ainda não passa
+        plano[i] = l;
+        total += compras(l, i);
+      }
+      return [...planos.slice(-1), plano];
+    });
+  };
   const partidas = [base, ...lojas.map((l) => base.map((b, i) => (disponivel[i].includes(l) ? l : b)))];
+  const cheias = lojas.flatMap(encher).map((p) => [p, custoPlano(p)]).sort((a, b) => a[1] - b[1]).slice(0, 1).map(([p]) => p);
   let melhor = null;
-  for (const partida of partidas) {
-    let plano = partida;
-    let valor = custoPlano(plano);
+  const tentar = (plano, valor, mudancas) => {
+    const novo = [...plano];
+    for (const [i, l] of mudancas) novo[i] = l;
+    let v = valor;
+    for (const l of new Set(mudancas.flatMap(([i, x]) => [x, plano[i]]))) v += custo(calc(l, daLoja(novo, l))) - custo(calc(l, daLoja(plano, l)));
+    return v < valor ? { plano: novo, valor: v } : null;
+  };
+  /** Muda um artigo de cada vez, enquanto baixar o custo. */
+  const descer = (atual) => {
     for (let melhorou = true; melhorou;) {
       melhorou = false;
       for (const i of possiveis) {
         for (const l of disponivel[i]) {
-          if (l === plano[i]) continue;
-          const novo = plano.with(i, l);
-          const origem = plano[i];
-          const v = valor - custo(calc(origem, daLoja(plano, origem))) - custo(calc(l, daLoja(plano, l))) +
-            custo(calc(origem, daLoja(novo, origem))) + custo(calc(l, daLoja(novo, l)));
-          if (v < valor) {
-            plano = novo;
-            valor = v;
-            melhorou = true;
-          }
+          const r = l !== atual.plano[i] && tentar(atual.plano, atual.valor, [[i, l]]);
+          if (r) { atual = r; melhorou = true; }
         }
       }
     }
-    if (!melhor || valor < melhor.valor) melhor = { plano, valor };
+    return atual;
+  };
+  for (const plano of [...partidas, ...cheias]) {
+    const r = descer({ plano, valor: custoPlano(plano) });
+    if (!melhor || r.valor < melhor.valor) melhor = r;
+  }
+  // Trocas de dois artigos entre lojas: acertam um patamar sem o perder a meio. Limitadas para ser rápido.
+  let tentativas = MAX_TROCAS;
+  procurar: for (let melhorou = true; melhorou;) {
+    melhorou = false;
+    for (const i of possiveis) {
+      for (const j of possiveis) {
+        const [a, b] = [melhor.plano[i], melhor.plano[j]];
+        if (j <= i || a === b || !disponivel[i].includes(b) || !disponivel[j].includes(a)) continue;
+        if (tentativas-- <= 0) break procurar;
+        const r = tentar(melhor.plano, melhor.valor, [[i, b], [j, a]]);
+        if (r) { melhor = descer(r); melhorou = true; }
+      }
+    }
   }
 
   // O limite mensal de um cartão é um só: a segunda loja recebe o que sobrou da primeira.
@@ -186,7 +247,7 @@ export function calcularOrcamento(db, itens, { hoje = hojeLocal() } = {}) {
     criterio, sem_preco: impossiveis,
     lojas: completas.map((r) => apresentar(r, entreLojas)),
     melhor_loja_unica: unica?.loja ?? null,
-    divisao: { ...resumo(partes), lojas: partes.map((r) => apresentar(r)),
+    divisao: { ...resumo(partes), lojas: partes.map((r) => apresentar(r, undefined, true)),
       // Diferença real em euros, sem a penalização interna do teto rígido.
       poupanca: unica ? euros(custoPor(criterio, unica) - soma(partes, (r) => custoPor(criterio, r))) : null },
     recomendacao: { dividir, ...resumo(escolhidas), lojas: escolhidas.map((r) => r.loja) },

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { calcularLoja, calcularOrcamento, dividirTaloes, escolherVencedor, textoPrecoUnitario, cupaoValido } from "../motor/index.js";
+import { calcularLoja, calcularOrcamento, dividirTaloes, escolherVencedor, textoPrecoUnitario, cupaoValido, limiteDoBonus } from "../motor/index.js";
 
 const semente = JSON.parse(readFileSync(new URL("../data/db.json", import.meta.url)));
 const exemplos = JSON.parse(readFileSync(new URL("./perfis-exemplo.json", import.meta.url)));
@@ -439,4 +439,30 @@ test("mostra o preço por todas as medidas e não ignora embalagens sem a medida
   const linha = (...l) => calcularLoja(nova(l), PD, [pedir("arroz-agulha")], { hoje }).linhas[0];
   assert.equal(linha(artigo("arroz-agulha", 2, { embalagem: { peso_kg: 1, unidades: 4 } })).texto_preco_unitario, "2,00 €/kg · 0,50 €/un");
   assert.equal(linha(artigo("arroz-agulha", 2, { id: "a", embalagem: { unidades: 4 } }), artigo("arroz-agulha", 2, { id: "b", embalagem: { unidades: 8 } })).oferta_id, "b");
+});
+test("enche o Pingo Doce até 200€ com o que lá ganha mais e o resto só sai se for mais barato fora", () => {
+  // [Pingo Doce, Continente]: os quatro primeiros são melhores no Pingo Doce.
+  const precos = { "arroz-agulha": [50, 60], massa: [50, 58], farinha: [50, 56], sal: [50, 55], acucar: [40, 28], alho: [30, 45] };
+  const ids = Object.keys(precos).map((id) => semente.produtos.find((p) => p.id === id)).map((p) => [p.id, p.variantes[0] ?? null]);
+  const criar = (rigido) => nova(ids.flatMap(([id, variante]) => [artigo(id, precos[id][0], { variante }), artigo(id, precos[id][1], { variante, loja: "continente" })]), (d) => {
+    const p = usarPerfil(d, `base-${PD}`);
+    p.camada_c.patamares.find((x) => x.id === "15-15").ativo = true;
+    Object.assign(d.definicoes.lojas[PD], { teto_compras: 200, teto_rigido: rigido });
+  });
+  const plano = (rigido) => calcularOrcamento(criar(rigido), ids.map(([id, variante]) => pedir(id, 1, { variante })), { hoje });
+  const de = (r, l) => r.divisao.lojas.find((x) => x.loja === l)?.linhas.map((x) => x.produto_id).sort();
+  const livre = plano(false);
+  assert.equal(livre.recomendacao.dividir, true);
+  assert.deepEqual(de(livre, "continente"), ["acucar"]);
+  assert.ok(de(livre, PD).includes("alho")); // passa dos 200€, mas fora era mais caro
+  assert.match(livre.divisao.lojas.find((x) => x.loja === PD).avisos.at(-1).mensagem, /Passa do que querias gastar aqui/);
+  const rigido = plano(true).divisao.lojas.find((x) => x.loja === PD);
+  assert.ok(rigido.valor_compras <= 200);
+  assert.equal(rigido.retorno_loja, 30); // os dois cartões continuam a chegar aos 100€
+});
+test("limite do bónus: 15/15 com 2 cartões são 200€", () => {
+  const p = semente.perfis.find((x) => x.id === "base-pingo-doce");
+  const promo = p.camada_c.patamares.find((x) => x.id === "15-15");
+  assert.equal(limiteDoBonus(p, promo), 200);
+  assert.equal(limiteDoBonus({ ...p, num_cartoes: 1 }, { ...promo, retorno_loja: 20, retorno_combustivel: 20, max_por_cartao: 40 }), 100);
 });

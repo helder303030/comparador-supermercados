@@ -39,9 +39,9 @@ function recomendacao(r) {
     <button class="btn principal" data-ir="lojas">Ver lista para a loja</button></section>`;
 }
 
-export const aviso = (a) => html`<div class="alerta">${a.produto_id ? html`<b>${produto(a.produto_id).nome}:</b> ` : ""}${a.mensagem}${a.excesso ? ` (${euro(a.excesso)})` : ""}
+export const aviso = (a) => html`<div class="alerta">${a.produto_id ? html`<b>${produto(a.produto_id).nome}:</b> ` : ""}${a.mensagem}${a.excesso ? ` ${euro(a.excesso)}.` : ""}
   ${a.pedido ? html`<div class="acoes"><button class="btn" data-acao="aproveitar" data-id="${a.produto_id}" data-v="${a.variante ?? ""}" data-q="${a.pedido.quantidade}" data-u="${a.pedido.unidade}">Pôr na lista</button></div>` : ""}</div>`;
-export const oportunidades = (l) => l.avisos.filter((a) => a.pedido).map(aviso);
+export const oportunidades = (l) => l.avisos.filter((a) => a.pedido || a.tipo === "acima_do_teto").map(aviso);
 
 export function desenhar(ui) {
   const vazio = semResultado();

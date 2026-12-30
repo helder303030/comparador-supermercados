@@ -1,6 +1,7 @@
 import { html, euro, numero, lerNumero, dataPt, hoje, novoId, uid } from "../util.js";
 import { estado, alterar, categorias, loja, produto } from "../estado.js";
 import { abrirDialogo, campo, escolha, visto, valorNumero, toast } from "../dialogos.js";
+import { limiteDoBonus } from "../../motor/index.js";
 import { lerCupao } from "../leitura.js";
 import { aplicarForma } from "../pagamento.js";
 import { seccaoCartoes, formaPagamento, acoes as acoesCartoes, mudancas as mudancasCartoes } from "./cartoes.js";
@@ -35,6 +36,18 @@ const nomePromocao = (d) => (d.valores_variaveis ? `Promoção ${numero(d.retorn
 const interruptor = (p, c) => html`<label class="visto"><input type="checkbox" role="switch" data-muda="camada" data-perfil="${p.id}" data-c="${c.k}" data-i="${c.i}" ${c.d.ativo !== false ? html`checked` : ""}>
   <span>${nomePromocao(c.d)}<small>${descrever(c)}</small></span></label>`;
 
+/** Até quanto se quer gastar na loja, com o valor que esgota os bónus dos cartões como sugestão. */
+function quantoGastar(l, p, x) {
+  const limites = (p?.camada_c?.patamares ?? []).filter((d) => d.ativo !== false).map((d) => limiteDoBonus(p, d)).filter(Boolean);
+  const sugestao = limites.length ? Math.max(...limites) : null;
+  return html`<div class="pergunta"><label class="campo"><span>Quanto queres gastar aqui? <small>(€, vazio = sem limite)</small></span>
+      <input inputmode="decimal" autocomplete="off" data-muda="gastar" data-loja="${l.id}" value="${x.teto_compras == null ? "" : numero(x.teto_compras)}"></label>
+    ${sugestao && sugestao !== x.teto_compras ? html`<button class="btn" data-acao="usar-sugestao" data-loja="${l.id}" data-v="${sugestao}">Usar ${euro(sugestao)} (máximo do bónus com ${p.num_cartoes === 1 ? "1 cartão" : `${p.num_cartoes} cartões`})</button>` : ""}
+    ${x.teto_compras == null ? "" : html`<label class="campo"><span>E o que passar?</span><select data-muda="excesso" data-loja="${l.id}">
+        <option value="">Vai para outra loja só se for mais barato</option><option value="1" ${x.teto_rigido ? html`selected` : ""}>Vai sempre para outra loja</option></select></label>
+      <p class="nota">A app enche primeiro esta loja com os produtos onde ela ganha mais. É o preço das compras, antes do desconto do cartão presente.</p>`}</div>`;
+}
+
 export function desenhar(ui) {
   const def = estado.db.definicoes;
   return html`${estado.db.lojas.map((l) => {
@@ -51,6 +64,7 @@ export function desenhar(ui) {
           <input inputmode="decimal" autocomplete="off" data-muda="valor-promocao" data-perfil="${p.id}" data-i="${c.i}" data-campo="${k}" value="${numero(c.d[k])}"></label>`)}</div>` : ""}`) : html`<p class="nota">Nenhuma promoção criada.</p>`}
       ${promocoes.some((c) => c.k === "p" && c.d.max_por_cartao != null && c.d.ativo !== false) ? html`<label class="campo"><span>Quantos cartões de cliente usas?</span><select data-muda="num-cartoes" data-perfil="${p.id}">
         ${[1, 2, 3, 4].map((n) => html`<option value="${n}" ${p.num_cartoes === n ? html`selected` : ""}>${n === 1 ? "1 cartão" : `${n} cartões (vários talões)`}</option>`)}</select></label>` : ""}
+      ${quantoGastar(l, p, x)}
       <h3>Tens cupões?</h3>
       ${cupoes.map((c) => {
         const expirado = c.validade && c.validade < hoje();
@@ -61,8 +75,8 @@ export function desenhar(ui) {
       })}
       <div class="acoes"><button class="btn" data-acao="novo-cupao" data-loja="${l.id}">+ Adicionar cupão</button></div>
       <details data-det="mais-${l.id}" ${ui.abertos.has(`mais-${l.id}`) ? html`open` : ""}><summary>Mais opções</summary>
-        <p class="nota">Entrega ${euro(x.taxa_entrega)} · ${x.teto_compras == null ? "sem teto de compras" : `teto ${euro(x.teto_compras)} (${x.teto_rigido ? "obrigatório" : "só avisa"})`}</p>
-        <div class="acoes"><button class="btn" data-acao="regras-loja" data-loja="${l.id}">Entrega e teto</button>
+        <p class="nota">Entrega ${euro(x.taxa_entrega)}</p>
+        <div class="acoes"><button class="btn" data-acao="regras-loja" data-loja="${l.id}">Taxa de entrega</button>
           ${p ? html`<button class="btn" data-acao="editar-perfil" data-id="${p.id}">Criar ou editar promoções</button>` : ""}</div>
         ${guardados.length > 1 ? html`<label class="campo"><span>Conjunto guardado</span><select data-muda="perfil" data-loja="${l.id}">
           ${guardados.map((y) => html`<option value="${y.id}" ${p?.id === y.id ? html`selected` : ""}>${y.nome}</option>`)}</select></label>` : ""}</details></section>`;
@@ -217,6 +231,7 @@ function formCupao(c, lojaId) {
 }
 
 export const acoes = {
+  "usar-sugestao": (el) => alterar((e) => { e.db.definicoes.lojas[el.dataset.loja].teto_compras = Number(el.dataset.v); }),
   ...acoesCartoes,
   "editar-perfil": (el) => { const p = estado.db.perfis.find((x) => x.id === el.dataset.id); formPerfil(p, p.loja); },
   "novo-cupao": (el) => formCupao(null, el.dataset.loja),
@@ -226,11 +241,9 @@ export const acoes = {
     const x = estado.db.definicoes.lojas[id];
     abrirDialogo({
       titulo: loja(id).nome,
-      corpo: html`${campo("Taxa de entrega", "taxa", x.taxa_entrega || "", { tipo: "numero", sufixo: "€", ajuda: "Vazio para loja física ou recolha" })}
-        ${campo("Teto de compras", "teto", x.teto_compras, { tipo: "numero", sufixo: "€, opcional", ajuda: "Ex.: 200 para aproveitar o 15/15 com 2 cartões" })}
-        ${visto("Nunca passar do teto", "rigido", x.teto_rigido, { ajuda: "Desligado: avisa, mas mantém os artigos nesta loja se continuar mais barato" })}`,
+      corpo: html`${campo("Taxa de entrega", "taxa", x.taxa_entrega || "", { tipo: "numero", sufixo: "€", ajuda: "Vazio para loja física ou recolha" })}`,
       guardar: (f) => {
-        const novo = { taxa_entrega: valorNumero(f, "taxa", "Taxa de entrega") ?? 0, teto_compras: valorNumero(f, "teto", "Teto de compras", { min: 0.01 }), teto_rigido: f.elements.rigido.checked };
+        const novo = { taxa_entrega: valorNumero(f, "taxa", "Taxa de entrega") ?? 0 };
         alterar((e) => Object.assign(e.db.definicoes.lojas[id], novo));
       },
     });
@@ -242,6 +255,13 @@ export const acoes = {
   }),
 };
 export const mudancas = {
+  gastar: (el) => {
+    const n = lerNumero(el.value);
+    const valido = n === null || n > 0;
+    if (!valido) toast("Escreve um valor válido");
+    alterar((e) => { if (valido) e.db.definicoes.lojas[el.dataset.loja].teto_compras = n; });
+  },
+  excesso: (el) => alterar((e) => { e.db.definicoes.lojas[el.dataset.loja].teto_rigido = !!el.value; }),
   ...mudancasCartoes,
   perfil: (el) => alterar((e) => { e.db.definicoes.perfis_ativos[el.dataset.loja] = el.value; }),
   camada: (el) => alterar((e) => {
