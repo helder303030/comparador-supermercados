@@ -259,12 +259,19 @@ function aprender(e, codigo, lojaId, o, p, tipo) {
   Object.assign(c, { nome: o.nome || p?.nome || "", produto_id: p && !p.id.startsWith("extra-") ? p.id : c.produto_id ?? null, variante: o.variante ?? null, em: { ...c.em, [lojaId]: limpa(o) } }, tipo && { tipo });
 }
 /** O artigo guardado, com o preço atual se a app ainda o conhecer. */
-function atualizada(o) {
+async function atualizada(o, codigo, lojaId) {
   const id = o.corrige?.id ?? o.id;
   const viva = ofertas().find((x) => (x.corrige?.id ?? x.id) === id);
   if (viva) return viva;
-  const a = lidos.artigos?.artigos.find((x) => id === `art-${x.loja}-${x.id}`);
-  return a && !o.corrige ? ofertaDoArtigo(a) : o;
+  if (o.corrige) return o;
+  const eEste = (x) => id === `art-${x.loja}-${x.id}`;
+  let a = lidos.artigos?.artigos.find(eEste);
+  // Não vem nos corredores: vê-se na leitura artigo a artigo, sem fazer esperar quem está na loja.
+  if (!a && id.startsWith("art-")) {
+    const pelaLeitura = lojaId === "auchan" ? artigoDoCodigo(codigo).then((x) => (x && eEste(x) ? x : null)) : carregarNomes([lojaId]).then(() => todosArtigos().find(eEste));
+    a = await Promise.race([pelaLeitura.catch(() => null), new Promise((r) => setTimeout(r, 5000, null))]);
+  }
+  return a ? ofertaDoArtigo(a) : o;
 }
 
 async function identificar(codigo, lojaId) {
@@ -274,7 +281,7 @@ async function identificar(codigo, lojaId) {
   const c = estado.db.codigos.find((x) => x.id === id);
   // Se noutro artigo desta loja a etiqueta traz o valor (ou o peso), nesta também.
   const tipo = c?.tipo ?? (etiqueta && estado.db.codigos.find((x) => x.tipo && x.id.startsWith(`${id.slice(0, lojaId.length + 3)}`))?.tipo) ?? null;
-  if (c?.em?.[lojaId]) return formArtigo({ lojaId, oferta: atualizada(c.em[lojaId]), codigo, etiqueta, tipo });
+  if (c?.em?.[lojaId]) return formArtigo({ lojaId, oferta: await atualizada(c.em[lojaId], codigo, lojaId), codigo, etiqueta, tipo });
   const a = etiqueta ? null : await artigoDoCodigo(codigo);
   if (a && lojaId === "auchan") return formArtigo({ lojaId, oferta: ofertaDoArtigo(a), codigo, etiqueta, tipo });
   escolherArtigo(lojaId, { codigo, etiqueta, tipo, conhecido: a?.nome ?? c?.nome ?? null, produto_id: c?.produto_id ?? (a && ofertaDoArtigo(a).produto_id) ?? null, falhou });
