@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { LOJAS, compactar, eConsumivel, porLer } from "../mcp-server/codigos.js";
+import { LOJAS, compactar, eConsumivel, porLer, progresso } from "../mcp-server/codigos.js";
 
 const B = "https://www.auchan.pt/pt";
 const ha = (d) => new Date(Date.now() - d * 864e5).toISOString().slice(0, 10);
@@ -11,6 +11,7 @@ test("leitura de todos os artigos: catálogo e supermercado primeiro, sem repeti
   assert.equal(todos.size, 6);
   assert.deepEqual(fila.map((x) => x.n), ["2", "3", "1", "6", "4"]);
   assert.match(fila[0].u, /sumos-e-nectares/);
+  assert.deepEqual(progresso(todos, { 2: {} }, LOJAS.auchan)["bebidas-e-garrafeira"], { vistos: 1, total: 1 });
 });
 test("lista compacta para a procura por nome", () => {
   const a = (id, x) => ({ id, nome: `N${id}`, marca: "", preco_normal: 2, preco_imediato: null, embalagem: { volume_l: 0.3 }, a_peso: false, url: `${B}/a/${id}.html`, imagem: `https://i/${id}.jpg`, codigo: "5601260047108", ...x });

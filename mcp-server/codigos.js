@@ -45,6 +45,16 @@ export function porLer(enderecos, estado, { ordem, seccao, id }) {
   });
   return { fila: fila.sort((a, b) => a.vez - b.vez || a.visto.localeCompare(b.visto)), todos: porId };
 }
+/** Quantos artigos de cada secção já foram vistos: { bebidas: { vistos, total } }. */
+export function progresso(todos, estado, { seccao }) {
+  const r = {};
+  for (const [n, u] of todos) {
+    const s = (r[u.match(seccao)?.[1] ?? "outros"] ??= { vistos: 0, total: 0 });
+    s.total++;
+    if (estado[n]) s.vistos++;
+  }
+  return r;
+}
 const prefixo = (l) => l.reduce((a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return a.slice(0, i); }, l[0] ?? "");
 /** Lista compacta para a procura por nome: [id, nome, marca, preço, preço antes, embalagem, ao peso, endereço, imagem, código]. */
 export function compactar(artigos, gerado) {
@@ -83,6 +93,7 @@ async function percorrer(loja, pasta, fim) {
   const artigos = Object.values(estado).filter((a) => a.nome).map((a) => ({ ...criarArtigo({ ...a, loja }), id: a.id, nome: a.nome, marca: a.marca ?? "", codigo: a.codigo, url: a.url, imagem: a.imagem ?? null, preco_normal: a.preco_normal ?? a.preco,
     preco_imediato: a.preco_normal ? a.preco : null }));
   await gravar(`${pasta}/nomes-${loja}.json`, compactar(artigos.filter((a) => a.embalagem), new Date().toISOString()));
+  await gravar(`${pasta}/progresso-${loja}.json`, { quando: new Date().toISOString(), seccoes: progresso(todos, estado, c) });
   if (loja === "auchan") {
     await mkdir(`${pasta}/ean`, { recursive: true });
     const partes = Array.from({ length: 100 }, () => ({}));

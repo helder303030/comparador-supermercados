@@ -25,14 +25,14 @@ jobs:
           if git ls-remote --exit-code "$remoto" codigos > /dev/null; then git clone -q --depth 1 -b codigos "$remoto" lidos; else mkdir lidos; fi
           rm -rf lidos/.git
           # Publica ao fim de cada parte, para nada se perder se a leitura for interrompida.
-          for minutos in 25 80 80 70; do
+          for minutos in 25 45 45 45 45 45; do
             node mcp-server/codigos.js lidos "$minutos"
             (
               cd lidos
               git init -q -b codigos
               git config user.name "github-actions[bot]"
               git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-              git add estado-*.json nomes-*.json ean
+              git add estado-*.json nomes-*.json progresso-*.json ean
               git commit -qm "Artigos lidos em $(date -u +%FT%H:%MZ)"
               git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -qf "$remoto" codigos
               rm -rf .git
