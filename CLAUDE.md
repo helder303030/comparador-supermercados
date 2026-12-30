@@ -26,7 +26,7 @@ PWA mobile-first (GitHub Pages) + Servidor MCP local (Node.js + Playwright) para
 - `mcp-server/`: servidor local. Não duplicam cálculos.
 - A PWA não fala diretamente com o MCP: deixa o pedido no Firestore, tratado quando o PC e o Claude estiverem ligados.
 - Talões e cupões: ler texto colado e PDF com texto; fotos exigem sempre confirmação do utilizador.
-- Os preços podem sempre ser introduzidos à mão: a recolha automática é frágil. Não contornar bloqueios dos sites. O pagamento é sempre feito pelo utilizador.
+- Os preços podem sempre ser introduzidos à mão: a recolha automática é frágil. Não contornar bloqueios dos sites. Respeitar o `robots.txt`: o Continente e o Auchan não permitem pesquisa automática, por isso usam-se páginas de categoria e de produto, poucas e devagar, com identificação própria. O pagamento é sempre feito pelo utilizador.
 
 ## Regras críticas
 

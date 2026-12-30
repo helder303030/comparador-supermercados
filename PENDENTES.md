@@ -72,7 +72,11 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 ## Fase 5: Servidor MCP local + Playwright
 
 - [x] Teste de viabilidade dos sites preparado (`mcp-server/TESTAR-SITES.bat`)
-- [ ] **Para mais logo:** correr o teste no PC (Windows) e analisar o resultado
+- [x] Teste dos sites feito a partir da nuvem (30/12/2026): Continente, Pingo Doce e Auchan devolvem preço, embalagem e imagem nas páginas de categoria, a um programa que se identifica. O teste no PC deixa de ser preciso
+- [x] Leitor das páginas de categoria das três lojas (`mcp-server/sites.js`), com testes
+- [ ] Decidir onde corre a leitura diária (GitHub todos os dias ou PC)
+- [ ] Ligar cada produto do catálogo às categorias de cada loja e escolher os artigos certos
+- [ ] Mostrar os preços e as imagens na app
 - [ ] Servidor MCP local com Playwright e Service Account
 - [ ] Links de pesquisa por loja
 - [ ] Trazer do site a imagem de cada produto, juntamente com o preço (procurar pelos nomes em `referencias`; prever imagem por variante)
