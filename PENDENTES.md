@@ -40,6 +40,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Catálogo genérico alargado (161 produtos), que chega sozinho a quem já usa a app
 - [x] Lista de compras recebida num link (`#lista=…`)
 - [x] Leitor de talões também com o formato do Continente
+- [x] Corredores recolhidos por defeito, um aberto de cada vez (Lista e Catálogo)
 - [x] Separador Listas: várias listas com data e hora, gravação automática, editar, repetir e apagar
 - [x] Descontos por perguntas (forma de pagamento → ACP → 15/15 editável → 3€/30€ → cupões)
 - [x] Carteira de cartões com cashback, limite mensal e registo de pagamentos

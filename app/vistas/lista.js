@@ -1,10 +1,10 @@
 import { html, numero, lerNumero, NOME_UNIDADE, semAcentos } from "../util.js";
-import { estado, alterar, categorias, produto, novoItem, chaveItem } from "../estado.js";
+import { estado, alterar, produto, novoItem, chaveItem } from "../estado.js";
 import { imagem } from "../imagem.js";
 import { toast } from "../dialogos.js";
 import { formProduto } from "./catalogo.js";
 import { faixaLista } from "./listas.js";
-import { corredores, filtrarProdutos, acoes as acoesCorredores } from "./corredores.js";
+import { corredores, filtroLista, filtrarProdutos, acoes as acoesCorredores } from "./corredores.js";
 
 export const titulo = "Lista de compras";
 const PASSO = { kg: 0.25, L: 0.5, dose: 10, rolo: 2, un: 1, emb: 1 };
@@ -39,9 +39,11 @@ export function desenhar(ui) {
   return html`${faixaLista()}
     <div class="barra"><input type="search" id="pesquisa" placeholder="Procurar produto" aria-label="Procurar produto" value="${ui.pesquisa}">
       <button class="btn" data-acao="novo-produto">+ Novo</button></div>
-    ${corredores(ui, { naLista: n })}
-    ${categorias().map((c) => html`<section class="grupo" data-cat="${c.id}"><h2>${c.nome}</h2>
-      <ul class="ladrilhos">${estado.db.produtos.filter((p) => p.categoria === c.id).map(linha)}</ul></section>`)}
+    ${filtroLista(ui, n)}
+    ${corredores(ui, { classe: "ladrilhos", linha, nota: (ps) => {
+      const na = ps.filter((p) => estado.lista.some((i) => i.produto_id === p.id)).length;
+      return na ? html`<b>${na} na lista</b>` : ps.length;
+    } })}
     <div class="vazio" id="sem-resultados" hidden><p>Nenhum produto com esse nome.</p><button class="btn principal" data-acao="novo-produto">+ Criar e juntar à lista</button></div>
     ${n ? html`<div class="resumo"><button class="btn" data-acao="guardar-lista">Guardar</button>
       <button class="btn principal" data-ir="orcamento">Comparar ${n} ${n === 1 ? "artigo" : "artigos"}</button></div>` : ""}`;

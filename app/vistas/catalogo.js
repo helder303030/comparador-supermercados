@@ -20,14 +20,12 @@ export function desenhar(ui) {
     <div class="barra"><button class="btn principal" data-acao="criar-produto">+ Novo produto</button>
       <button class="btn" data-acao="gerir-categorias">Categorias</button></div>
     <input type="search" id="pesquisa" placeholder="Procurar produto" aria-label="Procurar produto" value="${ui.pesquisa}">
-    ${corredores(ui)}
-    ${categorias().map((c) => html`<section class="grupo" data-cat="${c.id}"><h2>${c.nome}</h2>
-      <ul>${estado.db.produtos.filter((x) => x.categoria === c.id).map((x) => {
+    ${corredores(ui, { nota: (ps) => ps.length, linha: (x) => {
         const ofertas = estado.db.ofertas.filter((o) => o.produto_id === x.id);
         return html`<li data-nome="${semAcentos(`${x.nome} ${x.variantes.join(" ")}`)}"><button class="linha" data-acao="abrir-produto" data-id="${x.id}">
           ${imagem(x)}<span>${x.nome}<small>${ofertas.length ? `${ofertas.length} ${ofertas.length === 1 ? "preço" : "preços"}` : "Sem preços"}</small></span>
           <span class="pontos">${estado.db.lojas.filter((l) => ofertas.some((o) => o.loja === l.id)).map((l) => html`<i class="loja ${l.id}" title="${l.nome}"></i>`)}</span></button></li>`;
-      })}</ul></section>`)}
+    } })}
     <div class="vazio" id="sem-resultados" hidden><p>Nenhum produto com esse nome.</p><button class="btn principal" data-acao="criar-produto">+ Criar</button></div>`;
 }
 export const depois = (raiz, ui) => { if (!ui.produto) filtrarProdutos(raiz, ui); };
