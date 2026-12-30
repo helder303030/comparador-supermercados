@@ -1,3 +1,4 @@
+import "./compat.js";
 import { calcularOrcamento, pouparPorArtigo } from "../motor/index.js";
 onmessage = ({ data }) => {
   try {

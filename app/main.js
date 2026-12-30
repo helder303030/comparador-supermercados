@@ -1,3 +1,4 @@
+import "./compat.js";
 import { carregar, aoMudar, estado, alterar, juntarEm, atualizarCatalogo } from "./estado.js";
 import { lerLigacao, abrirLista } from "./listas.js";
 import { garantirCalculo } from "./calculo.js";
@@ -39,6 +40,7 @@ function desenhar(remoto = false) {
   const v = VISTAS[ui.vista];
   const ativo = document.activeElement;
   const foco = identidade(ativo);
+  const cursor = foco && ativo.matches("input") ? ativo.selectionStart : null;
   // Se a mudança veio do outro telemóvel, não perder o que está a ser escrito aqui.
   const escrito = remoto === true && foco && ativo.matches("input:not([type=checkbox])") ? ativo.value : null;
   if (v.precisaCalculo && estado.lista.length && !garantirCalculo(() => desenhar()) && raiz.dataset.vista === ui.vista) {
@@ -56,6 +58,8 @@ function desenhar(remoto = false) {
     const el = [...raiz.querySelectorAll("button,input,select")].find((x) => identidade(x) === foco);
     if (el && escrito !== null) el.value = escrito;
     el?.focus({ preventScroll: true });
+    // Manter o cursor onde estava, senão as letras seguintes entram no início.
+    if (el && cursor !== null) try { el.setSelectionRange(cursor, cursor); } catch { /* campos numéricos não deixam */ }
   }
 }
 
