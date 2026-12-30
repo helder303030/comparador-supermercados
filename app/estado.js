@@ -88,6 +88,23 @@ export function receber(x) {
 }
 export const substituir = (x) => { const n = normalizar(x); alterar((e) => Object.assign(e, n)); };
 
+/** Junta produtos e preços de um ficheiro ao que já existe, sem apagar nem trocar o que cá está. */
+export function juntarEm(e, { produtos = [], ofertas = [] }) {
+  const catalogo = e.db.produtos;
+  for (const p of produtos) {
+    if (typeof p?.id !== "string" || typeof p.nome !== "string" || !["kg", "L", "dose", "rolo", "un"].includes(p.metrica)) throw new Error("O ficheiro tem um produto inválido.");
+    const existe = catalogo.find((x) => x.id === p.id);
+    if (existe) { if (existe.variantes.length) mudarVariantes(e, existe, [...new Set([...existe.variantes, ...(p.variantes ?? [])])]); }
+    else catalogo.push({ variantes: [], variante_padrao: null, quantidade_padrao: 1, ...p, categoria: e.db.categorias.some((c) => c.id === p.categoria) ? p.categoria : e.db.categorias[0].id });
+  }
+  for (const o of [...ofertas].sort((a, b) => (a.data < b.data ? -1 : 1))) {
+    const p = catalogo.find((x) => x.id === o.produto_id);
+    if (!p || !e.db.lojas.some((l) => l.id === o.loja) || !(o.preco_normal > 0)) throw new Error("O ficheiro tem um preço inválido.");
+    gravarOferta(e, { ...o, variante: p.variantes.includes(o.variante) ? o.variante : p.variante_padrao ?? null }, { deTalao: true });
+  }
+}
+export const juntar = (f) => alterar((e) => juntarEm(e, f));
+
 export const produto = (id, e = estado) => e.db.produtos.find((p) => p.id === id);
 export const loja = (id) => estado.db.lojas.find((l) => l.id === id);
 export const chaveItem = (i) => chaveProduto(i.produto_id, i.variante);
@@ -98,10 +115,11 @@ export function novoItem(p, variante = p.variante_padrao ?? p.variantes[0] ?? nu
 }
 
 /** Grava uma oferta e acrescenta-a ao histórico (uma entrada por oferta e dia). */
-export function gravarOferta(e, oferta) {
+/** `deTalao`: um talão mais antigo do que o preço atual só entra no histórico. */
+export function gravarOferta(e, oferta, { deTalao = false } = {}) {
   const { ofertas, historico } = e.db;
   const i = ofertas.findIndex((o) => o.id === oferta.id);
-  if (i >= 0) ofertas[i] = oferta;
+  if (i >= 0) { if (!deTalao || ofertas[i].data <= oferta.data) ofertas[i] = oferta; }
   else ofertas.push(oferta);
   const registo = { oferta_id: oferta.id, loja: oferta.loja, produto_id: oferta.produto_id,
     variante: oferta.variante, marca: oferta.marca, data: oferta.data, preco_normal: oferta.preco_normal,

@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { lerTalao, lerEmbalagem, lerCupao, sugerirProduto } from "../app/leitura.js";
+import { lerTalao, lerCabecalho, nomePorExtenso, lerEmbalagem, lerCupao, sugerirProduto } from "../app/leitura.js";
 import { lerNumero, html, novoId, urlSegura } from "../app/util.js";
-import { normalizar, mudarVariantes, gravarOferta } from "../app/estado.js";
+import { juntarEm, normalizar, mudarVariantes, gravarOferta } from "../app/estado.js";
 
 const raiz = new URL("../", import.meta.url);
 const semente = () => JSON.parse(readFileSync(new URL("data/db.json", raiz)));
@@ -66,4 +66,78 @@ test("adivinharProduto: os produtos do catálogo ficam no corredor e unidade cer
   const db = semente();
   const errados = db.produtos.filter((p) => { const s = adivinharProduto(p.nome, db.categorias); return s.metrica !== p.metrica || s.categoria !== p.categoria; });
   assert.deepEqual(errados.map((p) => p.nome), []);
+});
+
+// Talão inventado, com o formato verdadeiro das faturas do Pingo Doce.
+const TALAO = `LOJA DE TESTE
+Pingo Doce - Distribuição Alimentar, S.A.
+                 Artigos
+MERCEARIA + PET FOOD
+ E B. MARIA TESTE 4X100G        2 X 1,50    3,00
+ C MAS MIL TESTE                            2,00
+         Poupança Imediata                 (0,50)
+TALHO
+ C FRANGO PEITO XX      1,000 X 6,00        6,00
+         Poupança Imediata                 (1,00)
+ C PORCO XX             0,500 X 8,00        4,00
+ C PORCO XX             0,250 X 8,00        2,00
+LEITE
+ C L UHT M/G PD 1L             12 X 0,80    9,60
+QUEIJOS
+ C QJ FLAM RAL PD 200G         2 X 1,40     2,80
+         Poupança Imediata                 (0,60)
+BEBIDAS
+ D ºÁGUA TESTE33               10 X 0,20    2,00
+ E DET LÍQUIDO TESTE 80                    20,00
+SERVICOS
+ E ENTREGA DIA SEGUINTE                     4,99
+DEPÓSITO VOLTA
+ I ºVALOR DEPÓSITO             10 X 0,10    1,00
+                 Resumo
+TOTAL                                      57,39
+TOTAL A PAGAR           55,29
+ Cartão Presente                           50,00
+Taxa        Valor s/IVA       Valor IVA Valor c/IVA
+ C 6%              10,00            0,60       10,60
+Data de emissão:05/01/2027`;
+test("lerTalao: formato verdadeiro do Pingo Doce, com poupança imediata", () => {
+  const a = lerTalao(TALAO);
+  assert.deepEqual(a.map((x) => [x.nome, x.quantidade, x.preco, x.desconto ?? 0]), [
+    ["B. MARIA TESTE 4X100G", 2, 1.5, 0], ["MAS MIL TESTE", 1, 2, 0.5], ["FRANGO PEITO XX", 1, 6, 1], ["PORCO XX", 0.75, 8, 0],
+    ["L UHT M/G PD 1L", 12, 0.8, 0], ["QJ FLAM RAL PD 200G", 2, 1.4, 0.3], ["ÁGUA TESTE33", 10, 0.2, 0], ["DET LÍQUIDO TESTE 80", 1, 20, 0]]);
+  assert.deepEqual(a.at(-1).embalagem, { doses: 80 });
+  assert.deepEqual(lerCabecalho(TALAO), { loja: "pingo-doce", data: "2027-01-05", total: 55.29 });
+  assert.equal(nomePorExtenso("QJ FLAM RAL PD 200G"), "Queijo flam ral");
+  const s = (n) => { const r = sugerirProduto(n, semente().produtos); return [r?.produto_id, r?.variante]; };
+  assert.deepEqual(s("L UHT M/G PD 1L"), ["leite", "Meio-Gordo"]);
+  assert.deepEqual(s("L UHT MAGRO PD 1L"), ["leite", "Magro"]);
+  assert.deepEqual(lerEmbalagem("BATATA XX 2K"), { peso_kg: 2 });
+  assert.deepEqual(lerEmbalagem("NECT XX 6X200M"), { volume_l: 1.2 });
+  assert.deepEqual(lerEmbalagem("FRALDA XX T2 40"), { unidades: 40 });
+});
+test("sugerirProduto não troca produtos parecidos", () => {
+  const { produtos } = semente();
+  const id = (n) => sugerirProduto(n, produtos)?.produto_id ?? null;
+  for (const n of ["LOMBOS DE SALMÃO XX", "SALS XX LATA 10U"]) assert.notEqual(id(n), "sal");
+  assert.notEqual(id("FIAMB XX PERU 400G"), "bifes-peru");
+  assert.equal(id("ÁGUA SEM GÁS PD 6L"), "agua-lisa");
+});
+test("juntar acrescenta produtos e preços sem apagar nem repetir", () => {
+  const estado = normalizar({ db: semente() });
+  const antes = estado.db.produtos.length;
+  const f = { produtos: [{ id: "teste-novo", nome: "Teste novo", categoria: "mercearia", metrica: "kg" }, { id: "sal", nome: "Outro nome", metrica: "kg", variantes: [] }],
+    ofertas: [{ id: "t1", loja: "auchan", produto_id: "teste-novo", variante: null, data: "2027-01-01", preco_normal: 2, embalagem: { peso_kg: 1 } }] };
+  juntarEm(estado, f); juntarEm(estado, f);
+  assert.equal(estado.db.produtos.length, antes + 1);
+  assert.equal(estado.db.ofertas.filter((o) => o.id === "t1").length, 1);
+  assert.equal(estado.db.produtos.find((p) => p.id === "sal").nome, semente().produtos.find((p) => p.id === "sal").nome);
+  assert.throws(() => juntarEm(estado, { produtos: [{ id: 1 }] }));
+});
+test("um talão antigo não substitui o preço mais recente, mas fica no histórico", () => {
+  const e = normalizar({ db: semente() });
+  const o = { id: "y", loja: "auchan", produto_id: "oleo", variante: null, data: "2027-01-10", preco_normal: 2 };
+  gravarOferta(e, o, { deTalao: true });
+  gravarOferta(e, { ...o, data: "2027-01-01", preco_normal: 3 }, { deTalao: true });
+  assert.equal(e.db.ofertas.find((x) => x.id === "y").preco_normal, 2);
+  assert.equal(e.db.historico.length, 2);
 });

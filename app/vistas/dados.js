@@ -1,7 +1,7 @@
-import { html, hoje, numero, uid, nomeCompleto } from "../util.js";
-import { estado, alterar, substituir, normalizar, produto, gravarOferta } from "../estado.js";
+import { html, euro, dataPt, hoje, numero, uid, novoId, nomeCompleto } from "../util.js";
+import { estado, alterar, substituir, normalizar, juntar, categorias, produto, gravarOferta } from "../estado.js";
 import { abrirDialogo, campo, escolha, valorNumero, toast } from "../dialogos.js";
-import { lerTalao, sugerirProduto } from "../leitura.js";
+import { lerTalao, lerCabecalho, nomePorExtenso, adivinharProduto, sugerirProduto } from "../leitura.js";
 import { nuvem, aoMudarNuvem, entrar, sair, tentarDeNovo } from "../nuvem.js";
 
 const CAMPO = { kg: "peso_kg", L: "volume_l", dose: "doses", rolo: "rolos", un: "unidades" };
@@ -16,6 +16,11 @@ function exportar() {
 async function importar(ficheiro) {
   let dados;
   try { dados = JSON.parse(await ficheiro.text()); } catch { throw new Error("O ficheiro não é um JSON válido."); }
+  if (dados?.tipo === "comparador-juntar") {
+    if (!confirm(`Juntar ${dados.produtos?.length ?? 0} produtos e ${dados.ofertas?.length ?? 0} preços ao que já tens? Nada é apagado.`)) return false;
+    juntar(dados);
+    return true;
+  }
   const n = normalizar(dados);
   if (!confirm(`Substituir tudo o que está neste aparelho por ${n.db.produtos.length} produtos e ${n.db.ofertas.length} preços do backup?${nuvem.email ? " Muda também nos outros aparelhos ligados." : ""}`)) return false;
   substituir(n);
@@ -50,39 +55,58 @@ function lerTalaoForm() {
       ${campo("Data da compra", "data", hoje(), { tipo: "date" })}
       <label class="campo"><span>PDF do talão</span><input type="file" name="pdf" accept="application/pdf"></label>
       <label class="campo"><span>Ou cola o texto</span><textarea name="texto" rows="6"></textarea></label>
-      <p class="nota">O talão é lido neste aparelho e não é guardado. Só ficam os preços que confirmares.</p>`,
+      <p class="nota">Se o talão indicar a loja e a data, são essas que contam. O talão é lido neste aparelho e não é guardado. Só ficam os preços que confirmares.</p>`,
     guardar: async (f) => {
       const pdf = f.elements.pdf.files[0];
-      const artigos = lerTalao(pdf ? await textoPdf(pdf) : f.elements.texto.value);
+      const texto = pdf ? await textoPdf(pdf) : f.elements.texto.value;
+      const artigos = lerTalao(texto);
+      const cab = lerCabecalho(texto);
       if (!artigos.length) return "Não encontrei artigos com preço neste texto.";
-      confirmarTalao(artigos, f.elements.loja.value, f.elements.data.value || hoje());
+      confirmarTalao(artigos, estado.db.lojas.some((l) => l.id === cab.loja) ? cab.loja : f.elements.loja.value, cab.data ?? (f.elements.data.value || hoje()));
     },
   });
 }
 
+/** Medida de um produto novo: a que o talão indica na embalagem, senão a habitual, senão à unidade. */
+function medida(a, habitual) {
+  if (a.a_peso) return "kg";
+  if (a.embalagem[CAMPO[habitual]]) return habitual;
+  return Object.keys(CAMPO).find((m) => a.embalagem[CAMPO[m]]) ?? "un";
+}
+
 function confirmarTalao(artigos, lojaId, data) {
-  const opcoes = [["", "Ignorar"], ...estado.db.produtos.flatMap((p) => (p.variantes.length ? p.variantes : [null])
+  const opcoes = [["", "Ignorar"], ["novo", "+ Criar produto novo"], ...estado.db.produtos.flatMap((p) => (p.variantes.length ? p.variantes : [null])
     .map((v) => [JSON.stringify([p.id, v]), nomeCompleto(p, v)]))];
   const existente = (a) => estado.db.ofertas.find((o) => o.loja === lojaId && o.nome === a.nome);
-  const escolhido = (v) => { const [id, variante] = JSON.parse(v); return { p: produto(id), variante }; };
+  /** Produto escolhido no artigo i; em "novo" ainda não existe no catálogo. */
+  const escolhido = (v, i, nome = nomePorExtenso(artigos[i].nome)) => {
+    if (v === "novo") {
+      const { quantidade, ...s } = adivinharProduto(nome, categorias());
+      return { p: { id: null, nome, variantes: [], variante_padrao: null, quantidade_padrao: quantidade, ...s, metrica: medida(artigos[i], s.metrica) }, variante: null };
+    }
+    const [id, variante] = JSON.parse(v);
+    return { p: produto(id), variante };
+  };
   abrirDialogo({
-    titulo: "Confirmar preços", botao: "Guardar preços",
-    corpo: html`<p class="nota">Confirma o produto e o conteúdo de cada embalagem. O que ficar em “Ignorar” não é guardado.</p>
+    titulo: `Confirmar preços · ${estado.db.lojas.find((l) => l.id === lojaId).nome}`, botao: "Guardar preços",
+    corpo: html`<p class="nota">Compra de ${dataPt(data)}. Confirma o produto e o conteúdo de cada embalagem. O que ficar em “Ignorar” não é guardado.</p>
       ${artigos.map((a, i) => {
         const o = existente(a);
         const s = o ?? sugerirProduto(a.nome, estado.db.produtos);
         return html`<fieldset class="bloco"><b>${a.nome}</b>
           ${escolha("Produto", `p${i}`, opcoes, s ? JSON.stringify([s.produto_id, s.variante ?? null]) : "")}
-          <div class="lado">${campo("Preço pago", `v${i}`, a.preco, { tipo: "numero", sufixo: a.a_peso ? "€/kg" : "€ por embalagem" })}
+          ${campo("Nome do produto novo", `n${i}`, nomePorExtenso(a.nome), { se: `p${i}=novo` })}
+          ${a.desconto ? html`<p class="nota">Em promoção: ${euro(a.preco)} menos ${euro(a.desconto)}.</p>` : ""}
+          <div class="lado">${campo("Preço pago", `v${i}`, Math.round((a.preco - (a.desconto ?? 0)) * 100) / 100, { tipo: "numero", sufixo: a.a_peso ? "€/kg" : "€ por embalagem" })}
           <label class="campo" ${a.a_peso ? html`hidden` : ""}><span>Conteúdo <small data-u="${i}"></small></span><input name="c${i}" inputmode="decimal"></label></div></fieldset>`;
       })}`,
     aoAbrir: (form) => {
       const conteudo = (i) => {
         const v = form.elements[`p${i}`].value;
         if (!v) return;
-        const { p } = escolhido(v);
+        const { p } = escolhido(v, i);
         const o = existente(artigos[i]);
-        const c = (o?.produto_id === p.id ? o.embalagem : artigos[i].embalagem)[CAMPO[p.metrica]];
+        const c = (o?.produto_id === p.id ? o.embalagem : artigos[i].embalagem)[CAMPO[p.metrica]] ?? (v === "novo" && p.metrica === "un" ? 1 : null);
         form.querySelector(`[data-u="${i}"]`).textContent = `(${p.metrica})`;
         form.elements[`c${i}`].value = c ? numero(c) : "";
       };
@@ -92,7 +116,8 @@ function confirmarTalao(artigos, lojaId, data) {
       const novos = artigos.flatMap((a, i) => {
         const v = f.elements[`p${i}`].value;
         if (!v) return [];
-        const { p, variante } = escolhido(v);
+        const { p, variante } = escolhido(v, i, f.elements[`n${i}`].value.trim());
+        if (!p.nome) throw new Error(`Falta o nome do produto novo: ${a.nome}.`);
         const pago = valorNumero(f, `v${i}`, `${a.nome} – preço`, { obrigatorio: true, min: 0.01 });
         const o = existente(a);
         const base = o?.produto_id === p.id ? o : { id: uid(), marca: "", retorno_cartao: 0, promocao_quantidade: null, esgotado: false, patrocinado: false };
@@ -100,12 +125,22 @@ function confirmarTalao(artigos, lojaId, data) {
         const embalagem = a.a_peso ? { peso_kg: 1 } : { ...a.embalagem, ...base.embalagem,
           [CAMPO[p.metrica]]: valorNumero(f, `c${i}`, `${a.nome} – conteúdo`, { obrigatorio: true, min: 0.001 }) };
         // Pagou menos do que o preço normal conhecido: foi promoção, o preço normal mantém-se.
-        const promo = base.preco_normal > pago;
-        return [{ ...base, loja: lojaId, produto_id: p.id, variante, nome: a.nome, data, a_peso: a.a_peso, embalagem, esgotado: false,
-          preco_normal: promo ? base.preco_normal : pago, preco_imediato: promo ? pago : null }];
+        const normal = a.desconto ? a.preco : base.preco_normal;
+        const promo = normal > pago;
+        return [{ ...base, loja: lojaId, produto_id: p.id, novo: p.id ? null : p, variante, nome: a.nome, data, a_peso: a.a_peso, embalagem, esgotado: false,
+          preco_normal: promo ? normal : pago, preco_imediato: promo ? pago : null }];
       });
       if (!novos.length) return "Escolhe o produto de pelo menos um artigo.";
-      alterar((e) => novos.forEach((o) => gravarOferta(e, o)));
+      alterar((e) => novos.forEach(({ novo, ...o }) => {
+        if (novo) {
+          // Dois artigos do talão com o mesmo nome novo são o mesmo produto.
+          const igual = e.db.produtos.find((x) => x.nome.toLowerCase() === novo.nome.toLowerCase());
+          o.produto_id = igual?.id ?? novoId(novo.nome, e.db.produtos.map((x) => x.id));
+          if (igual) o.variante = igual.variante_padrao ?? igual.variantes[0] ?? null;
+          else e.db.produtos.push({ ...novo, id: o.produto_id });
+        }
+        gravarOferta(e, o, { deTalao: true });
+      }));
       toast(`${novos.length} ${novos.length === 1 ? "preço guardado" : "preços guardados"}`);
     },
   });

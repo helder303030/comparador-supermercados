@@ -20,9 +20,26 @@ export function lerEmbalagem(texto) {
   if (d) e.doses = Number(d[1]);
   const r = texto.match(/(\d+)\s*(?:rolos?|rl)\b/i);
   if (r) e.rolos = Number(r[1]);
-  const un = texto.match(/(\d+)\s*(?:unidades|unid|uni|un)\b/i);
+  const un = texto.match(/(\d+)\s*(?:unidades|unid|uni|un|u|saq)\b/i);
   if (un) e.unidades = Number(un[1]);
-  return e;
+  if (Object.keys(e).length) return e;
+  // Nomes cortados pelo talão: "6X200M", "2K", "DET … 80", "FRALDA T2 40", "PD 250".
+  const c = texto.match(/(?:(\d+)\s*x\s*)?(\d+)\s*([km])$/i);
+  if (c) return c[3].toLowerCase() === "k" ? { peso_kg: (Number(c[1]) || 1) * Number(c[2]) } : { volume_l: ((Number(c[1]) || 1) * Number(c[2])) / 1000 };
+  const fim = Number(texto.match(/[a-z.\s](\d{2,4})$/i)?.[1]);
+  if (!fim) return e;
+  if (/^det\b/i.test(texto) && fim < 200) return { doses: fim };
+  if (/^(fr|fralda)\b/i.test(texto)) return { unidades: fim };
+  return fim >= 100 ? { peso_kg: fim / 1000 } : e;
+}
+
+/** Loja, data e total indicados no talão (o que não se encontrar fica null). */
+export function lerCabecalho(texto) {
+  const t = semAcentos(texto);
+  const loja = [["pingo-doce", /pingo doce/], ["continente", /continente|modelo hiper/], ["auchan", /auchan/]].find(([, r]) => r.test(t))?.[0] ?? null;
+  const d = t.match(/data de emissao\s*:?\s*(\d{2})[/-](\d{2})[/-](\d{4})/) ?? t.match(/\b(\d{2})[/-](\d{2})[/-](20\d{2})\b/);
+  const total = t.match(/total a pagar\s+(\d+[.,]\d{2})/);
+  return { loja, data: d ? `${d[3]}-${d[2]}-${d[1]}` : null, total: total ? lerNumero(total[1]) : null };
 }
 
 /** Artigos de um talão: nome, quantidade e preço pago por embalagem (ou por kg). */
@@ -36,9 +53,23 @@ export function lerTalao(texto) {
     a.preco = lerNumero(p);
     a.a_peso = /[.,]/.test(q);
   };
-  for (const bruta of texto.split(/\r?\n/)) {
-    const linha = bruta.replace(/\s+/g, " ").trim().replace(/^\(?[A-E]\)\s*/, "");
+  // Só interessa o que está entre "Artigos" e "Resumo", quando o talão os tem.
+  const linhas = texto.split(/\r?\n/).map((l) => l.replace(/\s+/g, " ").trim());
+  const inicio = linhas.findIndex((l) => /^artigos$/i.test(l));
+  const fim = linhas.findIndex((l, i) => i > inicio && /^resumo$/i.test(l));
+  let foraDaLista = false; // serviços e depósitos não são produtos
+  for (const bruta of linhas.slice(inicio + 1, inicio >= 0 && fim > 0 ? fim : undefined)) {
+    const linha = bruta.replace(/^\(?[A-E]\)\s*/, "").replace(/^[A-EI] (?=\S{1,}.*\d[.,]\d{2}$)/, "").replace(/^º/, "");
     if (!linha) continue;
+    if (inicio >= 0 && /^[A-ZÀ-Ú .+]+$/.test(linha)) { foraDaLista = /^(SERVI[CÇ]OS|DEP[OÓ]SITO)/.test(linha); pendente = null; continue; }
+    if (foraDaLista) continue;
+    // Desconto imediato: pertence ao artigo de cima e vem para o total da linha.
+    const menos = linha.match(/^poupan[cç]a imediata\s*\(?-?(\d+[.,]\d{2})\)?$/i);
+    if (menos) {
+      const a = artigos.at(-1);
+      if (a) a.desconto = Math.round(((a.desconto ?? 0) + lerNumero(menos[1]) / a.quantidade) * 1e4) / 1e4;
+      continue;
+    }
     const m = linha.match(qtd);
     if (m) {
       const alvo = pendente ? { nome: pendente } : artigos.at(-1);
@@ -59,20 +90,49 @@ export function lerTalao(texto) {
       pendente = /[a-zà-ú]{3}/i.test(linha) ? linha : null;
     }
   }
-  return artigos.map((a) => ({ ...a, embalagem: a.a_peso ? { peso_kg: 1 } : lerEmbalagem(a.nome) }));
+  const juntos = [];
+  for (const a of artigos) {
+    const igual = juntos.find((x) => x.nome === a.nome && x.preco === a.preco && !x.desconto === !a.desconto);
+    if (!igual) juntos.push({ ...a });
+    else {
+      const q = igual.quantidade + a.quantidade;
+      if (a.desconto) igual.desconto = (igual.desconto * igual.quantidade + a.desconto * a.quantidade) / q;
+      igual.quantidade = Math.round(q * 1000) / 1000;
+    }
+  }
+  return juntos.map((a) => ({ ...a, ...(a.desconto ? { desconto: Math.round(a.desconto * 100) / 100 } : {}),
+    embalagem: a.a_peso ? { peso_kg: 1 } : lerEmbalagem(a.nome) }));
+}
+
+// Abreviaturas dos talões. Só no início do nome, onde está o tipo de produto.
+const ABREVIATURAS = [[/^l uht\b|^leite uht\b/, "leite"], [/^qj\b/, "queijo"], [/^(mant|m matinal)\b/, "manteiga"], [/^mas( mil)?\b/, "massa"], [/^(io|iog)\b/, "iogurte"],
+  [/^piz\b/, "pizza"], [/^nat( uht)?\b/, "natas"], [/^fiamb\b/, "fiambre"], [/^fr(?= .*\bt\d)/, "fraldas"], [/^b\.? ?(?=maria|wafer|mini)/, "bolachas "], [/^gb\b/, "gel de banho"], [/^ch\b/, "champo"],
+  [/^sab l\b/, "sabonete liquido"], [/^p tom\b/, "polpa de tomate"], [/^bl wc\b/, "bloco sanitario"], [/^sals\b/, "salsichas"], [/^bov\b/, "vaca"], [/^nect\b/, "nectar"], [/^past\./, "pastilhas"],
+  [/^tort\b/, "tortilhas"], [/^agua sem gas/, "agua lisa"], [/^fralda\b/, "fraldas"], [/^ovo\b/, "ovos"], [/^det (?!.*loica)/, "detergente roupa "], [/^detergente loica|^det .*loica/, "detergente loica manual"], [/^frango peito/, "peito de frango"], [/^lombos de salmao/, "salmao"], [/^tom mini/, "tomate mini"]];
+/** Nome do talão por extenso, sem a marca e o tamanho do fim: "QJ MOZZ RAL PD 200G" -> "Queijo mozz ral". */
+export function nomePorExtenso(nome) {
+  let t = semAcentos(nome).replace(/\s*\bpd\s*\d+[a-z]*$|\s*\d+([x]\d+)?\s*(kg|gr?|cl|ml|lt?|un?|d|k|m|saq)?$/, "").replace(/\bpd\b|\bemb\b/g, " ");
+  const a = ABREVIATURAS.find(([r]) => r.test(t));
+  if (a) t = t.replace(a[0], a[1]);
+  t = t.replace(/\bm\/g\b/, "meio gordo").replace(/\s+/g, " ").trim();
+  return t ? t[0].toUpperCase() + t.slice(1) : nome;
 }
 
 const palavras = (t) => semAcentos(t).split(/[^a-z0-9]+/).filter((x) => x.length > 2);
 const parecidas = (a, b) => {
   const n = Math.min(a.length, b.length);
-  return n >= 3 && a.slice(0, Math.min(n, 5)) === b.slice(0, Math.min(n, 5));
+  // Palavras curtas têm de ser iguais: "sal" não é "salmão".
+  return a === b || (n >= 4 && a.slice(0, Math.min(n, 5)) === b.slice(0, Math.min(n, 5)));
 };
 /** Sugestão de produto para um nome abreviado do talão (o utilizador confirma). */
 export function sugerirProduto(nome, produtos) {
-  const alvo = palavras(nome);
+  const alvo = [...new Set([...palavras(nomePorExtenso(nome)), ...palavras(nome)])];
+  const primeira = palavras(nomePorExtenso(nome))[0];
   let melhor = null;
   for (const p of produtos) {
     const base = palavras(p.nome);
+    // A primeira palavra diz o que é: "fiambre de peru" não são bifes de peru.
+    if (primeira && !base.some((b) => parecidas(primeira, b))) continue;
     const certas = base.filter((b) => alvo.some((a) => parecidas(a, b))).length;
     const nota = certas / (base.length || 1);
     if (certas && nota >= 0.5 && (!melhor || nota > melhor.nota)) {
