@@ -1,5 +1,6 @@
 // Leitura dos produtos de uma página de categoria de cada loja. Só texto → dados: não vai à rede.
 import { codigoValido } from "../motor/compra.js";
+import { porMedida } from "../motor/ofertas-lidas.js";
 // Só se usam páginas que o robots.txt de cada site permite (nunca a pesquisa do Continente e do Auchan).
 const ENTIDADES = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " ", euro: "€", ordm: "º", ordf: "ª", ccedil: "ç", Ccedil: "Ç" };
 const ACENTOS = { acute: "\u0301", grave: "\u0300", circ: "\u0302", tilde: "\u0303", uml: "\u0308" };
@@ -16,7 +17,6 @@ const absoluto = (u, base) => (u ? new URL(decifrar(u), base).href : null);
 /** Corta a página num bloco por produto. */
 const blocos = (h, r) => { const i = [...h.matchAll(r)].map((m) => m.index); return i.map((x, k) => h.slice(x, i[k + 1] ?? x + 60000)); };
 /** "1,57 €/Kg" ou "5,18€/kg" → { valor, por }. */
-const porMedida = (t) => { const m = t.match(/(\d+)(?:\s*[.,]\s*(\d{1,3}))?\s*€\s*\/\s*(kg|lt?|un|dose|rolo|m)\b/i); return m ? { valor: Number(`${m[1]}.${m[2] ?? 0}`), por: m[3].toLowerCase().replace("lt", "l") } : null; };
 
 // No Pingo Doce, "2,99 €/Kg" junto ao preço quer dizer que ele já é por kg; a medida é só o peso médio da peça.
 const jaPorKg = (b) => /class="sales[^"]*">\s*<span class="value"[^>]*>\s*(?:<\/span>)?[\s\d.,]*(?:<\/span>)?\s*(?:&euro;|€)\s*\/\s*kg/i.test(b);

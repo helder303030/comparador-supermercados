@@ -3,6 +3,8 @@ import { marcaServe, TAMANHOS } from "./escolhas.js";
 import { reconhecer, reconhecerNome } from "./regras.js";
 
 const num = (t) => Number(String(t).replace(",", "."));
+/** "1,57 €/Kg" ou "5,18€/kg" → { valor, por }. */
+export const porMedida = (t) => { const m = t.match(/(\d+)(?:\s*[.,]\s*(\d{1,3}))?\s*€\s*\/\s*(kg|lt?|un|dose|rolo|m)\b/i); return m ? { valor: Number(`${m[1]}.${m[2] ?? 0}`), por: m[3].toLowerCase().replace("lt", "l") } : null; };
 const arred = (x) => Math.round(x * 1e4) / 1e4;
 
 /** O que a embalagem traz, pelo nome, pela medida indicada e pelo preço por kg/L do site. Null se não se souber. */
@@ -60,9 +62,13 @@ export function lerConteudo({ nome, medida, preco, por_medida, por_kg }) {
 const POR_LAVAGEM = new Set(["detergente-roupa", "amaciador", "detergente-loica", "detergente-maquina-loica"]);
 /** Ofertas de um artigo lido: uma por produto do catálogo a que corresponda. */
 export function criarOfertas(artigo, produtos, data) {
+  return ofertasDe(artigo, artigo.url ? reconhecer(artigo.url) : reconhecerNome(artigo.nome), produtos, data);
+}
+/** O mesmo, quando já se sabe que produtos são: [{ produto_id, variante }]. */
+export function ofertasDe(artigo, quais, produtos, data) {
   const c = lerConteudo(artigo);
   if (!c) return [];
-  return (artigo.url ? reconhecer(artigo.url) : reconhecerNome(artigo.nome)).flatMap(({ produto_id, variante }) => {
+  return quais.flatMap(({ produto_id, variante }) => {
     const p = produtos.get(produto_id);
     if (!p) return [];
     let v = variante;

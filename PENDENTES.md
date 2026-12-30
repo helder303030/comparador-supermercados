@@ -103,7 +103,8 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Preço na hora: app ligada (lista, favoritos e leitor de código de barras)
 - [x] Preço na hora: interruptor para ligar e desligar
 - [ ] Preço na hora: confirmar com a conta real no telemóvel
-- [ ] Continente: facilitar trazer os preços da página que a pessoa tem aberta
+- [x] Continente: atalho no Chrome que traz os preços da página aberta, com escolha à mão do que não se reconhecer
+- [ ] Continente: confirmar o atalho no telemóvel real
 - [ ] Só se um site recusar tantas leituras: ler três vezes por dia apenas os artigos já usados e os favoritos, com uma lista secreta de números de artigos (precisa de novas regras do Firestore, com autorização do utilizador)
 - [x] Produtos mais comuns lidos três vezes por dia, nas duas lojas
 - [x] Todos os artigos de supermercado relidos todos os dias, e aviso quando um preço tem mais de um dia
@@ -114,7 +115,6 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [ ] Confirmar que a leitura noturna chegou ao fim (só consumíveis: cerca de 30 000 artigos do Auchan, cerca de um dia)
 - [ ] Confirmar no iPhone real que já abre
 - [ ] Experimentar a cópia do Continente num telemóvel real e na página de favoritos ou do carrinho
-- [ ] Pedir ao Continente autorização para a leitura automática (opcional)
 - [ ] Ler promoções "Leve X Pague Y" e saldo em cartão nas páginas das lojas
 - [ ] Acertar as ligações produto ↔ artigo que se revelem erradas no uso
 - [ ] Servidor MCP local com Playwright e Service Account

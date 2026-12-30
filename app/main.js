@@ -1,5 +1,7 @@
 import "./compat.js";
 import { iniciarNaHora } from "./na-hora.js";
+import { MARCA, lerAtalho } from "./atalho-continente.js";
+import { colarContinente } from "./vistas/continente.js";
 import { carregar, aoMudar, estado, alterar, juntarEm, atualizarCatalogo } from "./estado.js";
 import { lerLigacao, abrirLista } from "./listas.js";
 import { garantirCalculo } from "./calculo.js";
@@ -125,6 +127,11 @@ function receberLigacao() {
     },
   });
 }
+/** Preços que o atalho trouxe da página do Continente que a pessoa tinha aberta. */
+const doContinente = (hash) => {
+  const r = lerAtalho(hash);
+  if (r) colarContinente([], () => desenhar(), r); else toast("Não foi possível ler o que veio do Continente");
+};
 // O catálogo só é atualizado depois de chegarem os dados dos outros aparelhos.
 let espera;
 function quandoPronta() {
@@ -135,6 +142,12 @@ function quandoPronta() {
   }
 }
 addEventListener("hashchange", () => {
+  const { hash } = location;
+  if (hash.startsWith(MARCA)) {
+    history.replaceState({ vista: ui.vista, produto: ui.produto }, "", location.pathname);
+    document.querySelectorAll("dialog").forEach((d) => d.close());
+    return doContinente(hash);
+  }
   if (!location.hash.startsWith("#lista=")) return;
   ligacao = decodeURIComponent(location.hash.slice(7));
   history.replaceState({ vista: ui.vista, produto: ui.produto }, "", location.pathname);
@@ -144,8 +157,10 @@ addEventListener("hashchange", () => {
 try {
   await carregar();
   aoMudar(desenhar);
+  const { hash } = location;
   history.replaceState({ vista: "lista", produto: null }, "", location.pathname);
   desenhar();
+  if (hash.startsWith(MARCA)) doContinente(hash);
 } catch (x) {
   raiz.innerHTML = html`<p class="vazio">Não foi possível abrir a app: ${x.message}</p>`;
 }
