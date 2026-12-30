@@ -2,7 +2,12 @@
 import { cent } from "./util.js";
 import { cupaoValido, custoPor, otimizarDescontos } from "./descontos.js";
 import { carteira } from "./cartoes.js";
+import { escolher } from "./ofertas-lidas.js";
+import { REGRAS } from "./regras.js";
 import { limiteDoBonus, perfilAtivo } from "./orcamento.js";
+
+/** Produtos sem regra no catálogo: os criados pela pessoa. */
+export const eProprio = (p) => !REGRAS[p.id];
 
 const semAcentos = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 // Por ordem de preferência: doses e rolos dizem mais do que litros ou unidades.
@@ -54,6 +59,40 @@ function palavrasDe(a) {
 }
 const contem = (p, alvo) => alvo.every((x) => p.some((y) => (/^\d+$/.test(x) ? y === x : y.startsWith(x))));
 
+/** Parte os nomes em palavras aos poucos, para o telemóvel não parar. */
+export async function prepararNomes(artigos) {
+  for (let i = 0; i < artigos.length; i += 2500) {
+    for (const a of artigos.slice(i, i + 2500)) palavrasDe(a);
+    await new Promise((r) => setTimeout(r, 0));
+  }
+}
+const ANIMAIS = /\/animais\/|\/activpet\//;
+/**
+ * Preços para produtos sem regra (os criados pela pessoa): artigos com todas as palavras do nome, a primeira logo no início.
+ * `artigos_fora` do produto tira os que a pessoa disse que não são ("loja|número").
+ */
+export function ofertasPorNome(produtos, artigos, hoje) {
+  const ofertas = produtos.flatMap((p) => {
+    const alvo = palavras(p.nome).map(raiz);
+    if (!alvo.length || alvo.join("").length < 3) return [];
+    const oposto = contrario(p.nome);
+    const fora = new Set(p.artigos_fora ?? []);
+    const animais = /animal|animais/.test(p.categoria ?? "") || /\b(gatos?|cao|caes|ca[ce]horros?)\b/.test(semAcentos(p.nome));
+    return artigos.filter((a) => {
+      const w = palavrasDe(a);
+      return (w[0]?.startsWith(alvo[0]) || w[1]?.startsWith(alvo[0])) && contem(w, alvo) && !fora.has(`${a.loja}|${a.id}`) && !oposto(a)
+        && (animais || !ANIMAIS.test(a.url ?? "")) && (a.preco_imediato ?? a.preco_normal) > 0;
+    }).flatMap((a) => {
+      const variante = p.variantes?.length ? p.variantes.find((v) => contem(palavrasDe(a), palavras(v).map(raiz))) : null;
+      if (variante === undefined) return [];
+      const embalagem = { ...a.embalagem };
+      if (p.metrica === "un" && !a.a_peso) embalagem.unidades ??= 1;
+      return [{ id: `auto-${a.loja}-${a.id}-${p.id}`, loja: a.loja, produto_id: p.id, variante, marca: a.marca ?? "", nome: a.nome, data: a.lido ?? hoje, preco_normal: a.preco_normal, preco_imediato: a.preco_imediato,
+        retorno_cartao: 0, embalagem, a_peso: a.a_peso, promocao_quantidade: null, esgotado: Boolean(a.esgotado), patrocinado: false, url: a.url, imagem: a.imagem ?? null, automatico: true, por_nome: true }];
+    });
+  });
+  return escolher(ofertas, new Map(produtos.map((p) => [p.id, p]))).ofertas;
+}
 /** "com gás" não é "sem gás", nem o contrário. */
 function contrario(termo) {
   const m = semAcentos(termo).match(/\b(com|sem) ([a-z]{3,})/);

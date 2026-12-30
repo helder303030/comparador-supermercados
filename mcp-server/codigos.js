@@ -22,15 +22,17 @@ export const LOJAS = {
     tambem: /\/casa-e-eletrodomesticos\/(acendalhas|ambientadores|artigos-de-festa|guardanapos|inseticidas|pilhas)|\/parafarmacia\/bebe/,
     fora: /\/(regresso-as-aulas|chupetas-e-acessorios|be-beauty)\// },
 };
-const DIAS_CATALOGO = 1; // os que entram nas comparações da lista
-const DIAS_RESTO = 14;
+const HORAS_CATALOGO = 7; // os que entram nas comparações da lista: três vezes por dia
+const DIAS_RESTO = 7;
+const DIAS_CORREDORES = 30; // o preço destes já vem das páginas de corredor, três vezes por dia (recolher.js)
+const agora = (menosHoras = 0) => new Date(Date.now() - menosHoras * 36e5).toISOString().slice(0, 16);
 const dia = (menos = 0) => new Date(Date.now() - menos * 864e5).toISOString().slice(0, 10);
 
 /** Só interessa o que se gasta: comida, bebidas, limpeza, higiene, bebé e animais. O que está no catálogo entra sempre. */
 export const eConsumivel = (u, { ordem, seccao, tambem, fora }) => reconhecer(u).length > 0 || tambem.test(u) || (ordem.includes(u.match(seccao)?.[1]) && !fora.test(u));
 
 /** Por que ordem se leem: primeiro os que nunca se viram (os do catálogo à frente), depois os preços do catálogo e por fim os mais antigos. */
-export function porLer(enderecos, estado, { ordem, seccao, id }) {
+export function porLer(enderecos, estado, { ordem, seccao, id }, nosCorredores = new Set()) {
   const lugar = (u) => { const i = ordem.indexOf(u.match(seccao)?.[1]); return i < 0 ? ordem.length : i; };
   const porId = new Map(); // o mesmo artigo pode estar em várias secções: fica a de supermercado
   for (const u of enderecos) {
@@ -41,7 +43,8 @@ export function porLer(enderecos, estado, { ordem, seccao, id }) {
     const visto = estado[n]?.lido;
     const catalogo = reconhecer(u).length > 0;
     if (!visto) return [{ n, u, vez: catalogo ? 0 : 2 + lugar(u) / 100, visto: "" }];
-    if (catalogo && estado[n].nome && visto <= dia(DIAS_CATALOGO)) return [{ n, u, vez: 3, visto }];
+    if (nosCorredores.has(n)) return visto <= dia(DIAS_CORREDORES) ? [{ n, u, vez: 5, visto }] : [];
+    if (catalogo && estado[n].nome && visto <= agora(HORAS_CATALOGO)) return [{ n, u, vez: 3, visto }];
     return visto <= dia(DIAS_RESTO) ? [{ n, u, vez: 4, visto }] : [];
   });
   return { fila: fila.sort((a, b) => a.vez - b.vez || a.visto.localeCompare(b.visto)), todos: porId };
@@ -70,6 +73,8 @@ async function percorrer(loja, pasta, fim) {
   const c = LOJAS[loja];
   const estado = JSON.parse(await readFile(`${pasta}/estado-${loja}.json`, "utf8").catch(() => "{}"));
   const antes = JSON.parse(await readFile(`${pasta}/progresso-${loja}.json`, "utf8").catch(() => "{}"));
+  const recentes = JSON.parse(await readFile(`${pasta}/artigos.json`, "utf8").catch(() => "{}"));
+  const corredores = new Set(Date.now() - Date.parse(recentes.gerado) < 864e5 ? recentes.artigos.filter((a) => a.loja === loja && !a.lido).map((a) => a.id) : []);
   const site = await abrirSite(c.base);
   const enderecos = [];
   for (const m of c.mapas) {
@@ -77,7 +82,7 @@ async function percorrer(loja, pasta, fim) {
     if (!xml) throw new Error(`não foi possível ler ${m}`); // com meio mapa apagavam-se artigos que ainda existem
     for (const [, u] of xml.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)) enderecos.push(decifrar(u));
   }
-  const { fila, todos } = porLer(enderecos.filter((u) => /\.html$/.test(u) && eConsumivel(u, c)), estado, c);
+  const { fila, todos } = porLer(enderecos.filter((u) => /\.html$/.test(u) && eConsumivel(u, c)), estado, c, corredores);
   if (todos.size < 5000) throw new Error(`o mapa do site só tem ${todos.size} artigos`);
   let lidos = 0;
   try {
@@ -87,8 +92,8 @@ async function percorrer(loja, pasta, fim) {
       const a = html && lerProduto(loja, html, u);
       // Depois da primeira volta completa, o que aparecer no mapa do site é um produto novo.
       const novo = estado[n]?.novo ?? (antes.completo && !estado[n] ? dia() : undefined);
-      if (a) { const { loja: _, pvpr, ...x } = a; estado[n] = Object.fromEntries(Object.entries({ ...x, novo, lido: dia() }).filter(([, v]) => v != null && v !== false && v !== "")); }
-      else estado[n] = { lido: dia() }; // sem preço: não está à venda
+      if (a) { const { loja: _, pvpr, ...x } = a; estado[n] = Object.fromEntries(Object.entries({ ...x, novo, lido: agora() }).filter(([, v]) => v != null && v !== false && v !== "")); }
+      else estado[n] = { lido: agora() }; // sem preço: não está à venda
       lidos++;
     }
   } catch (e) { console.log(`::warning::${loja}: ${e.message}`); }

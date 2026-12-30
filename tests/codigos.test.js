@@ -10,6 +10,7 @@ test("leitura de todos os artigos: catálogo e supermercado primeiro, sem repeti
   const { fila, todos } = porLer(us, { 4: { nome: "a", lido: ha(20) }, 5: { nome: "b", lido: ha(2) }, 6: { nome: "c", lido: ha(2) } }, LOJAS.auchan);
   assert.equal(todos.size, 6);
   assert.deepEqual(fila.map((x) => x.n), ["2", "3", "1", "6", "4"]);
+  assert.deepEqual(porLer(us, { 6: { nome: "c", lido: ha(2) } }, LOJAS.auchan, new Set(["6"])).fila.map((x) => x.n).includes("6"), false, "o preço já vem do corredor");
   assert.match(fila[0].u, /sumos-e-nectares/);
   assert.deepEqual(progresso(todos, { 2: {} }, LOJAS.auchan)["bebidas-e-garrafeira"], { vistos: 1, total: 1 });
 });

@@ -4,6 +4,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { abrirSite } from "./rede.js";
 import { decifrar, lerPagina, lerProduto } from "./sites.js";
+import { eConsumivel, LOJAS as SECCOES } from "./codigos.js";
 import { reconhecer } from "../motor/regras.js";
 import { criarArtigo, criarOfertas, escolher } from "../motor/ofertas-lidas.js";
 
@@ -12,6 +13,7 @@ const LOJAS = {
   "pingo-doce": { base: "https://www.pingodoce.pt", mapas: ["/home/sitemap_0-product.xml", "/home/sitemap_1-product.xml"], marca: /pingo-doce|nossa|nosso|ultra/, barra: "" },
 };
 const MAX_PAGINAS = 260; // por loja e por leitura
+const MAX_CORREDORES = 850; // todos os outros corredores de supermercado, também três vezes por dia
 const DIAS_GUARDADOS = 3; // até quando serve um preço da leitura noturna (codigos.js)
 const BASTAM = 3;        // ofertas por produto + variante que já chegam para comparar
 const [pasta] = process.argv.slice(2);
@@ -24,16 +26,18 @@ const chave = (x) => `${x.produto_id}|${x.variante ?? ""}`;
 async function lerLoja(loja, { base, mapas, marca, barra }) {
   const site = await abrirSite(base);
   const candidatos = new Map(); // produto + variante → endereços
+  const porCorredor = new Map(); // corredor de supermercado → quantos artigos tem
+  const corredor = (u) => u.replace(loja === "auchan" ? /\/[^/]+\/\d+\.html$/ : /\/[^/]+\.html$/, "") + barra;
   for (const m of mapas) {
     const xml = await site.ler(base + m);
     for (const [, u] of (xml ?? "").matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)) {
       const url = decifrar(u);
       if (!/\.html$/.test(url)) continue;
+      if (eConsumivel(url, SECCOES[loja])) porCorredor.set(corredor(url), (porCorredor.get(corredor(url)) ?? 0) + 1);
       for (const r of reconhecer(url)) candidatos.set(chave(r), [...(candidatos.get(chave(r)) ?? []), url]);
     }
   }
   if (!candidatos.size) throw new Error("o mapa do site veio vazio");
-  const corredor = (u) => u.replace(loja === "auchan" ? /\/[^/]+\/\d+\.html$/ : /\/[^/]+\.html$/, "") + barra;
   // De cada produto, o corredor onde há mais candidatos.
   const paginas = new Set();
   for (const urls of candidatos.values()) {
@@ -46,7 +50,7 @@ async function lerLoja(loja, { base, mapas, marca, barra }) {
     if (lidas++ >= MAX_PAGINAS) break;
     for (const a of lerPagina(loja, (await site.ler(u)) ?? "")) artigos.set(a.id, a);
   }
-  const ofertas = () => [...artigos.values()].flatMap((a) => criarOfertas(a, produtos, a.lido ?? hoje));
+  const ofertas = () => [...artigos.values()].flatMap((a) => criarOfertas(a, produtos, a.lido?.slice(0, 10) ?? hoje));
   // O que as páginas de corredor não mostraram lê-se artigo a artigo, a marca da loja primeiro.
   const tem = Object.groupBy(ofertas(), chave);
   const extra = [];
@@ -63,11 +67,16 @@ async function lerLoja(loja, { base, mapas, marca, barra }) {
     const a = html && lerProduto(loja, html, u);
     if (a) artigos.set(a.id, a);
   }
+  // Os outros corredores, dos maiores para os mais pequenos: cada página traz até 24 preços de uma vez.
+  const outros = [...porCorredor].filter(([u, n]) => n > 2 && !paginas.has(u)).sort((a, b) => b[1] - a[1]).slice(0, MAX_CORREDORES);
+  try {
+    for (const [u] of outros) for (const a of lerPagina(loja, (await site.ler(u)) ?? "")) if (!artigos.has(a.id)) artigos.set(a.id, a);
+  } catch (e) { console.log(`::warning::${loja}, outros corredores: ${e.message}`); }
   // Os corredores só mostram os primeiros artigos. Os outros do catálogo vêm da leitura noturna.
   const noite = JSON.parse(await readFile(`${pasta}/estado-${loja}.json`, "utf8").catch(() => "{}"));
   const velho = new Date(Date.now() - DIAS_GUARDADOS * 864e5).toISOString().slice(0, 10);
   for (const a of Object.values(noite)) if (a.nome && a.lido > velho && !artigos.has(a.id) && reconhecer(a.url).length) artigos.set(a.id, { ...a, loja });
-  console.log(`${loja}: ${paginas.size} corredores, ${vistas.size} artigos à parte, ${artigos.size} artigos lidos`);
+  console.log(`${loja}: ${paginas.size} + ${outros.length} corredores, ${vistas.size} artigos à parte, ${artigos.size} artigos lidos`);
   return { ofertas: ofertas(), artigos: [...artigos.values()].map(criarArtigo).filter(Boolean) };
 }
 

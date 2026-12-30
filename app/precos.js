@@ -2,7 +2,7 @@
 // ficam neste aparelho e não entram na sincronização nem nos backups.
 import { estado, recalcular } from "./estado.js";
 import { hoje } from "./util.js";
-import { escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, podeNaLoja, tamanhoDoItem } from "../motor/index.js";
+import { eProprio, escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, ofertasPorNome, podeNaLoja, prepararNomes, tamanhoDoItem } from "../motor/index.js";
 
 const BASE = "https://raw.githubusercontent.com/helder303030/comparador-supermercados/precos/";
 const BASE_ARTIGOS = "https://raw.githubusercontent.com/helder303030/comparador-supermercados/codigos/"; // todos os artigos, lidos de noite
@@ -49,10 +49,10 @@ export async function carregarArtigos() {
   lidos.todos = null;
 }
 const nomes = {}; // loja → artigos da leitura noturna
-const DIAS_NOMES = 2;
+const DIAS_NOMES = 1;
 /**
  * Todos os artigos de supermercado do Auchan e do Pingo Doce, para se encontrarem pelo nome. É um ficheiro grande: só se
- * descarrega ao procurar, de dois em dois dias. Sem ele, procura-se nos artigos dos corredores.
+ * descarrega ao procurar, uma vez por dia. Sem ele, procura-se nos artigos dos corredores.
  */
 export async function carregarNomes(lojas = ["auchan", "pingo-doce"]) {
   const antes = Object.keys(nomes).length;
@@ -110,9 +110,48 @@ export function juntarOfertas(db, automaticas, dia = hoje()) {
   return juntarPrecos(db.ofertas, autos, dia);
 }
 export function ofertas() {
-  if (memoria.db !== estado.db || memoria.lidas !== lidos.ofertas || memoria.dia !== hoje()) memoria = { db: estado.db, lidas: lidos.ofertas, dia: hoje(), lista: juntarOfertas(estado.db, lidos.ofertas) };
+  const proprias = ofertasProprias();
+  if (memoria.db !== estado.db || memoria.lidas !== lidos.ofertas || memoria.proprias !== proprias || memoria.dia !== hoje()) {
+    const autos = proprias.length ? [...lidos.ofertas, ...proprias] : lidos.ofertas;
+    memoria = { db: estado.db, lidas: lidos.ofertas, proprias, autos, dia: hoje(), lista: juntarOfertas(estado.db, autos) };
+  }
   return memoria.lista;
 }
+/** O mesmo, sem o que foi escrito à mão: só o que diz o site. */
+export const automaticas = () => { ofertas(); return memoria.autos; };
+
+// Produtos criados pela pessoa: os artigos encontram-se pelo nome, neste aparelho. O leitor dos sites não sabe quais são.
+const NADA = [];
+const nome = { db: null, prontos: null, chave: "", lista: NADA, aPreparar: false, tentou: 0 };
+const assinatura = (ps) => JSON.stringify(ps.map((p) => [p.id, p.nome, p.variantes, p.metrica, p.categoria, p.artigos_fora]));
+function ofertasProprias() {
+  if (!estado) return NADA;
+  const ps = estado.db.produtos.filter((p) => eProprio(p) && p.nome);
+  if (!ps.length) return NADA;
+  if (!nome.prontos || nome.gerado !== lidos.gerado) prepararProprias();
+  if (nome.prontos && nome.db !== estado.db) {
+    nome.db = estado.db;
+    const chave = assinatura(ps);
+    if (chave !== nome.chave) Object.assign(nome, { chave, lista: ofertasPorNome(ps, nome.prontos, lidos.artigos.gerado.slice(0, 10)) });
+  }
+  return nome.lista;
+}
+/** Vai buscar os artigos em segundo plano e refaz as contas quando estiverem prontos. */
+async function prepararProprias() {
+  if (nome.aPreparar || !lidos.gerado || Date.now() - nome.tentou < 60000) return;
+  Object.assign(nome, { aPreparar: true, tentou: Date.now() });
+  try {
+    const gerado = lidos.gerado;
+    await carregarArtigos();
+    await carregarNomes();
+    const prontos = todosArtigos();
+    await prepararNomes(prontos);
+    Object.assign(nome, { prontos, gerado, db: null, chave: "" });
+    recalcular();
+  } catch { /* sem internet: tenta-se outra vez daqui a pouco */ } finally { nome.aPreparar = false; }
+}
+/** Já se foram buscar os artigos para os produtos criados pela pessoa? */
+export const propriasProntas = () => Boolean(nome.prontos);
 /**
  * Artigo que corresponde à loja e marca escolhidas, com imagem se houver: o mesmo que o orçamento escolheria.
  * Undefined se tanto faz a loja e a marca; null se foi escolhida uma mas ainda não se conhece o artigo.
@@ -128,9 +167,10 @@ export function artigoEscolhido(p, item) {
 function artigoMostrado(p, item) {
   const escolhido = artigoEscolhido(p, item);
   if (escolhido !== undefined) return escolhido; // nunca o de outra marca
-  if (memoria.imagens?.de !== lidos.ofertas) {
-    memoria.imagens = { de: lidos.ofertas, mapa: new Map() };
-    for (const o of lidos.ofertas) if (o.imagem) {
+  const autos = automaticas();
+  if (memoria.imagens?.de !== autos) {
+    memoria.imagens = { de: autos, mapa: new Map() };
+    for (const o of autos) if (o.imagem) {
       for (const k of [`${o.produto_id}|${o.variante ?? ""}`, o.produto_id]) if (!memoria.imagens.mapa.has(k)) memoria.imagens.mapa.set(k, o);
     }
   }

@@ -2,7 +2,7 @@
 import { html, euro, numero, hoje, lerNumero, nomeCompleto, tamanho, uid } from "../util.js";
 import { estado, alterar, loja, produto, chaveItem, gravarOferta } from "../estado.js";
 import { abrirDialogo, campo, visto, valorNumero, toast } from "../dialogos.js";
-import { ofertas, ofertaPorId, lidos, artigoDoCodigo, carregarArtigos, carregarNomes, todosArtigos } from "../precos.js";
+import { automaticas, ofertas, ofertaPorId, lidos, artigoDoCodigo, carregarArtigos, carregarNomes, todosArtigos } from "../precos.js";
 import { calculo, comComprados } from "../calculo.js";
 import { chaveOrigem, vigiarImagens } from "../imagem.js";
 import { lerCodigoDeBarras } from "./leitor.js";
@@ -68,7 +68,7 @@ function ofertaDoArtigo(a) {
   return { ...a, id: `art-${a.loja}-${a.id}`, produto_id: produto_id ?? null, variante: produto_id && produto(produto_id).variantes.length ? variante : null, data: hoje(), retorno_cartao: 0, promocao_quantidade: null, patrocinado: false };
 }
 /** Preço atual do site para um artigo já corrigido ou guardado. */
-const doSite = (o) => { const x = lidos.ofertas.find((y) => y.id === (o.corrige?.id ?? o.id)); return x ? precoDe(x) : o.corrige?.preco ?? precoDe(o); };
+const doSite = (o) => { const x = automaticas().find((y) => y.id === (o.corrige?.id ?? o.id)); return x ? precoDe(x) : o.corrige?.preco ?? precoDe(o); };
 
 /**
  * Janela de um artigo na loja.

@@ -92,7 +92,7 @@ export function criarOfertas(artigo, produtos, data) {
 export function criarArtigo(a) {
   const c = lerConteudo(a);
   return c && { loja: a.loja, id: a.id, nome: a.nome, marca: a.marca ?? "", preco_normal: a.preco_normal ?? a.preco, preco_imediato: a.preco_normal ? a.preco : null,
-    embalagem: c.embalagem, a_peso: c.a_peso, esgotado: Boolean(a.esgotado), url: a.url, imagem: a.imagem ?? null };
+    embalagem: c.embalagem, a_peso: c.a_peso, esgotado: Boolean(a.esgotado), url: a.url, imagem: a.imagem ?? null, ...(a.lido && { lido: a.lido.slice(0, 10) }) };
 }
 
 /**

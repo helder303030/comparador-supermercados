@@ -112,3 +112,17 @@ test("água com gás não traz água sem gás", async () => {
   assert.deepEqual(sugerir(l, "agua com gas").map((a) => a.id), [1, 2]);
   assert.deepEqual(sugerir(l, "água sem gás").map((a) => a.id), [0]);
 });
+
+test("produtos criados pela pessoa recebem preços pelos artigos com o mesmo nome", async () => {
+  const { eProprio, ofertasPorNome } = await import("../motor/index.js");
+  const a = (id, nome, preco, x) => ({ loja: "auchan", id, nome, marca: "", preco_normal: preco, preco_imediato: null, embalagem: { peso_kg: 0.2 }, a_peso: false, url: "https://www.auchan.pt/pt/alimentacao/x/1.html", ...x });
+  const artigos = [a("1", "HÚMUS AUCHAN CLÁSSICO 200G", 1.5), a("2", "Húmus de Beterraba", 2, { loja: "pingo-doce" }), a("3", "BOLACHAS SABOR HUMUS", 1), a("4", "HUMUS PARA GATO", 0.5, { url: "https://www.auchan.pt/pt/animais/x/4.html" }), a("5", "HÚMUS PICANTE 200G", 1)];
+  const p = { id: "humus", nome: "Húmus", metrica: "kg", categoria: "mercearia", variantes: [] };
+  assert.equal(eProprio(p), true);
+  assert.equal(eProprio({ id: "leite" }), false);
+  const ids = (x) => ofertasPorNome([{ ...p, ...x }], artigos, "2026-12-30").map((o) => o.id).sort();
+  assert.deepEqual(ids(), ["auto-auchan-1-humus", "auto-auchan-5-humus", "auto-pingo-doce-2-humus"]);
+  assert.deepEqual(ids({ artigos_fora: ["auchan|5"] }), ["auto-auchan-1-humus", "auto-pingo-doce-2-humus"]);
+  const [v] = ofertasPorNome([{ ...p, variantes: ["Picante"] }], artigos, "2026-12-30");
+  assert.deepEqual([v.id, v.variante, v.data], ["auto-auchan-5-humus", "Picante", "2026-12-30"]);
+});

@@ -2,7 +2,8 @@ import { html, euro, numero, dataPt, hoje, novoId, uid, urlSegura, semAcentos } 
 import { estado, alterar, categorias, produto, loja, novoItem, gravarOferta, apagarProduto, mudarVariantes } from "../estado.js";
 import { abrirDialogo, campo, escolha, visto, valorNumero, toast } from "../dialogos.js";
 import { imagem, reduzirFoto } from "../imagem.js";
-import { ofertas } from "../precos.js";
+import { ofertas, propriasProntas } from "../precos.js";
+import { eProprio } from "../../motor/index.js";
 import { adivinharProduto } from "../leitura.js";
 import { etiquetaOnde } from "./onde.js";
 import { corredores, filtrarProdutos } from "./corredores.js";
@@ -32,6 +33,14 @@ export function desenhar(ui) {
 }
 export const depois = (raiz, ui) => { if (!ui.produto) filtrarProdutos(raiz, ui); };
 
+/** Produtos criados pela pessoa: os preços vêm dos artigos com o mesmo nome. */
+function notaProprio(p) {
+  const n = ofertas().filter((o) => o.produto_id === p.id && o.por_nome).length;
+  return html`<p class="nota">${n ? "Os preços vêm sozinhos dos artigos com este nome. Se algum não for o que compras, toca em “Não é este”."
+    : propriasProntas() ? "Não encontrei artigos com este nome. Edita o nome e usa o que aparece no site, como “iogurte grego”." : "A procurar artigos com este nome…"}
+    ${p.artigos_fora?.length ? html`<button class="btn" data-acao="repor-artigos" data-id="${p.id}">Repor ${p.artigos_fora.length === 1 ? "o que tiraste" : `os ${p.artigos_fora.length} que tiraste`}</button>` : ""}</p>`;
+}
+
 function ficha(p) {
   const etiquetas = [p.excluido_campanha && "Não conta para campanhas", p.enchimento_patamar && "Enchimento de patamar",
     p.permite_congelar && "Dá para congelar", p.usa_peso_escorrido && "Peso escorrido"].filter(Boolean);
@@ -44,6 +53,7 @@ function ficha(p) {
     <div class="acoes"><button class="btn" data-acao="onde" data-id="${p.id}">${etiquetaOnde(p) || "Onde compras? Qualquer loja"}</button>
       ${p.espera && !p.espera.comprado ? html`<button class="btn" data-acao="espera-editar" data-id="${p.id}">À espera de promoção</button>`
         : html`<button class="btn" data-acao="esperar" data-id="${p.id}">Esperar por promoção</button>`}</div>
+    ${eProprio(p) ? notaProprio(p) : ""}
     ${estado.db.lojas.map((l) => {
       const precos = ofertas().filter((o) => o.produto_id === p.id && o.loja === l.id);
       const links = p.links?.[l.id] ?? {};
@@ -52,7 +62,7 @@ function ficha(p) {
           <span>${(o.automatico ? o.nome : o.marca || o.nome) || "Sem marca"}${o.variante ? ` · ${o.variante}` : ""}
             <small>${textoEmbalagem(o)} · ${dataPt(o.data)}${o.esgotado ? " · esgotado" : ""}</small></span>
           <b>${euro(o.preco_imediato ?? o.preco_normal)}${o.preco_imediato != null ? html` <s>${euro(o.preco_normal)}</s>` : ""}
-            ${o.retorno_cartao ? html`<small>+${euro(o.retorno_cartao)} em cartão</small>` : ""}</b>${o.automatico && urlSegura(o.url) ? html`</a>` : html`</button>`}</li>`)}</ul>
+            ${o.retorno_cartao ? html`<small>+${euro(o.retorno_cartao)} em cartão</small>` : ""}</b>${o.automatico && urlSegura(o.url) ? html`</a>` : html`</button>`}${o.por_nome ? html`<button class="btn" data-acao="nao-e-este" data-id="${p.id}" data-a="${o.loja}|${o.id.slice(6 + o.loja.length, -p.id.length - 1)}" aria-label="${o.nome} não é ${p.nome}">Não é este</button>` : ""}</li>`)}</ul>
         <div class="acoes"><button class="btn" data-acao="novo-preco" data-id="${p.id}" data-loja="${l.id}">+ Preço</button>
           ${[["favorito", "Abrir favorito"], ["pesquisa", "Pesquisar no site"]].map(([k, t]) => (urlSegura(links[k])
             ? html`<a class="btn" href="${links[k]}" target="_blank" rel="noopener noreferrer">${t}</a>` : ""))}</div></section>`;
@@ -251,6 +261,11 @@ function gerirCategorias() {
 }
 
 export const acoes = {
+  "nao-e-este": (el) => {
+    alterar((e) => { const p = produto(el.dataset.id, e); p.artigos_fora = [...new Set([...(p.artigos_fora ?? []), el.dataset.a])]; });
+    toast("Retirado das comparações");
+  },
+  "repor-artigos": (el) => alterar((e) => { produto(el.dataset.id, e).artigos_fora = []; }),
   "criar-produto": (_, ui) => formProduto(null, { nome: ui.pesquisa }),
   "gerir-categorias": gerirCategorias,
   "abrir-produto": (el, ui) => ui.ir("catalogo", { produto: el.dataset.id }),

@@ -26,6 +26,7 @@ jobs:
           rm -rf lidos/.git
           # Publica ao fim de cada parte, para nada se perder se a leitura for interrompida.
           for minutos in 25 45 45 45 45 45; do
+            curl -fsS -o lidos/artigos.json "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/precos/artigos.json" || rm -f lidos/artigos.json
             node mcp-server/codigos.js lidos "$minutos"
             (
               cd lidos
