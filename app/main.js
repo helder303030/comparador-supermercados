@@ -147,7 +147,7 @@ try {
   raiz.innerHTML = html`<p class="vazio">Não foi possível abrir a app: ${x.message}</p>`;
 }
 const botaoDados = document.querySelector("[data-acao=dados]");
-aoMudarNuvem(() => { botaoDados.dataset.fase = nuvem.fase; quandoPronta(); });
+aoMudarNuvem(() => { botaoDados.dataset.fase = nuvem.fase; document.getElementById("ligacao").innerHTML = dados.faixaLigacao(); quandoPronta(); });
 if (estado) { iniciarNuvem(); vigiarImagens(raiz); iniciarPrecos(); }
 registarSw()?.catch(() => {});
 if (estado) iniciarAvisos(() => desenhar(true)).catch(() => {});

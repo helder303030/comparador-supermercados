@@ -153,12 +153,20 @@ const FASES = {
   sem_acesso: "Esta conta ainda não está autorizada nas regras do Firebase. A app continua a funcionar só neste aparelho.",
   erro: "Não foi possível sincronizar. A app continua a funcionar neste aparelho.",
 };
+/** Aviso à vista em todos os separadores quando o que se muda aqui não chega aos outros telemóveis. */
+export const faixaLigacao = () => ({
+  sem_conta: html`<div class="alerta desligado"><span>Sem a tua conta ligada, o que mudas aqui <b>não passa para os outros telemóveis</b>.</span><button class="btn" data-acao="entrar">Entrar com Google</button></div>`,
+  sem_acesso: html`<div class="alerta desligado"><span>A conta <b>${nuvem.email}</b> não tem acesso: o que mudas aqui não passa para os outros telemóveis.</span><button class="btn" data-acao="dados">Ver</button></div>`,
+  erro: html`<div class="alerta desligado"><span>A sincronização falhou. O que mudas fica guardado e segue quando voltar.</span><button class="btn" data-acao="religar">Tentar já</button></div>`,
+}[nuvem.fase] ?? "");
 const conta = () => html`<p class="nota">${nuvem.email ? html`<b>${nuvem.email}</b><br>` : ""}${FASES[nuvem.fase]}${nuvem.fase === "erro" ? ` (${nuvem.detalhe})` : ""}</p>
   <div class="acoes">${nuvem.fase === "sem_conta" ? html`<button type="button" class="btn principal" data-op="entrar">Entrar com Google</button>` : ""}
     ${["sem_acesso", "erro", "sem_internet"].includes(nuvem.fase) ? html`<button type="button" class="btn" data-op="repetir">Tentar de novo</button>` : ""}
     ${nuvem.email ? html`<button type="button" class="btn" data-op="sair">Terminar sessão</button>` : ""}</div>`;
 
 export const acoes = {
+  entrar: async () => { const erro = await entrar(); if (erro) toast(erro); },
+  religar: () => tentarDeNovo(),
   dados: () => {
     const d = abrirDialogo({
       titulo: "Dados",

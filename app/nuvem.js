@@ -1,7 +1,7 @@
 // Ligação ao Firebase: login Google e sincronização em tempo real.
 import * as config from "../firebase-config.js";
 import { estado, receber, aoAlterar } from "./estado.js";
-import { COLECOES, fatias, aplicarOps, paraEstado, temDados, fundir, vazio } from "./sincronizacao.js";
+import { COLECOES, fatias, aplicarOps, parcial, paraEstado, temDados, fundir, vazio } from "./sincronizacao.js";
 
 const LIGADO = "comparador-ligado"; // este aparelho já juntou os seus dados aos do servidor
 const FILA = "comparador-fila"; // alterações feitas antes de a ligação estar pronta
@@ -36,6 +36,12 @@ function falhou(e) {
   mudar(e.code === "permission-denied" ? { fase: "sem_acesso" }
     : e.code === "unavailable" ? { fase: "sem_internet" } : { fase: "erro", detalhe: e.code ?? e.message });
 }
+/** Uma falha de rede não pode deixar o telemóvel desligado até a app ser reaberta. */
+const religar = () => { if (!ativa && ["erro", "sem_internet"].includes(nuvem.fase) && auth?.currentUser) ligar(); };
+setInterval(religar, 30000);
+addEventListener("online", religar);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") religar(); });
+
 function parar() {
   sessao++;
   ativa = false;
@@ -50,11 +56,12 @@ function enviar(ops) {
   const lotes = [];
   for (let i = 0; i < ops.length; i += 400) {
     const lote = fb.writeBatch(bd);
-    for (const { c, id, d } of ops.slice(i, i + 400)) {
+    for (const { c, id, d, campos } of ops.slice(i, i + 400)) {
       if (c === "historico") {
         const [produto, registo] = id.split("/");
         lote.set(fb.doc(bd, c, produto), { registos: { [registo]: d ?? fb.deleteField() } }, { merge: true });
-      } else if (d) lote.set(fb.doc(bd, c, id), d);
+      } else if (d && campos) lote.set(fb.doc(bd, c, id), parcial(d, campos, fb.deleteField()), { mergeFields: campos });
+      else if (d) lote.set(fb.doc(bd, c, id), d);
       else lote.delete(fb.doc(bd, c, id));
     }
     lotes.push(lote.commit());

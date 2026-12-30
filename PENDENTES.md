@@ -87,6 +87,8 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Imagem exata da loja e marca escolhidas (no Continente vem com o que se copia da página)
 - [x] iPhones com iOS anterior ao 17.4: a app não abria (`app/compat.js`)
 - [x] Loja: valor em cada artigo e o que se risca passa para "No carrinho"
+- [x] Sincronização: escolhas feitas antes de entrar com a conta, só os campos mudados, voltar a ligar sozinha e aviso quando não está ligada
+- [ ] Confirmar nos dois telemóveis reais que as escolhas de um aparecem no outro
 - [ ] Confirmar no iPhone real que já abre
 - [ ] Experimentar a cópia do Continente num telemóvel real e na página de favoritos ou do carrinho
 - [ ] Pedir ao Continente autorização para a leitura automática (opcional)

@@ -23,7 +23,7 @@ PWA mobile-first (GitHub Pages) + Servidor MCP local (Node.js + Playwright) para
 
 - `motor/`: motor de cálculo partilhado pela PWA e pelo MCP, sem dependências. As regras de cálculo vivem **só** aqui, com testes (`npm test`).
 - `app/`: PWA em JavaScript puro, sem compilação; abre em `index.html`. Toda a escrita passa por `alterar()` em `app/estado.js`. Ficheiros novos da app têm de entrar na lista `BASE` do `sw.js`. Tem de abrir em iPhones a partir do iOS 15.4: funções mais recentes do JavaScript só com substituto em `app/compat.js`.
-- Sincronização: `app/sincronizacao.js` (estado ↔ documentos, sem rede) e `app/nuvem.js` (Firebase). Um documento por produto, preço, cupão ou artigo; o histórico é um documento por produto com o mapa `registos`.
+- Sincronização: `app/sincronizacao.js` (estado ↔ documentos, sem rede) e `app/nuvem.js` (Firebase). Um documento por produto, preço, cupão ou artigo; o histórico é um documento por produto com o mapa `registos`. Tudo o que se muda num telemóvel tem de chegar aos outros: nada de escolhas guardadas só no aparelho. Em produtos, perfis e definições só se enviam os campos mudados (`campos`).
 - Preços automáticos: `.github/workflows/precos.yml` corre `mcp-server/recolher.js` três vezes por dia e substitui o ramo `precos`; a app lê-o em `app/precos.js` e junta-o às ofertas só para as contas (não vai para o Firestore). `motor/regras.js` liga cada produto do catálogo aos artigos: um produto novo no `data/db.json` precisa de regra.
 - Procura por nome: `motor/procura.js` e `app/vistas/procurar.js`.
 - `mcp-server/`: servidor local. Não duplicam cálculos.

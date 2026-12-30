@@ -210,3 +210,6 @@ a.linha { color: inherit; text-decoration: none; }
 .talao .visto .valor small { font-weight: 400; color: var(--suave); }
 .carrinho { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--fundo); }
 .carrinho h4 { margin: 0; }
+.desligado { display: flex; align-items: center; gap: 12px; margin: 0 16px 8px; }
+.desligado > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.desligado .btn { flex: none; }
