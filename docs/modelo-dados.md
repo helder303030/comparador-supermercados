@@ -67,3 +67,7 @@ Valores em euros nos dados; o motor calcula em cêntimos. Chave de preços: `pro
 ## Limites do motor
 
 A divisão de talões é exata para 2 cartões quando não há cupões. Com cupões, com 3 ou mais cartões e na divisão entre lojas, a pesquisa é aproximada: pode, em casos raros, existir uma solução ligeiramente melhor.
+
+## Novidades do catálogo inicial
+
+`data/db.json` tem `definicoes.catalogo_versao` e `novidades: [{ versao, produtos: [ids], variantes: { id: [novas] } }]`. Ao acrescentar produtos ao catálogo, sobe a versão e junta uma entrada: a app acrescenta-os uma só vez a cada conta, depois de receber os dados do servidor, sem repor os que foram apagados.

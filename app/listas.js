@@ -2,7 +2,7 @@
 // a editarem ao mesmo tempo) e tem uma cópia em `db.listas`, atualizada em cada alteração.
 import { chaveProduto } from "../motor/index.js";
 import { iguais } from "./sincronizacao.js";
-import { uid } from "./util.js";
+import { uid, semAcentos } from "./util.js";
 
 const agora = () => new Date().toISOString();
 export const idAberta = (e) => e.db.definicoes.lista_aberta ?? null;
@@ -67,6 +67,17 @@ export function repetirLista(e, id) {
   novaLista(e);
   e.lista = copia;
   copiar(e, agora());
+}
+/** Lista vinda num link: "leite~magro=12,natas-light=0.4" (produto~variante=quantidade). Ignora o que não existir no catálogo. */
+export function lerLigacao(e, texto) {
+  const simples = (v) => semAcentos(v).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return texto.split(",").slice(0, 300).flatMap((x) => {
+    const m = x.match(/^([a-z0-9-]+)(?:~([a-z0-9-]+))?=(\d+(?:\.\d+)?)$/);
+    const p = m && e.db.produtos.find((y) => y.id === m[1]);
+    if (!p || !(Number(m[3]) > 0)) return [];
+    const variante = p.variantes.find((v) => simples(v) === m[2]) ?? p.variante_padrao ?? p.variantes[0] ?? null;
+    return [{ produto_id: p.id, variante, quantidade: Number(m[3]), unidade: p.metrica }];
+  });
 }
 export function apagarLista(e, id) {
   if (id === idAberta(e)) {

@@ -1,8 +1,9 @@
-import { carregar, aoMudar, estado } from "./estado.js";
+import { carregar, aoMudar, estado, alterar, juntarEm, atualizarCatalogo } from "./estado.js";
+import { lerLigacao, abrirLista } from "./listas.js";
 import { garantirCalculo } from "./calculo.js";
 import { html } from "./util.js";
-import { toast } from "./dialogos.js";
-import { nuvem, aoMudarNuvem, iniciarNuvem } from "./nuvem.js";
+import { toast, abrirDialogo } from "./dialogos.js";
+import { nuvem, aoMudarNuvem, iniciarNuvem, emDia } from "./nuvem.js";
 import * as lista from "./vistas/lista.js";
 import * as catalogo from "./vistas/catalogo.js";
 import * as descontos from "./vistas/descontos.js";
@@ -94,15 +95,48 @@ raiz.addEventListener("toggle", (e) => {
   if (e.target.open) ui.abertos.add(k); else ui.abertos.delete(k);
 }, true);
 
+// Lista recebida num link (#lista=…). Vai só no endereço deste aparelho, não passa por nenhum servidor.
+let ligacao = location.hash.startsWith("#lista=") ? decodeURIComponent(location.hash.slice(7)) : null;
+function receberLigacao() {
+  if (!ligacao) return;
+  const artigos = lerLigacao(estado, ligacao);
+  ligacao = null;
+  if (!artigos.length) return toast("Este link não tem nenhuma lista");
+  abrirDialogo({
+    titulo: "Compras habituais", botao: "Guardar lista",
+    corpo: html`<p>Guardar uma lista com ${artigos.length} artigos no separador Listas? Nada do que já tens é apagado.</p>`,
+    guardar: () => {
+      alterar((e) => juntarEm(e, { listas: [{ id: "compras-habituais", nome: "Compras habituais", artigos }] }));
+      alterar((e) => abrirLista(e, "compras-habituais"));
+      ir("lista");
+    },
+  });
+}
+// O catálogo só é atualizado depois de chegarem os dados dos outros aparelhos.
+let espera;
+function quandoPronta() {
+  clearTimeout(espera);
+  if (emDia()) espera = setTimeout(() => executar(() => { if (emDia()) { atualizarCatalogo(); receberLigacao(); } }), 300);
+  else if (ligacao && ["sem_conta", "sem_internet", "sem_acesso", "erro"].includes(nuvem.fase)) {
+    espera = setTimeout(() => toast("Para guardar a lista deste link, entra com o Google em Dados"), 1500);
+  }
+}
+addEventListener("hashchange", () => {
+  if (!location.hash.startsWith("#lista=")) return;
+  ligacao = decodeURIComponent(location.hash.slice(7));
+  history.replaceState({ vista: ui.vista, produto: ui.produto }, "", location.pathname);
+  quandoPronta();
+});
+
 try {
   await carregar();
   aoMudar(desenhar);
-  history.replaceState({ vista: "lista", produto: null }, "");
+  history.replaceState({ vista: "lista", produto: null }, "", location.pathname);
   desenhar();
 } catch (x) {
   raiz.innerHTML = html`<p class="vazio">Não foi possível abrir a app: ${x.message}</p>`;
 }
 const botaoDados = document.querySelector("[data-acao=dados]");
-aoMudarNuvem(() => { botaoDados.dataset.fase = nuvem.fase; });
+aoMudarNuvem(() => { botaoDados.dataset.fase = nuvem.fase; quandoPronta(); });
 if (estado) iniciarNuvem();
 navigator.serviceWorker?.register("sw.js").catch(() => {});

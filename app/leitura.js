@@ -7,7 +7,7 @@ const IGNORAR = /\b(total|subtotal|iva|nif|contribuinte|poupan[cç]a|poupou|cart
 /** Quantidade contida no nome: "LEITE MG 6X1L", "ATUM 120G", "DET 40D". */
 export function lerEmbalagem(texto) {
   const e = {};
-  const m = texto.match(/(?:(\d+)\s*x\s*)?(\d+(?:[.,]\d+)?)\s*(kg|gr|g|cl|ml|lt|l)\b/i);
+  const m = texto.match(/(?:(\d+)\s*[x*]\s*)?(\d+(?:[.,]\d+)?)\s*(kg|gr|g|cl|ml|lt|l)\b/i);
   if (m) {
     const n = (Number(m[1]) || 1) * lerNumero(m[2]);
     const u = m[3].toLowerCase();
@@ -24,6 +24,10 @@ export function lerEmbalagem(texto) {
   if (un) e.unidades = Number(un[1]);
   if (Object.keys(e).length) return e;
   // Nomes cortados pelo talão: "6X200M", "2K", "DET … 80", "FRALDA T2 40", "PD 250".
+  const rolos = texto.match(/(\d+)\s*r$/i);
+  if (rolos) return { rolos: Number(rolos[1]) };
+  const packs = texto.match(/(\d+)\s*x\s*(\d{2,3})$/i);
+  if (packs) return { peso_kg: (Number(packs[1]) * Number(packs[2])) / 1000 };
   const c = texto.match(/(?:(\d+)\s*x\s*)?(\d+)\s*([km])$/i);
   if (c) return c[3].toLowerCase() === "k" ? { peso_kg: (Number(c[1]) || 1) * Number(c[2]) } : { volume_l: ((Number(c[1]) || 1) * Number(c[2])) / 1000 };
   const fim = Number(texto.match(/[a-z.\s](\d{2,4})$/i)?.[1]);
@@ -51,18 +55,20 @@ export function lerTalao(texto) {
   const aplicar = (a, q, p) => {
     a.quantidade = lerNumero(q);
     a.preco = lerNumero(p);
-    a.a_peso = /[.,]/.test(q);
+    // "4,000 X 3,49" num artigo com UN são 4 unidades, não 4 kg.
+    a.a_peso = /[.,]/.test(q) && !(Number.isInteger(a.quantidade) && /\bun\s?\d*/i.test(a.nome));
   };
-  // Só interessa o que está entre "Artigos" e "Resumo", quando o talão os tem.
+  // Só interessa a zona dos artigos: "Artigos"…"Resumo" (Pingo Doce) ou "IVA DESCRICAO"…"SUBTOTAL" (Continente).
   const linhas = texto.split(/\r?\n/).map((l) => l.replace(/\s+/g, " ").trim());
-  const inicio = linhas.findIndex((l) => /^artigos$/i.test(l));
-  const fim = linhas.findIndex((l, i) => i > inicio && /^resumo$/i.test(l));
+  const inicio = linhas.findIndex((l) => /^artigos$|^iva descri[cç][aã]o\b/i.test(l));
+  const seccoes = /^artigos$/i.test(linhas[inicio] ?? "");
+  const fim = linhas.findIndex((l, i) => i > inicio && /^(resumo$|subtotal\b|total a pagar\b)/i.test(l));
   let foraDaLista = false; // serviços e depósitos não são produtos
   for (const bruta of linhas.slice(inicio + 1, inicio >= 0 && fim > 0 ? fim : undefined)) {
     const linha = bruta.replace(/^\(?[A-E]\)\s*/, "").replace(/^[A-EI] (?=\S{1,}.*\d[.,]\d{2}$)/, "").replace(/^º/, "");
     if (!linha) continue;
-    if (inicio >= 0 && /^[A-ZÀ-Ú .+]+$/.test(linha)) { foraDaLista = /^(SERVI[CÇ]OS|DEP[OÓ]SITO)/.test(linha); pendente = null; continue; }
-    if (foraDaLista) continue;
+    if (seccoes && /^[A-ZÀ-Ú .+]+$/.test(linha)) { foraDaLista = /^(SERVI[CÇ]OS|DEP[OÓ]SITO)/.test(linha); pendente = null; continue; }
+    if (foraDaLista || /^valor dep[oó]sito/i.test(linha)) continue;
     // Desconto imediato: pertence ao artigo de cima e vem para o total da linha.
     const menos = linha.match(/^poupan[cç]a imediata\s*\(?-?(\d+[.,]\d{2})\)?$/i);
     if (menos) {
@@ -106,12 +112,12 @@ export function lerTalao(texto) {
 
 // Abreviaturas dos talões. Só no início do nome, onde está o tipo de produto.
 const ABREVIATURAS = [[/^l uht\b|^leite uht\b/, "leite"], [/^qj\b/, "queijo"], [/^(mant|m matinal)\b/, "manteiga"], [/^mas( mil)?\b/, "massa"], [/^(io|iog)\b/, "iogurte"],
-  [/^piz\b/, "pizza"], [/^nat( uht)?\b/, "natas"], [/^fiamb\b/, "fiambre"], [/^fr(?= .*\bt\d)/, "fraldas"], [/^b\.? ?(?=maria|wafer|mini)/, "bolachas "], [/^gb\b/, "gel de banho"], [/^ch\b/, "champo"],
+  [/^piz\b/, "pizza"], [/^nat( uht)?\b/, "natas"], [/^fiamb\b/, "fiambre"], [/^fr(?= dodot| .*\bt\d)/, "fraldas"], [/^toa\b/, "toalhitas"], [/^ma\b/, "macas"], [/^frg perninha\w*|^frango pernin/, "perninhas de frango"], [/^frango bife/, "bifes de frango"], [/^tranche salmao/, "salmao"], [/^fiam\b/, "fiambre"], [/^bolac\b/, "bolachas"], [/^maio\b/, "maionese"], [/^pap hig hum/, "papel higienico humido"], [/^pap hig\b/, "papel higienico"], [/^perf\b/, "perfumador de roupa"], [/^mad\b/, "madalenas"], [/^penso\b/, "pensos"], [/^g\.?int\b|^gel int\b/, "gel intimo"], [/^pastilhas loica/, "detergente da maquina da loica pastilhas"], [/^sp mlt/, "limpa tudo em spray"], [/^tortilha\b/, "tortilhas"], [/^b aveia/, "bebida de aveia "], [/^b\.? ?(?=maria|wafer|mini)/, "bolachas "], [/^gb\b/, "gel de banho"], [/^ch\b/, "champo"],
   [/^sab l\b/, "sabonete liquido"], [/^p tom\b/, "polpa de tomate"], [/^bl wc\b/, "bloco sanitario"], [/^sals\b/, "salsichas"], [/^bov\b/, "vaca"], [/^nect\b/, "nectar"], [/^past\./, "pastilhas"],
-  [/^tort\b/, "tortilhas"], [/^agua sem gas/, "agua lisa"], [/^fralda\b/, "fraldas"], [/^ovo\b/, "ovos"], [/^det (?!.*loica)/, "detergente roupa "], [/^detergente loica|^det .*loica/, "detergente loica manual"], [/^frango peito/, "peito de frango"], [/^lombos de salmao/, "salmao"], [/^tom mini/, "tomate mini"]];
+  [/^tort\b/, "tortilhas"], [/^agua sem gas/, "agua lisa"], [/^fralda\b/, "fraldas"], [/^ovo\b/, "ovos"], [/^det (?!.*loic)/, "detergente roupa "], [/^detergente loica|^det .*loica?\b/, "detergente loica manual"], [/^frango peito/, "peito de frango"], [/^lombos de salmao/, "salmao"], [/^tom mini/, "tomate mini"]];
 /** Nome do talão por extenso, sem a marca e o tamanho do fim: "QJ MOZZ RAL PD 200G" -> "Queijo mozz ral". */
 export function nomePorExtenso(nome) {
-  let t = semAcentos(nome).replace(/\s*\bpd\s*\d+[a-z]*$|\s*\d+([x]\d+)?\s*(kg|gr?|cl|ml|lt?|un?|d|k|m|saq)?$/, "").replace(/\bpd\b|\bemb\b/g, " ");
+  let t = semAcentos(nome).replace(/\s*\bpd\s*\d+[a-z]*$|\s*\d+([x]\d+)?\s*(kg|gr?|cl|ml|lt?|un?|d|k|m|saq)?$/, "").replace(/\b(pd|cnt|continente|emb)\b/g, " ");
   const a = ABREVIATURAS.find(([r]) => r.test(t));
   if (a) t = t.replace(a[0], a[1]);
   t = t.replace(/\bm\/g\b/, "meio gordo").replace(/\s+/g, " ").trim();
@@ -132,9 +138,9 @@ export function sugerirProduto(nome, produtos) {
   for (const p of produtos) {
     const base = palavras(p.nome);
     // A primeira palavra diz o que é: "fiambre de peru" não são bifes de peru.
-    if (primeira && !base.some((b) => parecidas(primeira, b))) continue;
+    if (primeira && !(base[0] && parecidas(primeira, base[0]))) continue;
     const certas = base.filter((b) => alvo.some((a) => parecidas(a, b))).length;
-    const nota = certas / (base.length || 1);
+    const nota = certas / (base.length || 1) + (certas - 1) / 100; // em empate, o nome mais completo
     if (certas && nota >= 0.5 && (!melhor || nota > melhor.nota)) {
       const variante = p.variantes.find((v) => palavras(v).some((x) => alvo.some((a) => parecidas(a, x))));
       melhor = { nota, produto_id: p.id, variante: variante ?? p.variante_padrao };
@@ -171,6 +177,17 @@ export function lerCupao(texto, categorias, hoje) {
 
 // Preenchimento automático ao criar um produto: [palavras, corredor, unidade, quantidade, peso escorrido].
 const PALPITES = [
+  [/^queijo creme|^quark/, "laticinios-ovos", "kg", 0.2], [/^ameixa seca|^polpa de tomate|^cappuccino/, "mercearia", "kg", 0.3],
+  [/^abobora/, "fruta-legumes", "kg", 1],
+  [/^tempero|^maionese|^ketchup|^mel$|^polpa|^cappuccino|^chicoria|^caju|^tamaras|^pimentao doce|^alho moido|^noodles|^tapioca|^gelatina|^barras|^cereais|^drageias|^achocolatado/, "mercearia", "kg", 0.3],
+  [/^salsichas .*lata/, "mercearia", "un", 10],
+  [/^papel higienico humido|^compressas/, "higiene-pessoal", "un", 60],
+  [/^gel intimo|^agua micelar|^alcool/, "higiene-pessoal", "L", 0.4],
+  [/^gel sanitario/, "limpeza-casa", "L", 1], [/^bloco sanitario/, "limpeza-casa", "un", 2], [/^percarbonato/, "limpeza-casa", "kg", 0.75],
+  [/^pizza/, "mercearia", "kg", 0.4], [/^pao|^tortilha|^argolas|^madalena/, "padaria", "kg", 0.5],
+  [/^fiambre|^bacon|^vitelao|^entrecosto|^tiras de entrecosto|^douradinhos|^perninhas|^paloco/, "talho-peixaria", "kg", 0.5],
+  [/^(cebola|feijao verde|brocolos|ervilhas|espinafres).*congelad|^milho cozido|^feijao verde|^cogumelos|^ameixa|^framboesa|^mirtilo|^curgete|^couve|^pera|^tomate mini/, "fruta-legumes", "kg", 0.5],
+  [/^cola\b/, "bebidas", "L", 1.75],
   [/amaciador|roupa|maquina.*loica|capsulas/, "limpeza-casa", "dose", 40],
   [/papel (higienico|de cozinha)|rolo/, "limpeza-casa", "rolo", 6],
   [/fralda|toalhita|penso|tampoe|cotonete|lamina/, "higiene-pessoal", "un", 20],

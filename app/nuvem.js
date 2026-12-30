@@ -10,6 +10,9 @@ const ouvintes = new Set();
 export const nuvem = { fase: "a_abrir", email: null, detalhe: "" };
 /** Devolve a função que deixa de ouvir. */
 export const aoMudarNuvem = (f) => { ouvintes.add(f); return () => ouvintes.delete(f); };
+let recebeu = false; // já chegaram os dados desta ligação
+/** Pode mexer-se sozinha nos dados: já tem os da conta, ou este aparelho nunca teve conta. */
+export const emDia = () => recebeu || (nuvem.fase === "sem_conta" && !localStorage.getItem(LIGADO));
 const mudar = (x) => { Object.assign(nuvem, x); ouvintes.forEach((f) => f()); };
 
 let fb, auth, bd;
@@ -36,6 +39,7 @@ function falhou(e) {
 function parar() {
   sessao++;
   ativa = false;
+  recebeu = false;
   desligar.forEach((f) => f());
   desligar = [];
 }
@@ -116,6 +120,7 @@ function ouvir(minha) {
   const atualizar = () => {
     if (minha !== sessao || prontas.size < COLECOES.length || !temDados(remoto)) return;
     receber(paraEstado(remoto, estado));
+    if (!recebeu && nuvem.fase === "ligado") { recebeu = true; mudar({}); }
   };
   desligar = COLECOES.map((c) => fb.onSnapshot(fb.collection(bd, c), { includeMetadataChanges: true }, (snap) => {
     if (minha !== sessao) return;

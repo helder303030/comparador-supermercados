@@ -37,6 +37,9 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] "Quanto queres gastar aqui?" por loja, com divisão que enche primeiro essa loja
 - [x] Leitor de talões acertado com o formato verdadeiro do Pingo Doce (loja, data, poupança imediata, criar produtos novos)
 - [x] Ficheiro para juntar produtos e uma lista de compras ao catálogo, sem preços (o das faturas fica fora do Git)
+- [x] Catálogo genérico alargado (161 produtos), que chega sozinho a quem já usa a app
+- [x] Lista de compras recebida num link (`#lista=…`)
+- [x] Leitor de talões também com o formato do Continente
 - [x] Separador Listas: várias listas com data e hora, gravação automática, editar, repetir e apagar
 - [x] Descontos por perguntas (forma de pagamento → ACP → 15/15 editável → 3€/30€ → cupões)
 - [x] Carteira de cartões com cashback, limite mensal e registo de pagamentos

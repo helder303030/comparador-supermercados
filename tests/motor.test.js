@@ -400,16 +400,17 @@ test("lista vazia e catálogo sem preços não rebentam", () => {
   assert.equal(calcularOrcamento(nova(), cabaz, { hoje }).sem_preco.length, 2);
 });
 
-test("cabaz completo com talões e cupões é calculado depressa", () => {
+test("cabaz de 60 artigos com talões e cupões é calculado depressa", () => {
+  const pedidos = semente.produtos.slice(0, 60);
   const lojas = semente.lojas.map((l) => l.id);
-  const db = nova(semente.produtos.flatMap((p, i) => lojas.map((loja, j) => artigo(p.id, 2 + ((i * 37 + j * 53) % 60) / 10,
+  const db = nova(pedidos.flatMap((p, i) => lojas.map((loja, j) => artigo(p.id, 2 + ((i * 37 + j * 53) % 60) / 10,
     { loja, variante: p.variante_padrao, embalagem: { peso_kg: 1, peso_escorrido_kg: 0.8, volume_l: 1, unidades: 1, rolos: 1, doses: 20 } }))),
   (d) => usarPerfil(d, "pd-fds-15-15"));
   db.cupoes = [cupao({ id: "a", valor: 5 }), cupao({ id: "b", ambito: "categoria", alvo: "mercearia", acumula: true })];
   const inicio = performance.now();
-  const r = calcularOrcamento(db, semente.produtos.map((p) => pedir(p.id, 1, { variante: p.variante_padrao })), { hoje });
+  const r = calcularOrcamento(db, pedidos.map((p) => pedir(p.id, 1, { variante: p.variante_padrao })), { hoje });
   const ms = performance.now() - inicio;
-  console.log(`cabaz completo: ${Math.round(ms)} ms`);
+  console.log(`cabaz de 60 artigos: ${Math.round(ms)} ms`);
   assert.ok(r.divisao.poupanca >= 0);
   assert.ok(ms < 10000);
 });

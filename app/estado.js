@@ -5,6 +5,7 @@ import { gravarSozinha } from "./listas.js";
 const CHAVE = "comparador-supermercados";
 // Conjuntos da primeira versão, substituídos por promoções e pagamentos independentes.
 const RETIRADOS = ["sem-descontos", "pd-fds-15-15", "pd-normal-acp", "continente-cupao-15", "continente-carrega-10"];
+let inicialGuardado = null;
 let perfisBase = []; // perfil "Habitual" de cada loja, vindo do catálogo inicial
 const ouvintes = new Set();
 export let estado = null;
@@ -17,6 +18,7 @@ export function normalizar(x) {
   if (!db || listas.some((l) => !Array.isArray(db[l])) || !db.lojas.length) {
     throw new Error("O ficheiro não é um backup desta app.");
   }
+  delete db.novidades; // só interessa ao ficheiro do catálogo inicial
   db.cupoes ??= [];
   db.ofertas ??= [];
   db.historico ??= [];
@@ -47,6 +49,7 @@ export async function carregar() {
     if (r.ok) inicial = await r.json();
   } catch { /* sem internet: usa-se o que está guardado */ }
   perfisBase = inicial?.perfis ?? [];
+  inicialGuardado = structuredClone(inicial);
   if (guardado) {
     estado = normalizar(JSON.parse(guardado));
   } else {
@@ -87,6 +90,25 @@ export function receber(x) {
   avisar(contas, true);
 }
 export const substituir = (x) => { const n = normalizar(x); alterar((e) => Object.assign(e, n)); };
+
+/** Produtos e variantes acrescentados ao catálogo inicial depois da versão que este utilizador já tem. Nunca repõe os que apagou. */
+export function novidades(e, inicial) {
+  const tem = e.db.definicoes.catalogo_versao ?? 1;
+  const novas = (inicial?.novidades ?? []).filter((n) => n.versao > tem);
+  if (!novas.length) return false;
+  for (const n of novas) {
+    for (const id of n.produtos) if (!e.db.produtos.some((p) => p.id === id)) e.db.produtos.push(structuredClone(inicial.produtos.find((p) => p.id === id)));
+    for (const [id, variantes] of Object.entries(n.variantes ?? {})) {
+      const p = e.db.produtos.find((x) => x.id === id);
+      if (p?.variantes.length) p.variantes = [...new Set([...p.variantes, ...variantes])];
+    }
+  }
+  e.db.definicoes.catalogo_versao = Math.max(...novas.map((n) => n.versao));
+  return true;
+}
+export function atualizarCatalogo() {
+  if (novidades(structuredClone(estado), inicialGuardado)) alterar((e) => novidades(e, inicialGuardado));
+}
 
 /** Junta produtos e preços de um ficheiro ao que já existe, sem apagar nem trocar o que cá está. */
 export function juntarEm(e, { produtos = [], ofertas = [], listas = [] }) {
