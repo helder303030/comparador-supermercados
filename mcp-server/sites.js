@@ -66,7 +66,7 @@ export function lerProduto(loja, html, url) {
   if (loja === "auchan") {
     const d = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => { try { return JSON.parse(m[1]); } catch { return null; } }).find((x) => x?.["@type"] === "Product");
     const preco = valor(d?.offers?.price);
-    return preco ? { id: String(d.sku), nome: d.name, marca: d.brand?.name ?? "", preco, preco_normal: null, pvpr: null, medida: null, por_medida: porMedida(texto(um(html, /class="auc-measures--price-per-unit">([^<]+)</) ?? "")),
+    return preco ? { id: String(d.sku), codigo: /^\d{8}(\d{5})?$/.test(d.gtin ?? "") ? d.gtin : "", nome: d.name, marca: d.brand?.name ?? "", preco, preco_normal: null, pvpr: null, medida: null, por_medida: porMedida(texto(um(html, /class="auc-measures--price-per-unit">([^<]+)</) ?? "")),
       esgotado: /OutOfStock/.test(d.offers.availability ?? ""), loja, url, imagem: miniatura(d.image?.[0]) } : null;
   }
   const b = html.slice(Math.max(0, html.search(/<div class="container product-detail/)));

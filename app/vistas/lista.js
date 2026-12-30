@@ -1,5 +1,5 @@
 import { html, numero, lerNumero, NOME_UNIDADE, semAcentos } from "../util.js";
-import { estado, alterar, produto, novoItem, chaveItem } from "../estado.js";
+import { estado, alterar, loja, produto, novoItem, chaveItem } from "../estado.js";
 import { imagem } from "../imagem.js";
 import { toast } from "../dialogos.js";
 import { formProduto } from "./catalogo.js";
@@ -47,6 +47,8 @@ function atalhos(ui) {
   return "";
 }
 
+const extras = () => estado.lista.filter((i) => i.extra);
+
 export function desenhar(ui) {
   const n = estado.lista.length;
   return html`${faixaLista()}${seccaoEspera(ui)}
@@ -59,6 +61,7 @@ export function desenhar(ui) {
       const na = ps.filter((p) => estado.lista.some((i) => i.produto_id === p.id)).length;
       return na ? html`<b>${na} na lista</b>` : ps.length;
     } })}
+    ${["", "lista"].includes(ui.corredor) && extras().length ? html`<section class="cartao"><h3>Fora do plano, só nesta compra</h3><ul>${extras().map((i) => html`<li class="linha"><span>${i.extra.nome}<small>${loja(i.oferta.loja).nome}</small></span><button class="btn" data-acao="tirar-extra" data-id="${i.produto_id}">Retirar</button></li>`)}</ul></section>` : ""}
     <div class="vazio" id="sem-resultados" hidden><p>Nenhum produto com esse nome.</p><button class="btn principal" data-acao="novo-produto">+ Criar e juntar à lista</button></div>
     ${n ? html`<div class="resumo"><button class="btn" data-acao="guardar-lista">Guardar</button>
       <button class="btn principal" data-ir="orcamento">Comparar ${n} ${n === 1 ? "artigo" : "artigos"}</button></div>` : ""}`;
@@ -70,6 +73,7 @@ const somar = (sinal) => (el) => alterar((e) => {
   const i = item(e, el.dataset.k);
   const p = passo(i);
   const novo = Math.round((i.quantidade + sinal * p) * 1000) / 1000;
+  delete i.real; // a quantidade mudou: deixa de valer a confirmada na loja
   if (novo > 0) i.quantidade = novo;
   else e.lista = e.lista.filter((x) => x !== i);
 });
@@ -84,6 +88,10 @@ export const acoes = {
     else e.lista.push(novoItem(produto(id), v));
   }),
   ...acoesCorredores,
+  "tirar-extra": (el) => alterar((e) => {
+    e.lista = e.lista.filter((i) => i.produto_id !== el.dataset.id);
+    for (const k of Object.keys(e.riscados)) if (k.includes(`|${el.dataset.id}::`)) delete e.riscados[k];
+  }),
   favorito: (el) => {
     const { id } = el.dataset;
     const tinha = produto(id).favorito?.length;
@@ -107,11 +115,12 @@ export const mudancas = {
   qtd: (el) => {
     const n = lerNumero(el.value);
     if (!(n > 0)) toast("A quantidade tem de ser maior do que zero");
-    alterar((e) => { if (n > 0) item(e, el.dataset.k).quantidade = n; });
+    alterar((e) => { if (n > 0) { const i = item(e, el.dataset.k); i.quantidade = n; delete i.real; } });
   },
   unidade: (el) => alterar((e) => {
     const i = item(e, el.dataset.k);
     i.unidade = el.value;
+    delete i.real;
     i.quantidade = el.value === "emb" ? 1 : produto(i.produto_id).quantidade_padrao || 1;
   }),
 };

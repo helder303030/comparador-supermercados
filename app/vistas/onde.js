@@ -1,15 +1,16 @@
 // Onde (loja e marca) e quando (à espera de promoção) se compra cada produto.
 import { html, euro, numero, dataPt, hoje, nomeCompleto, NOME_UNIDADE } from "../util.js";
-import { estado, alterar, loja, produto, novoItem } from "../estado.js";
+import { estado, alterar, loja, produto, novoItem, chaveItem } from "../estado.js";
 import { abrirDialogo, campo, escolha, visto, valorNumero, toast } from "../dialogos.js";
 import { imagem, reduzirFoto } from "../imagem.js";
 import { artigoEscolhido, ofertas } from "../precos.js";
 import { colarContinente } from "./continente.js";
 import { avisos, ligarAvisos } from "../avisos.js";
-import { diasAte, itemDeEspera, lojasDoItem, marcaDoItem, podeNaLoja, promocoesDe, QUASE } from "../../motor/index.js";
+import { diasAte, itemDeEspera, lojasDoItem, marcaDoItem, podeNaLoja, promocoesDe, QUASE, semCompra } from "../../motor/index.js";
 
 /** "Só Continente · marca própria", ou "" se tanto faz. */
 export function etiquetaOnde(p, item) {
+  if (item?.oferta) item = semCompra(item); // estar no carrinho não é uma escolha de loja
   const lojas = lojasDoItem(item, p);
   const marca = marcaDoItem(item, p);
   return [lojas && `Só ${lojas.map((l) => loja(l).nome).join(" ou ")}`, marca && (marca === "propria" ? "marca própria" : `marca ${marca}`)].filter(Boolean).join(" · ");
@@ -29,7 +30,7 @@ function formOnde(p) {
   /** O artigo exato que corresponde à escolha, com a imagem do site. */
   const amostra = (f) => {
     const { so_lojas, so_marca } = ler(f);
-    const item = { ...(itens[0] ?? novoItem(p)), so_lojas, so_marca };
+    const item = { ...semCompra(itens[0] ?? novoItem(p)), so_lojas, so_marca };
     const a = artigoEscolhido(p, item);
     return html`<div class="topo-espera">${imagem({ ...p, foto }, item)}<div>${a ? html`<b>${a.nome || a.marca || p.nome}</b><small>${loja(a.loja).nome} · ${euro(a.preco_imediato ?? a.preco_normal)}</small>`
       : a === null ? html`<b>Ainda não conheço este artigo</b><small>${so_lojas.length === 1 && so_lojas[0] === "continente" ? "Procura-o no Continente e usa “Trazer preços do Continente”: vem o preço e a imagem." : "Não encontrei nenhum desta marca nos preços lidos."}</small>`
@@ -68,6 +69,8 @@ function formOnde(p) {
         produto(p.id, e).foto = foto;
         if (!vez) Object.assign(produto(p.id, e), { so_lojas, so_marca });
         for (const i of e.lista) if (i.produto_id === p.id) {
+          // A escolha nova manda, menos no que já está no carrinho.
+          if (!Object.keys(e.riscados).some((k) => k.endsWith(`|${chaveItem(i)}`))) for (const k of ["oferta", "real", "fixo"]) delete i[k];
           if (vez) Object.assign(i, { so_lojas, so_marca });
           else { delete i.so_lojas; delete i.so_marca; }
         }

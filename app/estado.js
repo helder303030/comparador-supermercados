@@ -1,4 +1,4 @@
-import { chaveProduto } from "../motor/index.js";
+import { chaveProduto, produtoDoExtra } from "../motor/index.js";
 import { diferencas, iguais } from "./sincronizacao.js";
 import { aplicarForma } from "./pagamento.js";
 import { gravarSozinha } from "./listas.js";
@@ -38,6 +38,7 @@ export function normalizar(x) {
   db.cartoes ??= [];
   db.movimentos ??= [];
   db.listas ??= [];
+  db.codigos ??= []; // códigos de barras que a pessoa já ensinou
   db.definicoes ??= {};
   db.definicoes.perfis_ativos ??= {};
   db.definicoes.lojas ??= {};
@@ -51,7 +52,7 @@ export function normalizar(x) {
       db.definicoes.perfis_ativos[l.id] = db.perfis.find((p) => p.id === `base-${l.id}`)?.id ?? null;
     }
   }
-  return { versao: 1, db, lista: (x.lista ?? []).filter((i) => ids.has(i.produto_id)), riscados: x.riscados ?? {} };
+  return { versao: 1, db, lista: (x.lista ?? []).filter((i) => ids.has(i.produto_id) || i.extra), riscados: x.riscados ?? {} };
 }
 
 export async function carregar() {
@@ -163,7 +164,12 @@ export function juntarEm(e, { produtos = [], ofertas = [], listas = [] }) {
 }
 export const juntar = (f) => alterar((e) => juntarEm(e, f));
 
-export const produto = (id, e = estado) => e.db.produtos.find((p) => p.id === id);
+/** Produto do catálogo, ou o artigo fora do plano com esse id. */
+export function produto(id, e = estado) {
+  const p = e.db.produtos.find((x) => x.id === id);
+  const extra = p ? null : e.lista.find((i) => i.produto_id === id && i.extra);
+  return extra ? produtoDoExtra(extra) : p;
+}
 export const loja = (id) => estado.db.lojas.find((l) => l.id === id);
 export const chaveItem = (i) => chaveProduto(i.produto_id, i.variante);
 export const categorias = () => [...estado.db.categorias].sort((a, b) => a.corredor - b.corredor);

@@ -1,5 +1,5 @@
 // Lê os preços do Pingo Doce e do Auchan e escreve um ficheiro só com preços de prateleira.
-// Uso: node mcp-server/recolher.js pasta  (escreve precos.json e artigos.json, partindo dos que lá estiverem)
+// Uso: node mcp-server/recolher.js pasta  (escreve precos.json, artigos.json e codigos.json, partindo dos que lá estiverem)
 // O Continente fica de fora: recusa leituras automáticas, e isso respeita-se.
 import { readFile, writeFile } from "node:fs/promises";
 import { abrirSite } from "./rede.js";
@@ -12,12 +12,14 @@ const LOJAS = {
   "pingo-doce": { base: "https://www.pingodoce.pt", mapas: ["/home/sitemap_0-product.xml", "/home/sitemap_1-product.xml"], marca: /pingo-doce|nossa|nosso|ultra/, barra: "" },
 };
 const MAX_PAGINAS = 260; // por loja e por leitura
+const MAX_CODIGOS = 120;  // páginas de produto por leitura, só para saber o código de barras (uma vez cada)
 const BASTAM = 3;        // ofertas por produto + variante que já chegam para comparar
 const [pasta] = process.argv.slice(2);
 const saida = `${pasta}/precos.json`;
 const { produtos: lista } = JSON.parse(await readFile(new URL("../data/db.json", import.meta.url), "utf8"));
 const produtos = new Map(lista.map((p) => [p.id, p]));
 const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Lisbon" });
+const codigos = JSON.parse(await readFile(`${pasta}/codigos.json`, "utf8").catch(() => "{}")).auchan ?? {}; // artigo → código
 const chave = (x) => `${x.produto_id}|${x.variante ?? ""}`;
 
 async function lerLoja(loja, { base, mapas, marca, barra }) {
@@ -61,7 +63,15 @@ async function lerLoja(loja, { base, mapas, marca, barra }) {
     const html = await site.ler(u);
     const a = html && lerProduto(loja, html, u);
     if (a) artigos.set(a.id, a);
+    if (a?.codigo !== undefined) codigos[a.id] = a.codigo;
   }
+  // Só o Auchan publica o código de barras. Primeiro os produtos do catálogo; os que faltarem ficam para as leituras seguintes.
+  if (loja === "auchan") try {
+    const doCatalogo = new Set(ofertas().map((o) => o.url));
+    const faltam = [...artigos.values()].filter((a) => a.url && !(a.id in codigos)).sort((a, b) => doCatalogo.has(b.url) - doCatalogo.has(a.url));
+    for (const a of faltam.slice(0, MAX_CODIGOS)) codigos[a.id] = lerProduto(loja, (await site.ler(a.url)) ?? "", a.url)?.codigo ?? "";
+    console.log(`auchan: ${Object.values(codigos).filter(Boolean).length} códigos de barras, faltam ver ${Math.max(0, faltam.length - MAX_CODIGOS)} artigos`);
+  } catch (e) { console.log(`::warning::códigos de barras: ${e.message}`); } // os preços já lidos não se perdem
   console.log(`${loja}: ${paginas.size} corredores, ${vistas.size} artigos à parte, ${artigos.size} artigos lidos`);
   return { ofertas: ofertas(), artigos: [...artigos.values()].map(criarArtigo).filter(Boolean) };
 }
@@ -91,5 +101,6 @@ const gerado = new Date().toISOString();
 const artigos = partes.flatMap((p) => p.artigos);
 await writeFile(saida, JSON.stringify({ versao: 1, gerado, lojas, ofertas }));
 await writeFile(`${pasta}/artigos.json`, JSON.stringify({ versao: 1, gerado, artigos }));
+await writeFile(`${pasta}/codigos.json`, JSON.stringify({ versao: 1, auchan: codigos }));
 console.log(`${ofertas.length} ofertas, ${artigos.length} artigos`);
 if (!Object.values(lojas).some((l) => l.ok)) process.exitCode = 1;

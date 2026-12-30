@@ -1,6 +1,6 @@
 import { cent, pct, soma, repartir } from "./util.js";
 import { cupaoAbrange } from "./ofertas.js";
-import { dividirTaloes, retornoPatamar } from "./taloes.js";
+import { dividirComPresos, dividirTaloes, retornoPatamar } from "./taloes.js";
 import { pagarCom } from "./cartoes.js";
 
 const MAX_COMBINACOES = 4096;
@@ -193,8 +193,13 @@ export function otimizarDescontos(grupos, cupoes, perfil, criterio) {
       : [[p, relevantes]];
   });
   let melhor = null;
+  // Com artigos já no carrinho, os talões partem de onde eles estão.
+  const cartoes = Math.max(1, Math.floor(perfil.num_cartoes || 1));
+  const talaoDe = (g) => (g.talao == null ? null : Math.min(g.talao, cartoes - 1));
+  const presos = cartoes > 1 && grupos.some((g) => g.talao != null);
+  const partida = presos ? Array.from({ length: cartoes }, (_, t) => grupos.filter((g) => (talaoDe(g) ?? 0) === t)) : [grupos];
   for (const [p, cs] of cenarios) {
-    let atual = melhorAtribuicao([grupos], cs, p, criterio);
+    let atual = melhorAtribuicao(partida, cs, p, criterio);
     const guardar = (r) => {
       if (!melhor || custoPor(criterio, r) < custoPor(criterio, melhor)) melhor = r;
     };
@@ -204,11 +209,14 @@ export function otimizarDescontos(grupos, cupoes, perfil, criterio) {
     // Duas passagens: a 2.ª já usa os valores depois dos cupões imediatos.
     for (let passo = 0; passo < 2; passo++) {
       const planos = atual.taloes.flatMap((t) => t.grupos.map((g, i) => ({ g, resto: t.resto[i] })));
-      const divisao = dividirTaloes(planos.map((x) => (x.g.produto.excluido_campanha ? 0 : x.resto)),
-        perfil.num_cartoes, patamares, criterio !== "sem_combustivel");
+      const valores = planos.map((x) => (x.g.produto.excluido_campanha ? 0 : x.resto));
+      const divisao = presos ? dividirComPresos(valores, planos.map((x) => talaoDe(x.g)), cartoes, patamares, criterio !== "sem_combustivel")
+        : dividirTaloes(valores, cartoes, patamares, criterio !== "sem_combustivel");
       atual = melhorAtribuicao(divisao.map((t) => t.map((i) => planos[i].g)), cs, p, criterio);
       guardar(atual);
     }
   }
+  // Os talões do carrinho mantêm o número; só saem os vazios do fim.
+  if (presos) while (melhor.taloes.length > 1 && !melhor.taloes[melhor.taloes.length - 1].grupos.length) melhor.taloes.pop();
   return melhor;
 }

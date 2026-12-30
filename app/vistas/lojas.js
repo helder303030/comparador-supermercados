@@ -1,12 +1,13 @@
 import { html, euro, numero, nomeCompleto, NOME_UNIDADE } from "../util.js";
-import { estado, alterar, loja, produto, categorias } from "../estado.js";
-import { chaveProduto } from "../../motor/index.js";
+import { estado, alterar, loja, produto, categorias, chaveItem } from "../estado.js";
+import { chaveProduto, pesavel, precoPorKg } from "../../motor/index.js";
 import { calculo } from "../calculo.js";
-import { ofertas } from "../precos.js";
+import { ofertaPorId } from "../precos.js";
+import { acoes as acoesCompra, riscar, tirarDoCarrinho } from "./compra.js";
 import { toast } from "../dialogos.js";
 import { planoPagamento, podeRegistar } from "./cartoes.js";
-import { esperaNaLoja, etiquetaOnde, marcarComprado } from "./onde.js";
-import { oportunidades, semResultado, tresValores, qtdTexto } from "./orcamento.js";
+import { esperaNaLoja, etiquetaOnde } from "./onde.js";
+import { aviso, oportunidades, semResultado, tresValores, qtdTexto } from "./orcamento.js";
 
 export const titulo = "Lista por loja";
 export const precisaCalculo = true;
@@ -38,35 +39,64 @@ function artigos(l, i) {
   const ordem = new Map(categorias().map((c, k) => [c.id, k]));
   return l.taloes[i].artigos.map((a) => {
     const p = produto(a.produto_id);
-    const o = ofertas().find((x) => x.id === a.oferta_id);
-    return { ...a, p, o, chave: chaveRiscado(l, i, a) };
-  }).sort((a, b) => ordem.get(a.p.categoria) - ordem.get(b.p.categoria) || a.p.nome.localeCompare(b.p.nome, "pt"));
+    const o = ofertaPorId(a.oferta_id);
+    // Se o artigo estiver nos dois talões, cada visto vale só pela sua parte.
+    const partes = l.taloes.flatMap((t) => t.artigos.filter((x) => x.oferta_id === a.oferta_id));
+    const dividido = partes.length > 1;
+    return { ...a, p, o, dividido, todas: partes.reduce((s, x) => s + x.embalagens, 0), chave: chaveRiscado(l, i, a) };
+  }).sort((a, b) => (ordem.get(a.p.categoria) ?? 99) - (ordem.get(b.p.categoria) ?? 99) || a.p.nome.localeCompare(b.p.nome, "pt"));
 }
 
 const somar = (as) => as.reduce((s, a) => s + Math.round(a.valor * 100), 0) / 100;
 /** Preço de cada um, quando se levam vários ou é a peso. Nas promoções de quantidade o preço por unidade varia. */
 const cada = (a) => a.embalagens !== 1 && a.o && !a.o.promocao_quantidade ? `${euro(a.valor / a.embalagens)}${a.o.a_peso ? "/kg" : " cada"}` : "";
-const artigo = (k, texto, valor) => html`<li><label class="visto"><input type="checkbox" data-muda="riscar" data-k="${k}" ${estado.riscados[k] ? html`checked` : ""}>
-  <span>${texto}</span>${valor}</label></li>`;
-const linha = (a) => artigo(a.chave, html`<b>${qtdTexto(a.embalagens, a.o?.a_peso)}</b> ${nomeCompleto(a.p, a.variante)}<small>${[a.o?.marca, a.o?.nome].filter(Boolean).join(" · ")}</small>`,
-  html`<b class="valor">${euro(a.valor)}<small>${cada(a)}</small></b>`);
-function porApanhar(as) {
+const porPesar = (a) => pesavel(a.o) && !itemDe(a)?.real;
+const itemDe = (a) => estado.lista.find((i) => chaveItem(i) === chaveProduto(a.produto_id, a.variante));
+/** O visto só risca; tocar no nome abre o artigo para confirmar preço, peso ou quantidade. */
+const artigo = (lojaId, { k, oferta = "", n = "", parte = "" }, texto, valor) => html`<li class="artigo"><label><input type="checkbox" data-muda="riscar" data-k="${k}" data-o="${oferta}" data-n="${parte}" aria-label="No carrinho" ${estado.riscados[k] ? html`checked` : ""}></label>
+  <button data-acao="artigo" data-k="${k}" data-o="${oferta}" data-n="${n}" data-loja="${lojaId}"><span>${texto}</span>${valor}</button></li>`;
+const linha = (lojaId) => (a) => {
+  const i = itemDe(a);
+  const notas = [i?.extra && "fora do plano", a.o?.corrige && "preço corrigido por ti"].filter(Boolean).join(" · ");
+  const falta = porPesar(a);
+  return artigo(lojaId, { k: a.chave, oferta: a.oferta_id, n: a.todas, parte: a.dividido ? a.embalagens : "" },
+    html`<b>${i?.real?.kg ? `${numero(i.real.kg)} kg` : qtdTexto(a.embalagens, a.o?.a_peso)}</b> ${nomeCompleto(a.p, a.variante)}<small>${[a.o?.marca, a.o?.nome].filter((x) => x && x !== a.p.nome).join(" · ")}</small>${notas ? html`<small class="destaque-nota">${notas}</small>` : ""}`,
+    html`<b class="valor">${falta ? "≈ " : ""}${euro(a.valor)}<small>${falta ? "por pesar" : i?.real?.kg && a.o ? `${euro(precoPorKg(a.o))}/kg` : cada(a)}</small></b>`);
+};
+function porApanhar(lojaId, as) {
   let categoria = null;
   return as.length ? html`<ul>${as.map((a) => {
     const nova = a.p.categoria !== categoria;
     categoria = a.p.categoria;
-    return html`${nova ? html`<li class="corredor">${estado.db.categorias.find((c) => c.id === categoria)?.nome}</li>` : ""}${linha(a)}`;
+    return html`${nova ? html`<li class="corredor">${estado.db.categorias.find((c) => c.id === categoria)?.nome ?? "Fora do plano"}</li>` : ""}${linha(lojaId)(a)}`;
   })}</ul>` : html`<p class="nota">Já tens tudo no carrinho.</p>`;
 }
 /** O que já foi riscado passa para baixo. Tirar o visto devolve o artigo à lista. */
-const carrinho = (as) => (as.length ? html`<div class="carrinho"><header><h4>🛒 No carrinho (${as.length})</h4><b>${euro(somar(as))}</b></header><ul>${as.map(linha)}</ul></div>` : "");
+const carrinho = (lojaId, as) => (as.length ? html`<div class="carrinho"><header><h4>🛒 No carrinho (${as.length})</h4><b>${euro(somar(as))}</b></header><ul>${as.map(linha(lojaId))}</ul></div>` : "");
 function blocoSemPreco(l, itens) {
   const as = itens.map((i) => ({ i, k: chaveRiscado(l, 0, i) }));
-  const ver = ({ i, k }) => artigo(k, html`<b>${numero(i.quantidade)} ${NOME_UNIDADE[i.unidade]}</b> ${nomeCompleto(produto(i.produto_id), i.variante)}<small>${etiquetaOnde(produto(i.produto_id), i)}</small>`,
-    html`<small class="valor">sem preço</small>`);
+  const ver = ({ i, k }) => artigo(l.loja, { k }, html`<b>${numero(i.quantidade)} ${NOME_UNIDADE[i.unidade]}</b> ${nomeCompleto(produto(i.produto_id), i.variante)}<small>${etiquetaOnde(produto(i.produto_id), i)}</small>`,
+    html`<small class="valor">sem preço<br>escrever</small>`);
   const feitos = as.filter((a) => estado.riscados[a.k]);
-  return html`<div class="talao"><header><h3>Sem preço na app</h3></header><p class="nota">Não entram no total.</p><ul>${as.filter((a) => !estado.riscados[a.k]).map(ver)}</ul>
+  return html`<div class="talao"><header><h3>Sem preço na app</h3></header><p class="nota">Não entram no total. Toca no nome e escreve o preço da etiqueta.</p><ul>${as.filter((a) => !estado.riscados[a.k]).map(ver)}</ul>
     ${feitos.length ? html`<div class="carrinho"><header><h4>🛒 No carrinho (${feitos.length})</h4></header><ul>${feitos.map(ver)}</ul></div>` : ""}</div>`;
+}
+const quantos = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+/** Quanto a caixa vai pedir pelo que já está no carrinho, o total previsto e o que falta para as contas estarem certas. */
+function contas(r, l, i, as) {
+  const t = l.taloes[i];
+  const agora = r.carrinhos?.[l.loja]?.taloes[i];
+  const feitos = as.filter((a) => estado.riscados[a.chave]);
+  const semValor = semPreco(r, l.loja).filter((x) => estado.riscados[chaveRiscado(l, 0, x)]).length;
+  const falta = [as.length - feitos.length && `${quantos(as.length - feitos.length, "artigo", "artigos")} por apanhar`,
+    as.filter(porPesar).length && `${quantos(as.filter(porPesar).length, "artigo", "artigos")} por pesar`, semValor && `${quantos(semValor, "artigo", "artigos")} no carrinho sem preço`].filter(Boolean);
+  const dinheiro = (x) => Math.abs((x?.valor_caixa ?? 0) - (x?.valor_compras ?? 0)) >= 0.01;
+  const certas = !falta.length && Math.abs((agora?.valor_compras ?? 0) - t.valor_compras) < 0.005;
+  return html`<div class="contas-loja ${certas ? "certas" : ""}">
+    <div><span>Na caixa, com o que já tens no carrinho</span><b>${euro(agora?.valor_compras ?? 0)}</b></div>
+    ${dinheiro(agora) ? html`<div><small>Com o cartão presente e os vales sai-te a</small><small>${euro(agora.valor_caixa)}</small></div>` : ""}
+    ${certas ? "" : html`<div><span>Total previsto no fim</span><b>${euro(t.valor_compras)}</b></div>`}
+    <p>${certas ? "✓ Contas certas: está tudo apanhado e confirmado." : falta.length ? `Falta: ${falta.join(", ")}.` : "A refazer as contas…"}</p></div>`;
 }
 
 export function desenhar(ui) {
@@ -79,14 +109,17 @@ export function desenhar(ui) {
     ${lojasDoPlano(r, ui.plano).map((l) => html`<section>
       <h2 class="loja ${l.loja}">${loja(l.loja).nome}</h2>
       ${faltam(l, r).length ? html`<p class="alerta">Sem preço nesta loja: ${faltam(l, r).map((i) => nomeCompleto(produto(i.produto_id), i.variante)).join(", ")}</p>` : ""}
+      <div class="acoes"><button class="btn principal" data-acao="ler-codigo" data-loja="${l.loja}">Ler código de barras</button><button class="btn" data-acao="juntar-artigo" data-loja="${l.loja}">+ Juntar artigo</button></div>
+      ${l.avisos.filter((x) => x.tipo === "acima_do_teto").map(aviso)}
       ${oportunidades(l)}
       ${l.taloes.map((t, i) => {
         const as = artigos(l, i);
         const feitos = as.filter((a) => estado.riscados[a.chave]);
         const prateleira = somar(as);
         return html`<div class="talao"><header><h3>${l.taloes.length > 1 ? t.nome : "Talão único"}</h3><span>${feitos.length}/${as.length}</span></header>
-          ${porApanhar(as.filter((a) => !estado.riscados[a.chave]))}
-          ${carrinho(feitos)}
+          ${porApanhar(l.loja, as.filter((a) => !estado.riscados[a.chave]))}
+          ${carrinho(l.loja, feitos)}
+          ${contas(r, l, i, as)}
           ${tresValores(t)}
           ${Math.abs(prateleira - t.valor_caixa) >= 0.01 ? html`<p class="nota">Na prateleira são ${euro(prateleira)}. O Valor de Caixa já conta com os cupões e a forma de pagamento.</p>` : ""}
           ${t.patamares.filter((x) => x.blocos).length ? html`<p class="nota">Bónus: ${[t.patamares.reduce((s, x) => s + x.retorno_loja, 0), t.patamares.reduce((s, x) => s + x.retorno_combustivel, 0)]
@@ -110,6 +143,7 @@ export function textoLista(l, sem = []) {
     ...sem.map((i) => `- ${nomeCompleto(produto(i.produto_id), i.variante)}`)].join("\n");
 }
 export const acoes = {
+  ...acoesCompra,
   plano: (el, ui) => { ui.plano = el.dataset.plano; ui.redesenhar(); },
   partilhar: async (el, ui) => {
     const texto = textoLista(lojasDoPlano(calculo.resultado, ui.plano).find((l) => l.loja === el.dataset.loja), semPreco(calculo.resultado, el.dataset.loja));
@@ -118,12 +152,11 @@ export const acoes = {
       else { await navigator.clipboard.writeText(texto); toast("Lista copiada"); }
     } catch (e) { if (e.name !== "AbortError") toast("Não foi possível partilhar a lista"); }
   },
-  "limpar-riscados": () => alterar((e) => { e.riscados = {}; }, { contas: false }),
+  "limpar-riscados": () => alterar((e) => { for (const k of Object.keys(e.riscados)) tirarDoCarrinho(e, k); }),
 };
 export const mudancas = {
   riscar: (el) => alterar((e) => {
-    const { k } = el.dataset;
-    if (el.checked) e.riscados[k] = true; else delete e.riscados[k];
-    marcarComprado(e, k.split("|").slice(2).join("|"), el.checked);
-  }, { contas: false }),
+    const { k, o, n } = el.dataset;
+    if (el.checked) riscar(e, k, o, Number(n)); else tirarDoCarrinho(e, k);
+  }),
 };

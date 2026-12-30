@@ -1,7 +1,8 @@
 // Preços lidos dos sites várias vezes por dia (ramo "precos" do repositório). São só preços de prateleira:
 // ficam neste aparelho e não entram na sincronização nem nos backups.
 import { estado, recalcular } from "./estado.js";
-import { escolherVencedor, lojasDoItem, marcaDoItem, marcaServe, podeNaLoja } from "../motor/index.js";
+import { hoje } from "./util.js";
+import { escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, podeNaLoja } from "../motor/index.js";
 
 const BASE = "https://raw.githubusercontent.com/helder303030/comparador-supermercados/precos/";
 const CACHE = "precos-lidos";
@@ -47,22 +48,27 @@ export async function carregarArtigos() {
 }
 
 let memoria = {};
-/**
- * Ofertas para as contas: as escritas à mão e as lidas dos sites. Um preço à mão mais antigo do que
- * o lido dá lugar a este; um do mesmo dia (visto na loja) fica.
- */
-export function juntarOfertas(db, automaticas) {
+/** Um artigo preso a esta compra leva a sua própria cópia do preço. */
+export const ofertaPorId = (id) => estado.lista.find((i) => i.oferta?.id === id)?.oferta ?? ofertas().find((o) => o.id === id);
+/** Códigos de barras publicados nas páginas do Auchan: código → número do artigo. Só se descarregam ao abrir o leitor. */
+export async function carregarCodigos() {
+  if (lidos.codigos) return;
+  let d;
+  try { d = await pedir("codigos.json"); } catch { d = await guardado("codigos.json"); }
+  if (d?.auchan) lidos.codigos = new Map(Object.entries(d.auchan).filter(([, c]) => c).map(([id, c]) => [c, id]));
+}
+
+/** Ofertas para as contas: as escritas ou corrigidas à mão e as lidas dos sites. */
+export function juntarOfertas(db, automaticas, dia = hoje()) {
   const variantes = new Map(db.produtos.map((p) => [p.id, p.variantes]));
   const autos = automaticas.filter((o) => {
     const v = variantes.get(o.produto_id);
     return v && (v.length ? v.includes(o.variante) : o.variante == null);
   });
-  const chave = (o) => `${o.loja}|${o.produto_id}|${o.variante ?? ""}`;
-  const datas = new Map(autos.map((o) => [chave(o), o.data]));
-  return [...db.ofertas.filter((o) => !(datas.get(chave(o)) > o.data)), ...autos];
+  return juntarPrecos(db.ofertas, autos, dia);
 }
 export function ofertas() {
-  if (memoria.db !== estado.db || memoria.lidas !== lidos.ofertas) memoria = { db: estado.db, lidas: lidos.ofertas, lista: juntarOfertas(estado.db, lidos.ofertas) };
+  if (memoria.db !== estado.db || memoria.lidas !== lidos.ofertas || memoria.dia !== hoje()) memoria = { db: estado.db, lidas: lidos.ofertas, dia: hoje(), lista: juntarOfertas(estado.db, lidos.ofertas) };
   return memoria.lista;
 }
 /**
@@ -70,6 +76,7 @@ export function ofertas() {
  * Undefined se tanto faz a loja e a marca; null se foi escolhida uma mas ainda não se conhece o artigo.
  */
 export function artigoEscolhido(p, item) {
+  if (item?.oferta) return item.oferta;
   if (!lojasDoItem(item, p) && !marcaDoItem(item, p)) return undefined;
   const pedido = { quantidade: p.quantidade_padrao || 1, unidade: p.metrica, ...item, produto_id: p.id, variante: item?.variante ?? p.variante_padrao ?? null };
   const servem = ofertas().filter((o) => o.produto_id === p.id && (o.variante ?? null) === pedido.variante && podeNaLoja(pedido, p, o.loja) && marcaServe(pedido, p, o));

@@ -86,3 +86,41 @@ export function dividirTaloes(elegiveis, numCartoes, patamares, usarCombustivel 
   };
   return resolver(elegiveis.map((_, i) => i), Math.max(1, Math.floor(numCartoes || 1))).taloes;
 }
+
+/**
+ * O mesmo, quando já há grupos presos a um talão (o que está no carrinho). Só mudam os livres (`preso` null): para cada
+ * par de talões escolhe-se a melhor soma, até não melhorar. Exata para 2 cartões.
+ */
+export function dividirComPresos(valores, presos, numCartoes, patamares, usarCombustivel = true) {
+  const beneficio = (e) => soma(patamares, (p) => {
+    const r = retornoPatamar(p, e);
+    return r.loja + (usarCombustivel ? r.combustivel : 0);
+  });
+  // Os livres começam juntos, no primeiro talão já começado.
+  const primeiro = Math.min(...presos.filter((p) => p != null));
+  const onde = presos.map((p) => p ?? primeiro);
+  const total = (t, so) => soma(valores.map((v, i) => (onde[i] === t && (!so || presos[i] != null) ? v : 0)));
+  for (let melhorou = true, voltas = 0; melhorou && voltas < 10; voltas++) {
+    melhorou = false;
+    for (let a = 0; a < numCartoes; a++) for (let b = a + 1; b < numCartoes; b++) {
+      const livres = onde.flatMap((t, i) => (presos[i] == null && (t === a || t === b) ? [i] : []));
+      if (!livres.length) continue;
+      const v = livres.map((i) => valores[i]);
+      const soLivres = soma(v);
+      const [fa, fb] = [total(a, true), total(b, true)];
+      const chegou = somasPossiveis(v, soLivres);
+      let melhor = beneficio(total(a)) + beneficio(total(b));
+      let corte = null;
+      for (let s = soLivres; s >= 0; s--) {
+        if (chegou[s] === -1) continue;
+        const x = beneficio(fa + s) + beneficio(fb + soLivres - s);
+        if (x > melhor) { melhor = x; corte = s; }
+      }
+      if (corte === null) continue;
+      const dentro = reconstruir(chegou, v, corte);
+      livres.forEach((i, k) => { onde[i] = dentro.has(k) ? a : b; });
+      melhorou = true;
+    }
+  }
+  return Array.from({ length: numCartoes }, (_, t) => onde.flatMap((x, i) => (x === t ? [i] : [])));
+}

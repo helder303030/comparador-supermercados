@@ -118,9 +118,10 @@ export function criarLinha(item, produto, oferta, cupoes = [], extra = 0) {
   const comparacao = metricaComparacao(oferta, produto);
   if (!comparacao) return null;
   const necessarias = embalagensNecessarias(item, oferta, produto);
-  const n = necessarias.n + extra;
+  const real = item.oferta === oferta ? item.real : null; // o que se leva mesmo, confirmado na loja
+  const n = real?.n > 0 ? real.n : necessarias.n + extra;
   const { estimado } = necessarias;
-  const grupos = custoQuantidade(oferta, n).map((g) => ({
+  const grupos = (real?.valor != null ? [{ unidades: n, valor: cent(real.valor) }] : custoQuantidade(oferta, n)).map((g) => ({
     ...g, retorno: Math.round(cent(oferta.retorno_cartao) * g.unidades), produto, oferta,
   }));
   const valor = soma(grupos, (g) => g.valor);

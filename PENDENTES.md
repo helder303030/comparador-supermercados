@@ -89,12 +89,11 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Loja: valor em cada artigo e o que se risca passa para "No carrinho"
 - [x] Sincronização: escolhas feitas antes de entrar com a conta, só os campos mudados, voltar a ligar sozinha e aviso quando não está ligada
 - [ ] Confirmar nos dois telemóveis reais que as escolhas de um aparecem no outro
-- [ ] Contas certas na loja (regra 14 do `CLAUDE.md`; à espera do "sim" do utilizador):
-  - [ ] Juntar um artigo fora do plano
-  - [ ] Corrigir o preço da prateleira. Falha atual: `juntarOfertas` mantém o preço do site ao lado do escrito à mão e ganha o mais barato
-  - [ ] Peso real ou valor da etiqueta nos artigos a peso
-  - [ ] Totais "a pagar agora", "previsto" e o que falta confirmar, por talão
-  - [ ] O que está no carrinho não muda de talão. Hoje pode mudar (`chaveRiscado` em `app/vistas/lojas.js`)
+- [x] Contas certas na loja (regra 14 do `CLAUDE.md`): artigo fora do plano, preço corrigido, peso real, totais por talão, artigos no carrinho presos ao talão
+- [x] Leitor de código de barras, com códigos aprendidos e os do Auchan (120 por leitura, até estarem todos)
+- [x] "Não há na loja", com confirmação
+- [ ] Confirmar em telemóveis reais: câmara (Android e iPhone) e etiqueta da balança de cada loja (pedir foto de uma)
+- [ ] Separador Faturas (regra 15): PDF e foto, comparar com a lista, acertar a lista
 - [ ] Confirmar no iPhone real que já abre
 - [ ] Experimentar a cópia do Continente num telemóvel real e na página de favoritos ou do carrinho
 - [ ] Pedir ao Continente autorização para a leitura automática (opcional)

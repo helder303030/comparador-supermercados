@@ -1,5 +1,5 @@
 import { cent, euros, soma } from "./util.js";
-import { escolherVencedor, ilusaoEntreLojas, textoPrecoUnitario } from "./ofertas.js";
+import { criarLinha, escolherVencedor, ilusaoEntreLojas, textoPrecoUnitario } from "./ofertas.js";
 import { cupaoValido, custoPor, otimizarDescontos } from "./descontos.js";
 import { carteira, pagarCom } from "./cartoes.js";
 import { lojasDoItem, podeNaLoja } from "./escolhas.js";
@@ -32,8 +32,21 @@ function obterProduto(db, item) {
   return produto;
 }
 
+/** O que já está no carrinho fica no seu talão: `apanhados` = [{ talao, n }], sem `n` se for o artigo todo. */
+function prender(grupos, apanhados) {
+  let livres = grupos;
+  for (const { talao, n } of apanhados ?? []) {
+    let falta = n ?? Infinity;
+    const resto = [];
+    for (const g of livres) {
+      if (falta > 0) { g.talao = talao; falta -= g.unidades; } else resto.push(g);
+    }
+    livres = resto;
+  }
+}
+
 /** Contas internas (cêntimos) de um cabaz numa loja. */
-function calcularInterno(db, loja, itens, hoje, cartoes = carteira(db, hoje)) {
+function calcularInterno(db, loja, itens, hoje, cartoes = carteira(db, hoje), soCarrinho = false) {
   const criterio = db.definicoes?.criterio_comparacao ?? "com_combustivel";
   const perfil = { ...perfilAtivo(db, loja, hoje), cartoes };
   const cupoes = (db.cupoes ?? []).filter((c) => cupaoValido(c, loja, hoje));
@@ -49,7 +62,10 @@ function calcularInterno(db, loja, itens, hoje, cartoes = carteira(db, hoje)) {
     linhas = [];
     em_falta = [];
     for (const item of daqui) {
-      const linha = escolherVencedor(item, obterProduto(db, item), ofertas, assumidos);
+      const linha = item.oferta ? criarLinha(item, obterProduto(db, item), item.oferta, assumidos)
+        : escolherVencedor(item, obterProduto(db, item), ofertas, assumidos);
+      if (linha && item.comprado_em) prender(linha.grupos, item.apanhados);
+      if (linha && soCarrinho) linha.grupos = linha.grupos.filter((g) => g.talao != null);
       if (linha) linhas.push(linha);
       else em_falta.push(item);
     }
@@ -147,6 +163,12 @@ const hojeLocal = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Euro
 
 export const calcularLoja = (db, loja, itens, { hoje = hojeLocal() } = {}) =>
   apresentar(calcularInterno(db, loja, itens, hoje));
+
+/** Só o que já está no carrinho: quanto se paga em cada talão se se for já à caixa. */
+export function calcularCarrinho(db, loja, itens, { hoje = hojeLocal() } = {}) {
+  const la = itens.filter((i) => i.comprado_em === loja);
+  return la.length ? apresentar(calcularInterno(db, loja, la, hoje, undefined, true)) : null;
+}
 
 /**
  * Comparativo do cabaz completo em cada loja e, à parte, a melhor divisão entre lojas.

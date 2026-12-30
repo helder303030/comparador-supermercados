@@ -72,8 +72,10 @@ export function criarOfertas(artigo, produtos, data) {
     if (p.metrica === "rolo" && !embalagem.rolos && embalagem.unidades) embalagem.rolos = embalagem.unidades;
     let { preco, preco_normal } = artigo;
     let { a_peso } = c;
+    let preco_kg;
     if (a_peso && p.metrica === "un" && c.peca) {
       // Pedido à unidade (alface): conta o preço de uma peça de peso médio.
+      preco_kg = preco;
       preco = arred(preco * c.peca);
       preco_normal = preco_normal && arred(preco_normal * c.peca);
       Object.assign(embalagem, { peso_kg: c.peca, unidades: 1 });
@@ -81,7 +83,7 @@ export function criarOfertas(artigo, produtos, data) {
     }
     return [{ id: `auto-${artigo.loja}-${artigo.id}-${p.id}`, loja: artigo.loja, produto_id: p.id, variante: p.variantes.length ? v : null,
       marca: artigo.marca ?? "", nome: artigo.nome, data, preco_normal: preco_normal ?? preco, preco_imediato: preco_normal ? preco : null, retorno_cartao: 0,
-      embalagem, a_peso, promocao_quantidade: null, esgotado: Boolean(artigo.esgotado), patrocinado: false, url: artigo.url, imagem: artigo.imagem ?? null }];
+      embalagem, a_peso, ...(preco_kg && { preco_kg }), promocao_quantidade: null, esgotado: Boolean(artigo.esgotado), patrocinado: false, url: artigo.url, imagem: artigo.imagem ?? null }];
   });
 }
 

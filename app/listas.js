@@ -1,6 +1,6 @@
 // Listas gravadas. A lista aberta vive em `estado.lista` (um documento por artigo, para duas pessoas
 // a editarem ao mesmo tempo) e tem uma cópia em `db.listas`, atualizada em cada alteração.
-import { chaveProduto } from "../motor/index.js";
+import { chaveProduto, semCompra } from "../motor/index.js";
 import { iguais } from "./sincronizacao.js";
 import { uid, semAcentos } from "./util.js";
 
@@ -22,7 +22,7 @@ function copiar(e, quando) {
     e.db.definicoes.lista_aberta = l.id;
   }
   l.artigos = structuredClone(e.lista);
-  l.riscados = Object.keys(e.riscados);
+  l.riscados = Object.entries(e.riscados).map(([k, n]) => (n === true ? k : { k, n }));
   l.gravada = quando ?? l.gravada ?? l.criada;
   return l;
 }
@@ -63,7 +63,7 @@ function atuais(e, artigos) {
   const vistos = new Set();
   return structuredClone(artigos ?? []).filter((i) => {
     const p = e.db.produtos.find((x) => x.id === i.produto_id);
-    if (!p) return false;
+    if (!p) return !!i.extra;
     if (p.variantes.length ? !p.variantes.includes(i.variante) : i.variante != null) i.variante = p.variante_padrao ?? p.variantes[0] ?? null;
     if (i.unidade !== "emb" && i.unidade !== p.metrica) Object.assign(i, { unidade: p.metrica, quantidade: p.quantidade_padrao || 1 });
     const k = chaveProduto(i.produto_id, i.variante);
@@ -75,13 +75,13 @@ export function abrirLista(e, id) {
   copiar(e);
   const l = e.db.listas.find((x) => x.id === id);
   e.lista = atuais(e, l.artigos);
-  e.riscados = Object.fromEntries((l.riscados ?? []).map((k) => [k, true]));
+  e.riscados = Object.fromEntries((l.riscados ?? []).map((x) => (typeof x === "string" ? [x, true] : [x.k, x.n])));
   e.db.definicoes.lista_aberta = id;
 }
 /** Cópia com a data de agora e nada riscado, para repetir uma compra sem mexer na original. */
 export function repetirLista(e, id) {
   const artigos = id === idAberta(e) ? e.lista : e.db.listas.find((x) => x.id === id).artigos;
-  const copia = atuais(e, artigos).map(({ so_lojas, so_marca, ...i }) => i); // o "só desta vez" não se repete
+  const copia = atuais(e, artigos).filter((i) => !i.extra).map(({ so_lojas, so_marca, ...i }) => semCompra(i)); // o que só valia dessa vez não se repete
   novaLista(e);
   e.lista = copia;
   copiar(e, agora());

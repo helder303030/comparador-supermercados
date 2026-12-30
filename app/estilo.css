@@ -46,7 +46,7 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 [data-fase=sem_acesso]::before, [data-fase=erro]::before { background: var(--perigo); border-color: var(--perigo); }
 .barra, .acoes { display: flex; gap: 8px; flex-wrap: wrap; }
 .barra input { flex: 1; min-width: 0; }
-input:not([type=checkbox], [type=file]), select, textarea { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--linha); border-radius: 10px; background: var(--papel); }
+input:not([type=checkbox], [type=radio], [type=file]), select, textarea { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--linha); border-radius: 10px; background: var(--papel); }
 input[type=file] { max-width: 100%; }
 input[type=checkbox] { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--acento); }
 .escondido { position: absolute; width: 1px; height: 1px; opacity: 0; }
@@ -107,7 +107,7 @@ section { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 .talao .valores { border-top: 1px dashed var(--suave); margin-top: 10px; padding-top: 12px; }
 .talao .nota { margin-top: 8px; }
 .corredor { font-size: .85rem; font-weight: 650; color: var(--suave); padding: 12px 0 0; }
-.talao .visto:has(:checked) > span { text-decoration: line-through; color: var(--suave); }
+.artigo:has(:checked) button > span { text-decoration: line-through; color: var(--suave); }
 
 dialog { width: min(560px, 100%); max-width: 100%; max-height: 92vh; max-height: 92dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 18px 18px 0 0; background: var(--fundo); color: var(--tinta); }
 dialog::backdrop { background: rgb(0 0 0 / .5); }
@@ -205,9 +205,23 @@ a.linha { color: inherit; text-decoration: none; }
 .estrela { position: absolute; z-index: 1; top: 0; left: 0; width: 44px; height: 44px; border: 0; background: none; color: var(--suave); font-size: 1.5rem; line-height: 1; cursor: pointer; }
 .estrela[aria-pressed="true"] { color: #c98a00; }
 .mini { width: 44px; height: 44px; object-fit: contain; flex: none; background: #fff; border-radius: 6px; }
-.talao .visto > span { flex: 1; }
-.talao .visto .valor { flex: none; text-align: right; }
-.talao .visto .valor small { font-weight: 400; color: var(--suave); }
+.artigo { display: flex; align-items: center; }
+.artigo label { flex: none; display: grid; place-items: center start; width: 40px; min-height: 48px; cursor: pointer; }
+.artigo button { flex: 1; min-width: 0; min-height: 48px; padding: 6px 0; display: flex; align-items: center; gap: 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.artigo button > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.artigo small { display: block; } .artigo .destaque-nota { color: var(--acento); font-weight: 600; }
+.artigo .valor { flex: none; text-align: right; } .artigo .valor small { font-weight: 400; color: var(--suave); }
+.contas-loja { display: grid; gap: 4px; margin-top: 12px; padding: 12px; border-radius: 10px; border: 1px solid var(--linha); }
+.contas-loja > div { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.contas-loja > div:first-child b { font-size: 1.3rem; }
+.contas-loja p { color: var(--suave); font-size: .92rem; }
+.contas-loja.certas { background: var(--tom); border-color: transparent; } .contas-loja.certas p { color: var(--acento); font-weight: 650; }
+.modos { width: 100%; margin: 0; padding: 0; border: 0; } .modos legend { padding: 0; font-weight: 650; }
+input[type=radio] { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--acento); }
+.total b { font-size: 1.3rem; } .total small { margin-left: 6px; }
+.camara { position: relative; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 12px; background: #000; }
+.camara video { width: 100%; height: 100%; object-fit: cover; }
+.camara span { position: absolute; inset: 32% 8%; border: 3px solid #fff; border-radius: 10px; box-shadow: 0 0 0 999px rgb(0 0 0 / .35); }
 .carrinho { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--fundo); }
 .carrinho h4 { margin: 0; }
 .desligado { display: flex; align-items: center; gap: 12px; margin: 0 16px 8px; }

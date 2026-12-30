@@ -1,7 +1,7 @@
 import { html, euro, numero, nomeCompleto, dataPt, dataHora, urlSegura } from "../util.js";
 import { estado, alterar, loja, produto } from "../estado.js";
 import { calculo } from "../calculo.js";
-import { lidos, ofertas } from "../precos.js";
+import { lidos, ofertaPorId } from "../precos.js";
 import { toast } from "../dialogos.js";
 import { formPreco } from "./catalogo.js";
 import { colarContinente } from "./continente.js";
@@ -40,7 +40,7 @@ function lidosEm() {
     ${sem.length ? html`<p class="nota">O ${sem.map((l) => l.nome).join(" e o ")} não deixa ler os preços automaticamente: carrega em “Trazer preços do Continente”.</p>` : ""}`;
 }
 const artigo = (x) => {
-  const o = ofertas().find((y) => y.id === x.oferta_id);
+  const o = ofertaPorId(x.oferta_id);
   const nome = `${x.nome || x.marca || ""}${o && !o.automatico ? `${x.nome || x.marca ? ", " : ""}preço de ${dataPt(o.data)}` : ""}`;
   return !nome ? "" : urlSegura(o?.url) ? html`<a href="${o.url}" target="_blank" rel="noopener noreferrer">${nome}</a> · ` : `${nome} · `;
 };
@@ -106,7 +106,7 @@ export function desenhar(ui) {
           ["Saldo em loja", -l.retorno_loja], ["Combustível", -l.retorno_combustivel]].filter(([, v], i) => i === 0 || v).map(([t, v]) => html`<div><dt>${t}</dt><dd>${euro(v)}</dd></div>`)}</dl>
         ${planoPagamento(l)}
         <ul>${l.linhas.map((x) => html`<li class="linha"><span>${nomeItem(x)}<small>${artigo(x)}${x.texto_preco_unitario}</small></span>
-          <b>${euro(x.valor)}<small>${qtdTexto(x.embalagens, ofertas().find((o) => o.id === x.oferta_id)?.a_peso)}</small></b></li>`)}</ul></details>` : ""}
+          <b>${euro(x.valor)}<small>${qtdTexto(x.embalagens, ofertaPorId(x.oferta_id)?.a_peso)}</small></b></li>`)}</ul></details>` : ""}
     </section>`)}`;
 }
 

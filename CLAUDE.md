@@ -64,14 +64,17 @@ PWA mobile-first (GitHub Pages) + Servidor MCP local (Node.js + Playwright) para
 
 12. **Loja e marca por produto:** um produto pode ser só de certas lojas e só de marca própria ou de uma marca (`motor/escolhas.js`). Vai sempre para essa loja, mesmo mais caro ou sem preço, e o resto da lista continua a ser comparado. Avisar quando se vai a uma loja por muito pouco. As compras podem ser em dias diferentes: o que já foi riscado não muda de loja.
 13. **À espera de promoção:** produtos que ainda não fazem falta ficam fora da lista e do total até haver uma promoção (qualquer uma) ou estarem a acabar (`motor/espera.js`). Só saem quando comprados ou retirados à mão.
-14. **Na loja, as contas têm de bater certo antes da caixa** (plano apresentado em 30/12/2026, ainda por fazer: ver `PENDENTES.md`). Tudo no separador Loja, ao tocar no nome do artigo; o visto só risca.
+14. **Na loja, as contas têm de bater certo antes da caixa** (`motor/compra.js`, `app/vistas/compra.js`). Tudo no separador Loja, ao tocar no nome do artigo; o visto só risca.
    - **Fora do plano:** juntar um artigo na loja, do catálogo ou só com nome e preço. Vai logo para o carrinho, fica preso a essa loja, só vale para esta compra e refaz total e bónus.
    - **Preço diferente na prateleira:** o preço corrigido **substitui** o lido do site, também quando é mais alto, com a nota "corrigido por ti". Se ficar mais caro do que noutra loja, avisar, sem mudar o artigo de loja.
    - **A peso:** escrever o peso da balança ou o valor da etiqueta (o mais certo). Até lá, o valor é estimado ("≈", "por pesar"). O peso real só vale para esta compra; a quantidade habitual não muda.
    - **Totais por talão:** no carrinho a pagar agora (com descontos e forma de pagamento), total previsto e o que falta confirmar; "Contas certas" só quando não faltar nada.
    - O que já está no carrinho **não muda de talão** nem de loja.
    - Tudo passa para os outros telemóveis.
-   - Por confirmar pelo utilizador: o preço corrigido vale até o site mostrar um preço diferente do que tinha, no máximo 7 dias; os artigos fora do plano contam para o limite da loja, com aviso e sem tirar nada.
+   - O preço corrigido vale até o site mostrar um preço diferente do que tinha, no máximo 7 dias. Os artigos fora do plano contam para o limite da loja, com aviso e sem tirar nada.
+   - **Leitor de código de barras** (`app/vistas/leitor.js`): identifica o artigo e pergunta se é o da lista, um a mais, ou só uma correção de preço. Pede sempre confirmação. Na etiqueta da balança lê também o valor ou o peso. O código normal não traz o preço: vem da app. Só o Auchan publica códigos; os outros aprendem-se na primeira leitura e passam para os outros telemóveis (`codigos`). A imagem da câmara nunca sai do telemóvel.
+   - **Não há na loja:** retirar da lista desta compra, com confirmação; as contas refazem-se com as mesmas regras. Favoritos e escolhas do produto ficam.
+15. **Faturas** (separador próprio, pedido em 30/12/2026): carregar PDF ou foto, ler, comparar com a lista e mostrar em nota o que diverge (quantidade, preço, artigos a mais ou em falta). Só muda a lista depois de o utilizador confirmar. As faturas nunca vão para o Git nem para serviços externos.
 
 **Apontar sempre:** cada regra que o utilizador der ou confirmar fica escrita aqui, e o que falta fazer em `PENDENTES.md`.
 

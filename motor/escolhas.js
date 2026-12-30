@@ -12,6 +12,7 @@ export const marcaDoItem = (item, produto) => (item?.so_marca !== undefined ? it
 /** Lojas onde o artigo pode ser comprado; null = qualquer uma. */
 export function lojasDoItem(item, produto) {
   if (item?.comprado_em) return [item.comprado_em];
+  if (item?.oferta) return [item.oferta.loja];
   const l = item?.so_lojas ?? produto.so_lojas ?? [];
   return l.length ? l : null;
 }

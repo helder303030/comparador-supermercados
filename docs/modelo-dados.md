@@ -80,3 +80,12 @@ A divisão de talões é exata para 2 cartões quando não há cupões. Com cup�
 - `favorito` no produto: `[{ variante, quantidade, unidade }]`, o que entra numa lista nova feita com os favoritos (menos o que estiver à espera de promoção).
 - `comprado_em` não se guarda: é posto só para as contas, a partir dos riscados, para um artigo já comprado não mudar de loja.
 - Avisos com a app fechada: `sw-avisos.js` lê os preços públicos e os produtos à espera, que ficam na cache `avisos` do aparelho.
+
+## Na loja
+
+- Item da lista, só para a compra atual: `oferta` (cópia do artigo que se leva, prende-o a essa loja), `fixo` (confirmado na janela, não só riscado), `real` (`{ n, kg, valor }`) e `extra` (artigo fora do plano: `{ nome, categoria, metrica, excluido_campanha, de }`, com `produto_id: "extra-…"`). Nada disto passa para uma lista repetida.
+- `riscados`: chave `loja|talão|produto::variante` → `true`, ou o número de embalagens quando o artigo está dividido por dois talões.
+- Oferta corrigida: `corrige: { id, preco }`, com o artigo do site que substitui e o preço que este tinha.
+- `preco_kg`: preço por kg de um artigo pesado mas pedido à unidade.
+- `codigos`: `{ id, nome, produto_id, variante, em: { [loja]: oferta }, tipo }`. `id` é o código de barras, ou `loja-` e os 7 primeiros algarismos numa etiqueta da balança; `tipo` diz se esta traz o `valor` ou o peso (`kg`).
+- `codigos.json` (ramo `precos`): `{ versao, auchan: { [artigo]: código } }`, com `""` quando a página não o indica.
