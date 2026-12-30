@@ -9,9 +9,9 @@ const APP = "https://helder303030.github.io";
 const DOCUMENTOS = "https://firestore.googleapis.com/v1/projects/comparador-supermercados-751ee/databases/(default)/documents/config/preco-na-hora";
 // Só páginas de produto. O Continente recusa leituras automáticas: está pronto, mas só se liga (ativa: true) com autorização deles.
 export const LOJAS = {
-  auchan: { ativa: true, pagina: /^https:\/\/www\.auchan\.pt\/pt\/[\w%./()+-]+\/\d+\.html$/, teste: "https://www.auchan.pt/pt/alimentacao/produtos-lacteos/leites/leite-uht/leite-agros-uht-meio-gordo-1l/11763.html" },
-  "pingo-doce": { ativa: true, pagina: /^https:\/\/www\.pingodoce\.pt\/home\/produtos\/[\w%./()+-]+-\d+\.html$/, teste: "https://www.pingodoce.pt/home/produtos/leite-e-bebidas-vegetais/leite/leite-magro%E2%80%8B/leite-uht-magro-pingo-doce-48149.html" },
-  continente: { ativa: false, pagina: /^https:\/\/www\.continente\.pt\/produto\/[\w%./()+-]+-\d+\.html$/ },
+  auchan: { ativa: true, pagina: /^https:\/\/www\.auchan\.pt\/pt\/[^\s?#]+\/\d+\.html$/, teste: "https://www.auchan.pt/pt/alimentacao/produtos-lacteos/leites/leite-uht/leite-agros-uht-meio-gordo-1l/11763.html" },
+  "pingo-doce": { ativa: true, pagina: /^https:\/\/www\.pingodoce\.pt\/home\/produtos\/[^\s?#]+-\d+\.html$/, teste: "https://www.pingodoce.pt/home/produtos/leite-e-bebidas-vegetais/leite/leite-magro%E2%80%8B/leite-uht-magro-pingo-doce-48149.html" },
+  continente: { ativa: false, pagina: /^https:\/\/www\.continente\.pt\/produto\/[^\s?#]+-\d+\.html$/ },
 };
 const MINUTOS = 10; // o mesmo artigo não se pede outra vez à loja antes disto
 const memoria = new Map();

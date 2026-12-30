@@ -8,5 +8,6 @@ export { cashbackRestante, cashbackGanho } from "./cartoes.js";
 export { chaveProduto } from "./util.js";
 export { eProprio, ofertasPorNome, prepararNomes, procurar, pouparPorArtigo, sugerir, termoDe, precosPorMedida } from "./procura.js";
 export { lojasDoItem, marcaDoItem, marcaServe, podeNaLoja, tamanhoDoItem } from "./escolhas.js";
+export { chaveArtigo, comPrecoVisto, porConfirmar } from "./na-hora.js";
 export { avisosDeEspera, diasAte, itemDeEspera, promocoesDe, QUASE } from "./espera.js";
 export { codigoValido, comExtras, corrigirPreco, juntarPrecos, lerCodigo, maisBaratos, pesar, pesavel, precoDe, precoPorKg, produtoDoExtra, semCompra } from "./compra.js";

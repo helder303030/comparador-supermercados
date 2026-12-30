@@ -1,3 +1,4 @@
+import { linhaNaHora } from "../na-hora.js";
 import { html, euro, numero, nomeCompleto, dataPt, dataHora, urlSegura } from "../util.js";
 import { estado, alterar, loja, produto } from "../estado.js";
 import { calculo } from "../calculo.js";
@@ -32,6 +33,10 @@ export function semResultado() {
 }
 
 /** De quando são os preços lidos de cada loja, e quais têm de ser vistos à mão. */
+export function faixaNaHora() {
+  const texto = linhaNaHora();
+  return html`<p class="nota" data-na-hora ${texto ? "" : html`hidden`}>${texto}</p>`;
+}
 function lidosEm() {
   const com = estado.db.lojas.filter((l) => lidos.lojas[l.id]?.lido);
   if (!com.length) return html`<p class="nota">${lidos.fase === "falhou" ? "Não foi possível ir buscar os preços dos sites. Confirma a internet." : "A ir buscar os preços dos sites…"}</p>`;
@@ -93,7 +98,7 @@ export function desenhar(ui) {
   const vazio = semResultado();
   if (vazio) return vazio;
   const r = calculo.resultado;
-  return html`${lidosEm()}${recomendacao(r)}${melhorPoupanca(r, ui)}
+  return html`${faixaNaHora()}${lidosEm()}${recomendacao(r)}${melhorPoupanca(r, ui)}
     ${r.lojas.map((l) => html`<section class="cartao ${r.melhor_loja_unica === l.loja ? "melhor" : ""}">
       <h2 class="loja ${l.loja}">${loja(l.loja).nome}${r.melhor_loja_unica === l.loja && !l.fora.length ? html` <span class="selo">Mais barato</span>` : ""}</h2>
       ${l.linhas.length ? tresValores(l) : ""}

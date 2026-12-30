@@ -183,5 +183,7 @@ export async function entrar() {
       "auth/network-request-failed": "Sem ligação à internet." }[e.code] ?? `Não foi possível entrar (${e.code ?? e.message}).`;
   }
 }
+/** Prova, para o intermediário dos preços, de que é uma das contas autorizadas. */
+export const sessaoGoogle = async () => (await auth?.currentUser?.getIdToken()) ?? null;
 export const sair = () => fb.signOut(auth);
 export const tentarDeNovo = () => (auth?.currentUser ? ligar() : location.reload());

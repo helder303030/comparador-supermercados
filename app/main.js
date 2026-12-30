@@ -1,4 +1,5 @@
 import "./compat.js";
+import { iniciarNaHora } from "./na-hora.js";
 import { carregar, aoMudar, estado, alterar, juntarEm, atualizarCatalogo } from "./estado.js";
 import { lerLigacao, abrirLista } from "./listas.js";
 import { garantirCalculo } from "./calculo.js";
@@ -150,6 +151,6 @@ try {
 }
 const botaoDados = document.querySelector("[data-acao=dados]");
 aoMudarNuvem(() => { botaoDados.dataset.fase = nuvem.fase; document.getElementById("ligacao").innerHTML = dados.faixaLigacao(); quandoPronta(); });
-if (estado) { iniciarNuvem(); vigiarImagens(raiz); iniciarPrecos(); }
+if (estado) { iniciarNuvem(); vigiarImagens(raiz); iniciarPrecos(); iniciarNaHora(); }
 registarSw()?.catch(() => {});
 if (estado) iniciarAvisos(() => desenhar(true)).catch(() => {});

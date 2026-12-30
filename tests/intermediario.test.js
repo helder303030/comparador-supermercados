@@ -10,7 +10,7 @@ test("preço na hora: só páginas de produto, só as contas autorizadas e nada 
     pedidos.push(String(u));
     if (/firestore/.test(u)) return new Response("{}", { status: conta });
     if (/robots/.test(u)) return new Response("User-agent: *\nDisallow: /on/");
-    return new Response(`<script type="application/ld+json">{"@type":"Product","sku":"9","name":"LEITE X 1L","gtin":"5601260047108","offers":{"price":"0.95"}}</script>`);
+    return new Response(`<script type="application/ld+json">{"@type":"Product","sku":"9","name":"LEITE X 1L","gtin":"5601260047108","offers":{"price":"0.95"}}</script><input name="gtmOnLoad" value="{&quot;price&quot;:&quot;1.20&quot;}"/>`);
   });
   let conta = 403;
   const url = "https://www.auchan.pt/pt/alimentacao/leite-x/9.html";
@@ -20,7 +20,7 @@ test("preço na hora: só páginas de produto, só as contas autorizadas e nada 
   conta = 404;
   const r = await pedir(`/artigo?url=${url}`, { headers: { Authorization: sessao } });
   const { artigo } = await r.json();
-  assert.deepEqual([r.status, artigo.id, artigo.preco_normal, artigo.codigo, artigo.embalagem], [200, "9", 0.95, "5601260047108", { volume_l: 1 }]);
+  assert.deepEqual([r.status, artigo.id, artigo.preco_normal, artigo.preco_imediato, artigo.codigo, artigo.embalagem], [200, "9", 1.2, 0.95, "5601260047108", { volume_l: 1 }]);
   assert.equal(r.headers.get("Access-Control-Allow-Origin"), "https://helder303030.github.io");
   const n = pedidos.length;
   await lerArtigo(url);

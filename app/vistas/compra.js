@@ -1,4 +1,5 @@
 // Na loja: confirmar preço, peso e quantidade de cada artigo, juntar o que não estava no plano e ler códigos de barras.
+import { ofertaNaHora } from "../na-hora.js";
 import { html, euro, numero, hoje, lerNumero, nomeCompleto, tamanho, uid } from "../util.js";
 import { estado, alterar, loja, produto, chaveItem, gravarOferta } from "../estado.js";
 import { abrirDialogo, campo, visto, valorNumero, toast } from "../dialogos.js";
@@ -281,9 +282,9 @@ async function identificar(codigo, lojaId) {
   const c = estado.db.codigos.find((x) => x.id === id);
   // Se noutro artigo desta loja a etiqueta traz o valor (ou o peso), nesta também.
   const tipo = c?.tipo ?? (etiqueta && estado.db.codigos.find((x) => x.tipo && x.id.startsWith(`${id.slice(0, lojaId.length + 3)}`))?.tipo) ?? null;
-  if (c?.em?.[lojaId]) return formArtigo({ lojaId, oferta: await atualizada(c.em[lojaId], codigo, lojaId), codigo, etiqueta, tipo });
+  if (c?.em?.[lojaId]) return formArtigo({ lojaId, oferta: await ofertaNaHora(await atualizada(c.em[lojaId], codigo, lojaId)), codigo, etiqueta, tipo });
   const a = etiqueta ? null : await artigoDoCodigo(codigo);
-  if (a && lojaId === "auchan") return formArtigo({ lojaId, oferta: ofertaDoArtigo(a), codigo, etiqueta, tipo });
+  if (a && lojaId === "auchan") return formArtigo({ lojaId, oferta: await ofertaNaHora(ofertaDoArtigo(a)), codigo, etiqueta, tipo });
   escolherArtigo(lojaId, { codigo, etiqueta, tipo, conhecido: a?.nome ?? c?.nome ?? null, produto_id: c?.produto_id ?? (a && ofertaDoArtigo(a).produto_id) ?? null, falhou });
 }
 

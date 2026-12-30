@@ -2,7 +2,7 @@
 // ficam neste aparelho e não entram na sincronização nem nos backups.
 import { estado, recalcular } from "./estado.js";
 import { hoje } from "./util.js";
-import { eProprio, escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, ofertasPorNome, podeNaLoja, prepararNomes, tamanhoDoItem } from "../motor/index.js";
+import { chaveArtigo, comPrecoVisto, eProprio, escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, ofertasPorNome, podeNaLoja, prepararNomes, tamanhoDoItem } from "../motor/index.js";
 
 const BASE = "https://raw.githubusercontent.com/helder303030/comparador-supermercados/precos/";
 const BASE_ARTIGOS = "https://raw.githubusercontent.com/helder303030/comparador-supermercados/codigos/"; // todos os artigos, lidos de noite
@@ -81,6 +81,31 @@ export function todosArtigos() {
   return lidos.todos;
 }
 
+// Preços vistos há pouco na página do artigo (app/na-hora.js). Valem até o site ser lido outra vez.
+const VISTOS = "precos-na-hora";
+let vistosAgora = null;
+let versaoVistos = 0;
+export function vistos() {
+  if (!vistosAgora) {
+    try { vistosAgora = JSON.parse(localStorage.getItem(VISTOS) ?? "{}"); } catch { vistosAgora = {}; }
+    for (const [k, v] of Object.entries(vistosAgora)) if (!(Date.now() - v.quando < 3 * 864e5)) delete vistosAgora[k];
+  }
+  return vistosAgora;
+}
+export function guardarVisto(chave, v) {
+  vistos()[chave] = v;
+  versaoVistos++;
+  try { localStorage.setItem(VISTOS, JSON.stringify(vistosAgora)); } catch { /* sem espaço: vale só agora */ }
+}
+function comVistos(autos) {
+  const v = vistos();
+  if (!Object.keys(v).length) return autos;
+  return autos.map((o) => {
+    const x = v[chaveArtigo(o)];
+    return x && (x.quando > Date.parse(lidos.lojas[o.loja]?.lido) || x.dia > o.data) ? comPrecoVisto(o, x) : o;
+  });
+}
+
 let memoria = {};
 /** Um artigo preso a esta compra leva a sua própria cópia do preço. */
 export const ofertaPorId = (id) => estado.lista.find((i) => i.oferta?.id === id)?.oferta ?? ofertas().find((o) => o.id === id);
@@ -114,9 +139,9 @@ export function juntarOfertas(db, automaticas, dia = hoje()) {
 }
 export function ofertas() {
   const proprias = ofertasProprias();
-  if (memoria.db !== estado.db || memoria.lidas !== lidos.ofertas || memoria.proprias !== proprias || memoria.dia !== hoje()) {
-    const autos = proprias.length ? [...lidos.ofertas, ...proprias] : lidos.ofertas;
-    memoria = { db: estado.db, lidas: lidos.ofertas, proprias, autos, dia: hoje(), lista: juntarOfertas(estado.db, autos) };
+  if (memoria.db !== estado.db || memoria.lidas !== lidos.ofertas || memoria.proprias !== proprias || memoria.vistos !== versaoVistos || memoria.dia !== hoje()) {
+    const autos = comVistos(proprias.length ? [...lidos.ofertas, ...proprias] : lidos.ofertas);
+    memoria = { db: estado.db, lidas: lidos.ofertas, proprias, autos, vistos: versaoVistos, dia: hoje(), lista: juntarOfertas(estado.db, autos) };
   }
   return memoria.lista;
 }

@@ -7,7 +7,7 @@ import { acoes as acoesCompra, riscar, tirarDoCarrinho } from "./compra.js";
 import { toast } from "../dialogos.js";
 import { planoPagamento, podeRegistar } from "./cartoes.js";
 import { esperaNaLoja, etiquetaOnde } from "./onde.js";
-import { aviso, oportunidades, semResultado, tresValores, qtdTexto } from "./orcamento.js";
+import { aviso, faixaNaHora, oportunidades, semResultado, tresValores, qtdTexto } from "./orcamento.js";
 
 export const titulo = "Lista por loja";
 export const precisaCalculo = true;
@@ -106,7 +106,7 @@ export function desenhar(ui) {
   if (vazio) return html`${vazio}${estado.db.lojas.map((l) => { const x = esperaNaLoja(l.id); return x && html`<h2 class="loja ${l.id}">${l.nome}</h2>${x}`; })}`;
   const opcoes = planos(r);
   if (!opcoes.some(([k]) => k === ui.plano)) ui.plano = "recomendado";
-  return html`<div class="chips" role="group" aria-label="Plano de compras">${opcoes.map(([k, t]) => html`<button class="chip" data-acao="plano" data-plano="${k}" aria-pressed="${k === ui.plano ? "true" : "false"}">${t}</button>`)}</div>
+  return html`<div class="chips" role="group" aria-label="Plano de compras">${opcoes.map(([k, t]) => html`<button class="chip" data-acao="plano" data-plano="${k}" aria-pressed="${k === ui.plano ? "true" : "false"}">${t}</button>`)}</div>${faixaNaHora()}
     ${lojasDoPlano(r, ui.plano).map((l) => html`<section>
       <h2 class="loja ${l.loja}">${loja(l.loja).nome}</h2>
       ${faltam(l, r).length ? html`<p class="alerta">Sem preço nesta loja: ${faltam(l, r).map((i) => nomeCompleto(produto(i.produto_id), i.variante)).join(", ")}</p>` : ""}
