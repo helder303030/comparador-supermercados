@@ -116,9 +116,24 @@ test("ganha sempre o mais barato por kg, L, dose, rolo e unidade, e não o preç
     const variante = p.variantes[0] ?? null;
     const o = (idO, preco, tam) => artigo(id, preco, { id: idO, variante, embalagem: { [campo]: tam } });
     const db = nova([o("pequeno", 2, 1), o("medio", 5, 4), o("grande", 12, 8)]); // 2,00 · 1,25 · 1,50 por unidade
-    const l = calcularLoja(db, PD, [{ produto_id: id, variante, quantidade: 1, unidade: p.metrica }], { hoje }).linhas[0];
+    const l = calcularLoja(db, PD, [{ produto_id: id, variante, quantidade: 8, unidade: p.metrica }], { hoje }).linhas[0];
     assert.equal(l.oferta_id, "medio", id);
   }
+});
+test("escolhe o que foi pedido e deixa o formato maior como nota", () => {
+  const o = (id, preco, peso_kg, x) => artigo("arroz-agulha", preco, { id, marca: id, embalagem: { peso_kg }, ...x });
+  const calc = (kg, ofertas) => calcularLoja(nova(ofertas), PD, [pedir("arroz-agulha", kg, { unidade: "kg" })], { hoje });
+  const dois = [o("grande", 4, 5), o("normal", 0.9, 1)];
+  const r = calc(1, dois);
+  assert.deepEqual([r.linhas[0].oferta_id, r.valor_caixa], ["normal", 0.9]);
+  assert.equal(r.avisos[0].mensagem, "Se levares 5 kg (grande), fica a 0,800 €/kg em vez de 0,900. Pagas 4,00 € em vez de 0,90 €.");
+  assert.deepEqual(r.avisos[0].pedido, { quantidade: 5, unidade: "kg" });
+  const aceite = calc(5, dois); // depois de tocar em "Pôr na lista"
+  assert.deepEqual([aceite.linhas[0].oferta_id, aceite.avisos.length], ["grande", 0]);
+  assert.equal(calc(1, [o("grande", 0.85, 5), o("normal", 0.9, 1)]).linhas[0].oferta_id, "grande"); // mais e por menos dinheiro
+  assert.equal(calc(1, [o("grande", 5, 5), o("normal", 0.9, 1)]).avisos.length, 0); // o maior sai mais caro: sem nota
+  assert.equal(calc(1, [o("grande", 4, 5)]).linhas[0].oferta_id, "grande"); // é o único que há
+  assert.equal(calc(1, [o("a", 1.1, 1), o("b", 1.15, 1.2)]).linhas[0].oferta_id, "b"); // quase o mesmo tamanho: ganha o €/kg
 });
 test("sugere outra marca se, levando mais 1 ou 2, ficar mais barata", () => {
   const promo = (leve, pague) => ({ promocao_quantidade: { tipo: "leve_pague", leve, pague } });

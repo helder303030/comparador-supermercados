@@ -180,9 +180,42 @@ function oportunidade(item, produto, vencedor, candidatas, cupoes) {
       + (l.valor === vencedor.valor ? "Pagas o mesmo." : `Pagas ${numeroPt(euros(l.valor))} € em vez de ${numeroPt(euros(vencedor.valor))} €.`) };
 }
 
+/** Quanto se leva face ao pedido: 1 = o pedido, 5 = cinco vezes mais. Sem tamanho pedido conta como 1. */
+function proporcao({ item, produto, oferta, embalagens }) {
+  const unidade = item.unidade ?? produto.metrica;
+  const cada = unidade === "emb" ? null : conteudo(oferta, unidade, produto);
+  return cada ? (embalagens * cada) / (positivo(item.quantidade) ?? 1) : 1;
+}
+
+const FOLGA = 1.25; // embalagens até 25% maiores ainda contam como "o que foi pedido"
+/** Ofertas que servem o pedido sem obrigar a levar muito mais. Se só houver maiores, as mais próximas. */
+function doTamanhoPedido(linhas) {
+  const minimo = Math.max(1, Math.min(...linhas.map(proporcao)));
+  return linhas.filter((l) => proporcao(l) <= minimo * FOLGA + EPS);
+}
+
+const PLURAL = { kg: "kg", L: "L", dose: "doses", rolo: "rolos", un: "unidades" };
+/** Nota sobre um formato maior do que o pedido que fica mais barato por kg, L, dose, rolo ou unidade. */
+function notaFormatoMaior(vencedor, candidatas) {
+  const l = candidatas.filter((x) => proporcao(x) > proporcao(vencedor)).sort(porPreco)[0];
+  if (!l || l.preco_comparacao >= vencedor.preco_comparacao * 0.995) return null;
+  const { item, produto, oferta } = l;
+  const unidade = item.unidade ?? produto.metrica;
+  const quantidade = Math.round(l.embalagens * conteudo(oferta, unidade, produto) * 1e6) / 1e6;
+  const casas = vencedor.preco_comparacao < 1 ? 3 : 2;
+  const marca = oferta.marca || oferta.nome;
+  return { tipo: "formato_maior", produto_id: produto.id, variante: item.variante ?? null, oferta_id: oferta.id,
+    custo_extra: euros(l.valor - vencedor.valor), pedido: { quantidade, unidade },
+    mensagem: `Se levares ${String(Math.round(quantidade * 1000) / 1000).replace(".", ",")} ${PLURAL[unidade]}${marca ? ` (${marca})` : ""}, fica a `
+      + `${numeroPt(l.preco_comparacao, casas)} €/${l.metrica} em vez de ${numeroPt(vencedor.preco_comparacao, casas)}. `
+      + `Pagas ${numeroPt(euros(l.valor))} € em vez de ${numeroPt(euros(vencedor.valor))} €.` };
+}
+
+const porPreco = (a, b) => a.preco_comparacao - b.preco_comparacao || a.valor - b.valor;
 /**
- * Vencedor por preço unitário real. Só se comparam ofertas na mesma métrica: as que têm
- * doses / peso escorrido têm prioridade sobre as que precisaram de fallback.
+ * Vencedor por preço unitário real, entre as embalagens que servem a quantidade pedida. Uma maior
+ * só ganha se não custar mais; senão aparece como nota. Só se comparam ofertas na mesma métrica:
+ * as que têm doses / peso escorrido têm prioridade sobre as que precisaram de fallback.
  */
 export function escolherVencedor(item, produto, ofertas, cupoes = []) {
   const chave = chaveProduto(item.produto_id, item.variante);
@@ -193,8 +226,10 @@ export function escolherVencedor(item, produto, ofertas, cupoes = []) {
     .filter(Boolean);
   const fiaveis = linhas.filter((l) => l.fiavel);
   const candidatas = fiaveis.length ? fiaveis : linhas;
-  const vencedor = candidatas.sort((a, b) => a.preco_comparacao - b.preco_comparacao || a.valor - b.valor)[0];
-  if (!vencedor) return null;
-  const aviso = oportunidade(item, produto, vencedor, candidatas, cupoes);
-  return aviso ? { ...vencedor, avisos: [...vencedor.avisos, aviso] } : vencedor;
+  if (!candidatas.length) return null;
+  const servem = doTamanhoPedido(candidatas);
+  const pedido = servem.sort(porPreco)[0];
+  const vencedor = candidatas.filter((l) => l.valor <= pedido.valor).sort(porPreco)[0];
+  const notas = [oportunidade(item, produto, vencedor, servem, cupoes), notaFormatoMaior(vencedor, candidatas)].filter(Boolean);
+  return notas.length ? { ...vencedor, avisos: [...vencedor.avisos, ...notas] } : vencedor;
 }
