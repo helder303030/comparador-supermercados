@@ -204,7 +204,7 @@ a.linha { color: inherit; text-decoration: none; }
 .topo-espera .imagem img { height: 64px; }
 .ladrilhos > li { position: relative; }
 .estrela { position: absolute; z-index: 1; top: 0; left: 0; width: 44px; height: 44px; border: 0; background: none; color: var(--suave); font-size: 1.5rem; line-height: 1; cursor: pointer; }
-.ir-site { position: absolute; z-index: 1; top: 42px; left: 0; display: grid; place-items: center; width: 44px; height: 44px; color: var(--acento); }
+.ir-site { position: absolute; z-index: 1; top: 42px; left: 0; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--acento); cursor: pointer; }
 .ir-site svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; }
 .estrela[aria-pressed="true"] { color: #c98a00; }
 .mini { width: 44px; height: 44px; object-fit: contain; flex: none; background: #fff; border-radius: 6px; }
@@ -238,3 +238,8 @@ input[type=radio] { flex: none; width: 24px; height: 24px; margin: 0; accent-col
 progress { width: 100%; height: 10px; accent-color: var(--acento); }
 .progresso { list-style: none; margin: 0 0 16px; padding: 0; }
 .progresso li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--linha); }
+.lado-a-lado { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 14px; margin: 0; padding: 0; list-style: none; }
+.lado-a-lado li { display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.lado-a-lado h3, .lado-a-lado p { margin: 0; } .lado-a-lado small { display: block; color: var(--suave); }
+.lado-a-lado img { width: 100%; height: 120px; object-fit: contain; background: #fff; border-radius: 10px; }
+.lado-a-lado .btn { margin-top: auto; padding-inline: 8px; text-align: center; }

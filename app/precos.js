@@ -205,11 +205,23 @@ function artigoMostrado(p, item) {
   return memoria.imagens.mapa.get(`${p.id}|${item?.variante ?? p.variante_padrao ?? ""}`) ?? memoria.imagens.mapa.get(p.id) ?? null;
 }
 export const imagemDoSite = (p, item) => imagemSegura(artigoMostrado(p, item)?.imagem);
-/** Página do mesmo artigo no site da loja: { loja, url }. No Continente, sem página conhecida, a pesquisa pelo nome. */
-export function paginaDoSite(p, item) {
-  const o = artigoMostrado(p, item);
-  if (/^https:\/\//.test(o?.url ?? "")) return { loja: o.loja, url: o.url };
-  const so = lojasDoItem(item, p);
-  if (o?.loja !== "continente" && !(so?.length === 1 && so[0] === "continente")) return null;
-  return { loja: "continente", url: `https://www.continente.pt/pesquisa/?q=${encodeURIComponent(o?.nome || [p.nome, item?.variante ?? p.variante_padrao].filter(Boolean).join(" "))}` };
+/**
+ * O artigo de cada loja, para ver lado a lado: [{ loja, linha, url, procura }]. O primeiro é o que se vê na imagem; nas outras
+ * lojas, o que ganharia lá, mesmo que o produto esteja preso a uma loja. Sem página conhecida no Continente, a pesquisa pelo nome.
+ */
+export function artigosPorLoja(p, item) {
+  const mostrado = artigoMostrado(p, item);
+  const pedido = { quantidade: p.quantidade_padrao || 1, unidade: p.metrica, ...item, produto_id: p.id, variante: item?.variante ?? p.variante_padrao ?? null };
+  delete pedido.oferta;
+  delete pedido.real;
+  const suas = ofertas().filter((o) => o.produto_id === p.id && (o.variante ?? null) === pedido.variante);
+  const nome = [p.nome, pedido.variante].filter(Boolean).join(" ");
+  const lojas = estado.db.lojas.map((l) => {
+    const eEste = mostrado?.loja === l.id;
+    const linha = (eEste && escolherVencedor({ ...pedido, variante: mostrado.variante ?? null }, p, [mostrado])) || escolherVencedor(pedido, p, suas.filter((o) => o.loja === l.id));
+    const o = linha?.oferta ?? (eEste ? mostrado : null);
+    if (/^https:\/\//.test(o?.url ?? "")) return { loja: l.id, linha, url: o.url };
+    return { loja: l.id, linha, url: l.id === "continente" ? `https://www.continente.pt/pesquisa/?q=${encodeURIComponent(o?.nome || nome)}` : null, procura: true };
+  });
+  return lojas.sort((a, b) => (b.loja === mostrado?.loja) - (a.loja === mostrado?.loja) || Boolean(b.linha) - Boolean(a.linha));
 }

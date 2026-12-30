@@ -4,7 +4,7 @@ import { imagem } from "../imagem.js";
 import { toast } from "../dialogos.js";
 import { formProduto } from "./catalogo.js";
 import { faixaLista } from "./listas.js";
-import { paginaDoSite } from "../precos.js";
+import { verSites } from "./sites.js";
 import { favoritos, juntarFavoritos, porFavorito } from "../listas.js";
 import { botoesOnde, seccaoEspera, acoes as acoesOnde, mudancas as mudancasOnde } from "./onde.js";
 import { corredores, filtroLista, filtrarProdutos, acoes as acoesCorredores } from "./corredores.js";
@@ -29,10 +29,9 @@ function quantidade(i, p, varias) {
 
 function linha(p) {
   const itens = estado.lista.filter((i) => i.produto_id === p.id);
-  const site = paginaDoSite(p, itens[0]);
   return html`<li class="produto ${itens.length ? "ativo" : ""} ${p.favorito?.length ? "favorito" : ""}" data-nome="${semAcentos(`${p.nome} ${p.variantes.join(" ")}`)}">
     <button class="estrela" data-acao="favorito" data-id="${p.id}" aria-pressed="${p.favorito?.length ? "true" : "false"}" aria-label="Favorito: ${p.nome}">${p.favorito?.length ? "★" : "☆"}</button>
-    ${site ? html`<a class="ir-site" href="${site.url}" target="_blank" rel="noopener noreferrer" aria-label="Abrir ${p.nome} no site ${loja(site.loja).nome}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3.5 6 3.5 9s-.5 6-3.5 9c-3-3-3.5-6-3.5-9S9 6 12 3z"/></svg></a>` : ""}
+    <button class="ir-site" data-acao="sites" data-id="${p.id}" aria-label="Ver ${p.nome} nos sites das lojas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3.5 6 3.5 9s-.5 6-3.5 9c-3-3-3.5-6-3.5-9S9 6 12 3z"/></svg></button>
     <label class="ladrilho">${imagem(p, itens[0])}<span class="nome">${p.nome}</span><input type="checkbox" class="juntar" data-muda="produto" data-id="${p.id}" ${itens.length ? html`checked` : ""}></label>
     ${itens.length && p.variantes.length ? html`<div class="chips" role="group" aria-label="Variantes de ${p.nome}">
       ${p.variantes.map((v) => html`<button class="chip" data-acao="variante" data-id="${p.id}" data-v="${v}"
@@ -99,6 +98,7 @@ export const acoes = {
     });
   },
   ...acoesCorredores,
+  sites: (el) => verSites(produto(el.dataset.id), estado.lista.find((i) => i.produto_id === el.dataset.id)),
   "tirar-extra": (el) => alterar((e) => {
     e.lista = e.lista.filter((i) => i.produto_id !== el.dataset.id);
     for (const k of Object.keys(e.riscados)) if (k.includes(`|${el.dataset.id}::`)) delete e.riscados[k];
