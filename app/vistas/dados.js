@@ -17,7 +17,7 @@ async function importar(ficheiro) {
   let dados;
   try { dados = JSON.parse(await ficheiro.text()); } catch { throw new Error("O ficheiro não é um JSON válido."); }
   if (dados?.tipo === "comparador-juntar") {
-    if (!confirm(`Juntar ${dados.produtos?.length ?? 0} produtos e ${dados.ofertas?.length ?? 0} preços ao que já tens? Nada é apagado.`)) return false;
+    if (!confirm(`Juntar ${[[dados.produtos, "produtos"], [dados.ofertas, "preços"], [dados.listas, "listas"]].filter(([x]) => x?.length).map(([x, t]) => `${x.length} ${t}`).join(" e ")} ao que já tens? Nada é apagado.`)) return false;
     juntar(dados);
     return true;
   }

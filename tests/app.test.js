@@ -141,3 +141,11 @@ test("um talão antigo não substitui o preço mais recente, mas fica no histór
   assert.equal(e.db.ofertas.find((x) => x.id === "y").preco_normal, 2);
   assert.equal(e.db.historico.length, 2);
 });
+test("juntar cria a lista de compras uma só vez e sem preços", () => {
+  const e = normalizar({ db: semente() });
+  const f = { produtos: [{ id: "sal", nome: "Sal", metrica: "kg", referencias: ["SAL XX 1KG"] }], listas: [{ id: "habituais", nome: "Habituais", artigos: [{ produto_id: "sal", variante: "Fino", quantidade: 1, unidade: "kg" }, { produto_id: "nao-ha", quantidade: 1 }] }] };
+  juntarEm(e, f); juntarEm(e, f);
+  assert.deepEqual(e.db.listas.map((l) => [l.nome, l.artigos.length]), [["Habituais", 1]]);
+  assert.deepEqual(e.db.produtos.find((p) => p.id === "sal").referencias, ["SAL XX 1KG"]);
+  assert.equal(e.db.ofertas.length, 0);
+});

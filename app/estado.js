@@ -89,18 +89,33 @@ export function receber(x) {
 export const substituir = (x) => { const n = normalizar(x); alterar((e) => Object.assign(e, n)); };
 
 /** Junta produtos e preços de um ficheiro ao que já existe, sem apagar nem trocar o que cá está. */
-export function juntarEm(e, { produtos = [], ofertas = [] }) {
+export function juntarEm(e, { produtos = [], ofertas = [], listas = [] }) {
   const catalogo = e.db.produtos;
   for (const p of produtos) {
     if (typeof p?.id !== "string" || typeof p.nome !== "string" || !["kg", "L", "dose", "rolo", "un"].includes(p.metrica)) throw new Error("O ficheiro tem um produto inválido.");
     const existe = catalogo.find((x) => x.id === p.id);
-    if (existe) { if (existe.variantes.length) mudarVariantes(e, existe, [...new Set([...existe.variantes, ...(p.variantes ?? [])])]); }
+    if (existe) {
+      if (existe.variantes.length) mudarVariantes(e, existe, [...new Set([...existe.variantes, ...(p.variantes ?? [])])]);
+      if (p.referencias) existe.referencias = [...new Set([...(existe.referencias ?? []), ...p.referencias])];
+    }
     else catalogo.push({ variantes: [], variante_padrao: null, quantidade_padrao: 1, ...p, categoria: e.db.categorias.some((c) => c.id === p.categoria) ? p.categoria : e.db.categorias[0].id });
   }
   for (const o of [...ofertas].sort((a, b) => (a.data < b.data ? -1 : 1))) {
     const p = catalogo.find((x) => x.id === o.produto_id);
     if (!p || !e.db.lojas.some((l) => l.id === o.loja) || !(o.preco_normal > 0)) throw new Error("O ficheiro tem um preço inválido.");
     gravarOferta(e, { ...o, variante: p.variantes.includes(o.variante) ? o.variante : p.variante_padrao ?? null }, { deTalao: true });
+  }
+  for (const n of listas) {
+    if (typeof n?.id !== "string" || !Array.isArray(n.artigos)) throw new Error("O ficheiro tem uma lista inválida.");
+    let l = e.db.listas.find((x) => x.id === n.id);
+    if (!l) e.db.listas.push(l = { id: n.id, nome: n.nome ?? "", criada: new Date().toISOString(), gravada: new Date().toISOString(), artigos: [], riscados: [] });
+    // A lista aberta vive em `lista`; as outras nos seus artigos.
+    const destino = e.db.definicoes.lista_aberta === n.id ? e.lista : l.artigos;
+    for (const i of n.artigos) {
+      const p = catalogo.find((x) => x.id === i.produto_id);
+      const variante = p?.variantes.includes(i.variante) ? i.variante : p?.variante_padrao ?? null;
+      if (p && !destino.some((x) => x.produto_id === p.id && x.variante === variante)) destino.push({ produto_id: p.id, variante, quantidade: i.quantidade > 0 ? i.quantidade : 1, unidade: i.unidade === "emb" ? "emb" : p.metrica });
+    }
   }
 }
 export const juntar = (f) => alterar((e) => juntarEm(e, f));

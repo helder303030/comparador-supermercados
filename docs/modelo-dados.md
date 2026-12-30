@@ -4,7 +4,7 @@ Valores em euros nos dados; o motor calcula em cêntimos. Chave de preços: `pro
 
 ## Produto
 
-`metrica` (`kg`, `L`, `dose`, `rolo`, `un`) é a unidade em que se costuma comprar e a que decide o vencedor; as outras medidas da embalagem também são calculadas e mostradas. É preenchida pelo nome (`adivinharProduto`). `foto` (opcional) é uma miniatura JPEG em `data:`; sem ela mostra-se um desenho. `usa_peso_escorrido` compara pelo peso escorrido. `doses_por_litro` (opcional) converte doses em litros quando o site não indica doses.
+`metrica` (`kg`, `L`, `dose`, `rolo`, `un`) é a unidade em que se costuma comprar e a que decide o vencedor; as outras medidas da embalagem também são calculadas e mostradas. É preenchida pelo nome (`adivinharProduto`). `foto` (opcional) é uma miniatura JPEG em `data:`; sem ela mostra-se um desenho. `referencias` (opcional) guarda os nomes do artigo nos talões, para o encontrar no site da loja. `usa_peso_escorrido` compara pelo peso escorrido. `doses_por_litro` (opcional) converte doses em litros quando o site não indica doses.
 
 ## Item da lista
 

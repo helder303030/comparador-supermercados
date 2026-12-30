@@ -36,7 +36,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [ ] Atualizar o catálogo com as faturas do utilizador (dados pessoais e preços fora do Git)
 - [x] "Quanto queres gastar aqui?" por loja, com divisão que enche primeiro essa loja
 - [x] Leitor de talões acertado com o formato verdadeiro do Pingo Doce (loja, data, poupança imediata, criar produtos novos)
-- [ ] Acrescentar ao catálogo do utilizador os produtos das faturas, depois de ele confirmar a lista (fora do Git)
+- [x] Ficheiro para juntar produtos e uma lista de compras ao catálogo, sem preços (o das faturas fica fora do Git)
 - [x] Separador Listas: várias listas com data e hora, gravação automática, editar, repetir e apagar
 - [x] Descontos por perguntas (forma de pagamento → ACP → 15/15 editável → 3€/30€ → cupões)
 - [x] Carteira de cartões com cashback, limite mensal e registo de pagamentos
@@ -71,7 +71,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [ ] **Para mais logo:** correr o teste no PC (Windows) e analisar o resultado
 - [ ] Servidor MCP local com Playwright e Service Account
 - [ ] Links de pesquisa por loja
-- [ ] Trazer a imagem do produto juntamente com o preço
+- [ ] Trazer do site a imagem de cada produto, juntamente com o preço (procurar pelos nomes em `referencias`; prever imagem por variante)
 - [ ] Ler os cupões da conta em cartaocontinente.pt (sessão iniciada pelo utilizador)
 - [ ] Fila de pedidos da PWA no Firestore
 - [ ] `atualizar_precos`
