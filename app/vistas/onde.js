@@ -1,0 +1,162 @@
+// Onde (loja e marca) e quando (à espera de promoção) se compra cada produto.
+import { html, euro, numero, dataPt, hoje, nomeCompleto, NOME_UNIDADE } from "../util.js";
+import { estado, alterar, loja, produto, novoItem } from "../estado.js";
+import { abrirDialogo, campo, escolha, visto, valorNumero, toast } from "../dialogos.js";
+import { imagem } from "../imagem.js";
+import { ofertas } from "../precos.js";
+import { avisos, ligarAvisos } from "../avisos.js";
+import { diasAte, itemDeEspera, lojasDoItem, marcaDoItem, podeNaLoja, promocoesDe, QUASE } from "../../motor/index.js";
+
+/** "Só Continente · marca própria", ou "" se tanto faz. */
+export function etiquetaOnde(p, item) {
+  const lojas = lojasDoItem(item, p);
+  const marca = marcaDoItem(item, p);
+  return [lojas && `Só ${lojas.map((l) => loja(l).nome).join(" ou ")}`, marca && (marca === "propria" ? "marca própria" : `marca ${marca}`)].filter(Boolean).join(" · ");
+}
+
+function formOnde(p) {
+  const itens = estado.lista.filter((i) => i.produto_id === p.id);
+  const temVez = itens.some((i) => i.so_lojas !== undefined || i.so_marca !== undefined);
+  const lojas = lojasDoItem(itens[0], p) ?? [];
+  const marca = marcaDoItem(itens[0], p);
+  abrirDialogo({
+    titulo: p.nome,
+    corpo: html`<h3>Onde compras isto?</h3>
+      ${estado.db.lojas.map((l) => visto(l.nome, `loja-${l.id}`, lojas.includes(l.id)))}
+      <p class="nota">Sem nenhuma marcada, a app escolhe a mais barata.</p>
+      ${escolha("Que marca?", "marca", [["", "Qualquer marca"], ["propria", "Só marca própria da loja"], ["outra", "Só uma marca que eu escrevo"]], marca && marca !== "propria" ? "outra" : marca)}
+      ${campo("Marca", "marca_nome", marca && marca !== "propria" ? marca : "", { se: "marca=outra" })}
+      ${itens.length ? visto("Só desta vez", "vez", temVez, { ajuda: "Vale só para esta lista" }) : ""}`,
+    guardar: (f) => {
+      const marcadas = estado.db.lojas.map((l) => l.id).filter((id) => f.elements[`loja-${id}`].checked);
+      const so_lojas = marcadas.length === estado.db.lojas.length ? [] : marcadas;
+      const tipo = f.elements.marca.value;
+      const so_marca = tipo === "outra" ? f.elements.marca_nome.value.trim() : tipo || null;
+      if (tipo === "outra" && !so_marca) return "Escreve o nome da marca.";
+      const vez = f.elements.vez?.checked;
+      alterar((e) => {
+        if (!vez) Object.assign(produto(p.id, e), { so_lojas, so_marca });
+        for (const i of e.lista) if (i.produto_id === p.id) {
+          if (vez) Object.assign(i, { so_lojas, so_marca });
+          else { delete i.so_lojas; delete i.so_marca; }
+        }
+      });
+      toast(vez ? "Guardado só para esta lista" : "Guardado para as próximas listas");
+    },
+  });
+}
+
+/** Botões de um produto que está na lista. */
+export const botoesOnde = (p, item) => html`<div class="chips onde"><button class="chip" data-acao="onde" data-id="${p.id}">${etiquetaOnde(p, item) || "Qualquer loja"}</button>
+  <button class="chip" data-acao="esperar" data-id="${p.id}">Esperar promoção</button></div>`;
+
+const mesmo = (a, b) => a.produto_id === b.produto_id && (a.variante ?? null) === (b.variante ?? null);
+/** Produtos à espera que ainda não foram para a lista. */
+const aEspera = () => estado.db.produtos.filter((p) => p.espera && !p.espera.comprado && !estado.lista.some((i) => mesmo(i, itemDeEspera(p))));
+const nomeDe = (p) => nomeCompleto(p, itemDeEspera(p).variante);
+const promocoes = (p) => promocoesDe({ lojas: estado.db.lojas, produtos: [p], ofertas: ofertas() }, itemDeEspera(p), { hoje: hoje() });
+
+function textoPromocao({ loja: l, oferta: o }) {
+  const agora = o.preco_imediato ?? o.preco_normal;
+  const desce = agora < o.preco_normal;
+  const q = o.promocao_quantidade;
+  return html`<b>${euro(agora)}</b>${desce ? html` em vez de ${euro(o.preco_normal)} (menos ${Math.round((1 - agora / o.preco_normal) * 100)}%)` : ""}
+    ${q ? (q.tipo === "leve_pague" ? ` · Leve ${q.leve} Pague ${q.pague}` : ` · ${q.n}.ª unidade -${numero(q.desconto_pct)}%`) : ""}${o.retorno_cartao ? ` · ${euro(o.retorno_cartao)} em cartão` : ""}
+    <small>${loja(l).nome} · ${o.nome || o.marca || "sem marca"}</small>`;
+}
+
+function cartaoEspera(p, { promocoes: ps, mais_barato: mb }) {
+  const falta = diasAte(p.espera.ate, hoje());
+  const quase = falta != null && falta <= QUASE;
+  const so = etiquetaOnde(p);
+  const aMao = lojasDoItem(null, p)?.every((l) => l === "continente");
+  return html`<li class="espera ${ps.length ? "promo" : ""}"><div class="topo-espera">${imagem(p)}<div><b>${nomeDe(p)}</b>
+      ${ps.length ? html`<span class="selo">Em promoção</span>` : ""}
+      ${ps.slice(0, 2).map((x) => html`<p>${textoPromocao(x)}</p>`)}
+      ${mb ? html`<p class="nota">Atenção: ${mb.oferta.nome || mb.oferta.marca} no ${loja(mb.loja).nome} fica mais barato, mesmo sem promoção (${numero(Math.round(mb.por_medida * 100) / 100)} €/${mb.metrica}).</p>` : ""}
+      ${quase ? html`<p class="alerta">${falta < 0 ? "Já devia ter acabado" : falta === 0 ? "Acaba hoje" : `Acaba daqui a ${falta} ${falta === 1 ? "dia" : "dias"}`}${ps.length ? "" : " e ainda não há promoção"}.</p>` : ""}
+      <small>${[so, `à espera desde ${dataPt(p.espera.desde)}`, p.espera.ate && !quase && `dura até ${dataPt(p.espera.ate)}`].filter(Boolean).join(" · ")}</small>
+      ${aMao && !ps.length ? html`<small>A app não vê as promoções do Continente: confirma na loja.</small>` : ""}</div></div>
+    <div class="acoes"><button class="btn ${ps.length || quase ? "principal" : ""}" data-acao="espera-lista" data-id="${p.id}">${ps.length ? "Pôr na lista" : "Está a acabar"}</button>
+      <button class="btn" data-acao="espera-editar" data-id="${p.id}">Alterar</button></div></li>`;
+}
+
+export function seccaoEspera(ui) {
+  const todos = aEspera().map((p) => ({ p, r: promocoes(p), d: diasAte(p.espera.ate, hoje()) }));
+  if (!todos.length) return "";
+  const primeiro = todos.filter((x) => x.r.promocoes.length || (x.d != null && x.d <= QUASE));
+  const resto = todos.filter((x) => !primeiro.includes(x));
+  const lista = (l) => html`<ul>${l.map((x) => cartaoEspera(x.p, x.r))}</ul>`;
+  return html`<section class="cartao"><h2>À espera de promoção</h2>
+    ${primeiro.length ? lista(primeiro) : html`<p class="nota">Ainda não há promoções no que está à espera.</p>`}
+    ${resto.length ? html`<details data-det="espera" ${ui.abertos.has("espera") ? html`open` : ""}><summary>${primeiro.length ? "Sem promoção" : "Ver"} (${resto.length})</summary>${lista(resto)}</details>` : ""}
+    ${avisos.fase === "desligados" ? html`<div class="acoes"><button class="btn" data-acao="ligar-avisos">🔔 Avisar-me neste telemóvel</button></div>`
+      : html`<p class="nota">${avisos.fase === "ligados" ? "🔔 Avisos ligados neste telemóvel." : "Neste aparelho, os avisos só aparecem ao abrir a app."}</p>`}</section>`;
+}
+
+/** No fim da lista de cada loja: o que convém confirmar na prateleira. */
+export function esperaNaLoja(lojaId) {
+  const ps = aEspera().filter((p) => podeNaLoja(null, p, lojaId));
+  if (!ps.length) return "";
+  return html`<section class="cartao"><h3>À espera de promoção: vê se há nesta loja</h3><ul>${ps.map((p) => {
+    const x = promocoes(p).promocoes.find((y) => y.loja === lojaId);
+    return html`<li class="linha"><span><b>${nomeDe(p)}</b>${x ? html`<small>${textoPromocao(x)}</small>` : html`<small>${etiquetaOnde(p)}</small>`}</span>
+      <button class="btn" data-acao="espera-encontrei" data-id="${p.id}" data-loja="${lojaId}">Encontrei promoção</button></li>`;
+  })}</ul></section>`;
+}
+
+/** Ao riscar um artigo, deixa de estar à espera; se foi engano, volta. */
+export function marcarComprado(e, chaveProduto, comprado) {
+  const p = e.db.produtos.find((x) => x.espera && chaveProduto.startsWith(`${x.id}::`));
+  if (p && chaveProduto === `${p.id}::${itemDeEspera(p).variante ?? "_"}`) p.espera.comprado = comprado;
+}
+
+function porNaLista(e, p, extra = {}) {
+  const item = itemDeEspera(p);
+  const atual = e.lista.find((i) => mesmo(i, item));
+  if (atual) Object.assign(atual, extra);
+  else e.lista.push({ ...item, ...extra });
+}
+
+export const acoes = {
+  onde: (el) => formOnde(produto(el.dataset.id)),
+  esperar: (el) => {
+    const p = produto(el.dataset.id);
+    const i = estado.lista.find((x) => x.produto_id === p.id) ?? novoItem(p);
+    alterar((e) => {
+      produto(p.id, e).espera = { variante: i.variante, quantidade: i.quantidade, unidade: i.unidade, desde: hoje(), ate: null };
+      e.lista = e.lista.filter((x) => !mesmo(x, i));
+    });
+    toast(`${p.nome} ficou à espera de promoção`);
+  },
+  "espera-lista": (el) => {
+    alterar((e) => porNaLista(e, produto(el.dataset.id)));
+    toast("Já está na lista");
+  },
+  "espera-encontrei": (el) => {
+    alterar((e) => porNaLista(e, produto(el.dataset.id), { so_lojas: [el.dataset.loja] }));
+    toast(`Já está na lista do ${loja(el.dataset.loja).nome}`);
+  },
+  "espera-editar": (el) => {
+    const p = produto(el.dataset.id);
+    const x = itemDeEspera(p);
+    abrirDialogo({
+      titulo: nomeDe(p),
+      corpo: html`${p.variantes.length ? escolha("Variante", "variante", p.variantes.map((v) => [v, v]), x.variante) : ""}
+        ${campo("Quanto queres comprar", "quantidade", x.quantidade, { tipo: "numero", sufixo: NOME_UNIDADE[x.unidade] })}
+        ${campo("O que tens dura até", "ate", p.espera.ate ?? "", { tipo: "date", ajuda: `Opcional. A app avisa ${QUASE} dias antes` })}
+        <button type="button" class="btn" data-onde>Loja e marca: ${etiquetaOnde(p) || "qualquer"}</button>`,
+      extra: html`<button type="button" class="btn perigo" data-retirar>Já não quero</button>`,
+      aoAbrir: (form, d) => {
+        form.querySelector("[data-onde]").addEventListener("click", () => { d.fechar(); formOnde(p); });
+        form.querySelector("[data-retirar]").addEventListener("click", () => { alterar((e) => { produto(p.id, e).espera = null; }); d.fechar(); });
+      },
+      guardar: (f) => {
+        const quantidade = valorNumero(f, "quantidade", "Quanto queres comprar", { obrigatorio: true, min: 0.001 });
+        const { ate, variante } = f.elements;
+        alterar((e) => Object.assign(produto(p.id, e).espera, { quantidade, ate: ate.value || null, variante: variante?.value ?? null }));
+      },
+    });
+  },
+  "ligar-avisos": async (_, ui) => { toast(await ligarAvisos()); ui.redesenhar(); },
+};

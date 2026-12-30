@@ -1,10 +1,11 @@
-import { html, euro, numero, nomeCompleto, dataHora, urlSegura } from "../util.js";
+import { html, euro, numero, nomeCompleto, dataPt, dataHora, urlSegura } from "../util.js";
 import { estado, alterar, loja, produto } from "../estado.js";
 import { calculo } from "../calculo.js";
 import { lidos, ofertas } from "../precos.js";
 import { toast } from "../dialogos.js";
 import { formPreco } from "./catalogo.js";
 import { colarContinente } from "./continente.js";
+import { etiquetaOnde } from "./onde.js";
 import { planoPagamento } from "./cartoes.js";
 
 export const titulo = "Orçamento";
@@ -40,7 +41,7 @@ function lidosEm() {
 }
 const artigo = (x) => {
   const o = ofertas().find((y) => y.id === x.oferta_id);
-  const nome = x.nome || x.marca;
+  const nome = `${x.nome || x.marca || ""}${o && !o.automatico ? `${x.nome || x.marca ? ", " : ""}preço de ${dataPt(o.data)}` : ""}`;
   return !nome ? "" : urlSegura(o?.url) ? html`<a href="${o.url}" target="_blank" rel="noopener noreferrer">${nome}</a> · ` : `${nome} · `;
 };
 
@@ -61,20 +62,25 @@ function melhorPoupanca(r, ui) {
       return html`<li class="poupar"><b>${nomeItem(a)}</b>
         <div class="escolhas"><div><small>Melhor preço</small><span class="${iguais(a, "valor") ? "" : `loja ${a.melhor.loja}`}">${onde(a, a.melhor, "valor")}</span><strong>${texto(a.melhor.valor, a.metrica)}</strong></div>
           <div><small>Com os teus descontos</small><span class="${iguais(a, "com_descontos") ? "" : `loja ${d.loja}`}">${onde(a, d, "com_descontos")}</span><strong>${texto(d.com_descontos, a.metrica)}</strong></div></div>
-        ${a.opcoes.length > 1 ? html`<small>${a.opcoes.map((o) => `${loja(o.loja).nome}: ${euro(o.total)}${o.com_descontos < o.valor * 0.999 ? `, com descontos fica a ${euro(o.total_com_descontos)}` : ""}`).join(" · ")}</small>` : html`<small>Só há preço no ${loja(a.melhor.loja).nome}.</small>`}</li>`;
+        ${a.opcoes.length > 1 ? html`<small>${a.opcoes.map((o) => `${loja(o.loja).nome}: ${euro(o.total)}${o.com_descontos < o.valor * 0.999 ? `, com descontos fica a ${euro(o.total_com_descontos)}` : ""}`).join(" · ")}</small>` : html`<small>${etiquetaOnde(produto(a.produto_id), estado.lista.find((i) => i.produto_id === a.produto_id && (i.variante ?? null) === a.variante)) || `Só há preço no ${loja(a.melhor.loja).nome}`}.</small>`}</li>`;
     })}</ul>
     ${comDesconto.length ? porChegar.map((x) => html`<p class="alerta">O desconto do ${loja(x.l).nome} só fica assim se chegares a ${euro(x.compras)} de compras lá. Esta lista tem ${euro(x.tem)}.</p>`) : html`<p class="nota">Nenhum dos descontos ligados mexe nestes artigos. Liga as promoções de hoje em Descontos.</p>`}
     </details></section>`;
 }
 
+const semLoja = (r) => r.sem_preco.filter((i) => !r.pendentes.some((x) => x.itens.some((y) => y.produto_id === i.produto_id && y.variante === i.variante)));
 function recomendacao(r) {
   const rec = r.recomendacao;
-  const nomes = rec.lojas.map((l) => loja(l).nome);
+  const nomes = [...new Set([...rec.lojas, ...r.pendentes.map((x) => x.loja)])].map((l) => loja(l).nome);
+  // Ir a uma loja por muito pouco: a pessoa decide se deixa para outro dia.
+  const poucos = rec.dividir ? r.divisao.lojas.filter((l) => l.linhas.length <= 3 && l.valor_compras < 10) : [];
   return html`<section class="cartao destaque">
-    <h2>${rec.dividir ? `Divide entre ${nomes.join(" e ")}` : `Compra tudo no ${nomes[0]}`}</h2>
+    <h2>${nomes.length > 1 ? `Divide entre ${nomes.join(" e ")}` : `Compra tudo no ${nomes[0]}`}</h2>
     ${tresValores(rec)}
     ${r.divisao.poupanca > 0 ? html`<p>${rec.dividir ? "Poupas" : "Dividir por lojas só pouparia"} <b>${euro(r.divisao.poupanca)}</b>${rec.dividir ? " face a comprar tudo numa só loja." : ", abaixo do teu mínimo."}</p>` : ""}
-    ${r.sem_preco.length ? html`<p class="alerta">Sem preço em nenhuma loja: ${r.sem_preco.map(nomeItem).join(", ")}</p>` : ""}
+    ${semLoja(r).length ? html`<p class="alerta">Sem preço em nenhuma loja: ${semLoja(r).map(nomeItem).join(", ")}</p>` : ""}
+    ${r.pendentes.map((x) => html`<p class="alerta">Total incompleto: falta o preço de ${x.itens.map(nomeItem).join(", ")}. ${x.itens.length === 1 ? "Vai" : "Vão"} na mesma para a lista do ${loja(x.loja).nome}.</p>`)}
+    ${poucos.map((l) => html`<p class="alerta">Vais ao ${loja(l.loja).nome} só por ${l.linhas.length} ${l.linhas.length === 1 ? "artigo" : "artigos"} (${euro(l.valor_compras)}): ${l.linhas.map(nomeItem).join(", ")}. Pode ficar para outro dia.</p>`)}
     <button class="btn principal" data-ir="lojas">Ver lista para a loja</button></section>`;
 }
 
@@ -88,11 +94,12 @@ export function desenhar(ui) {
   const r = calculo.resultado;
   return html`${lidosEm()}${recomendacao(r)}${melhorPoupanca(r, ui)}
     ${r.lojas.map((l) => html`<section class="cartao ${r.melhor_loja_unica === l.loja ? "melhor" : ""}">
-      <h2 class="loja ${l.loja}">${loja(l.loja).nome}${r.melhor_loja_unica === l.loja ? html` <span class="selo">Mais barato</span>` : ""}</h2>
+      <h2 class="loja ${l.loja}">${loja(l.loja).nome}${r.melhor_loja_unica === l.loja && !l.fora.length ? html` <span class="selo">Mais barato</span>` : ""}</h2>
       ${l.linhas.length ? tresValores(l) : ""}
       ${l.loja === "continente" ? html`<button class="btn" data-acao="colar-continente">Trazer preços do Continente</button>` : ""}
       ${l.em_falta.length ? html`<p class="alerta">${l.linhas.length ? "Total parcial: f" : "F"}alta o preço de ${l.em_falta.length} ${l.em_falta.length === 1 ? "artigo" : "artigos"}.</p>
         <details data-det="falta-${l.loja}" ${l.em_falta.length <= 6 || ui.abertos.has(`falta-${l.loja}`) ? html`open` : ""}><summary>Ver quais</summary><div class="chips">${l.em_falta.map((i) => html`<button class="chip" data-acao="preco-em-falta" data-id="${i.produto_id}" data-v="${i.variante ?? ""}" data-loja="${l.loja}">+ ${nomeItem(i)}</button>`)}</div></details>` : ""}
+      ${l.fora.some((x) => !x.comprado) ? html`<p class="nota">Faltam aqui artigos que só compras noutra loja: ${l.fora.filter((x) => !x.comprado).map((x) => `${nomeItem(x)} (${loja(x.loja).nome}, ${x.valor == null ? "sem preço" : euro(x.valor)})`).join(", ")}.</p>` : ""}
       ${l.avisos.map(aviso)}
       ${l.linhas.length ? html`<details data-det="orc-${l.loja}" ${ui.abertos.has(`orc-${l.loja}`) ? html`open` : ""}><summary>Contas e artigos escolhidos</summary>
         <dl class="contas">${[["Compras", l.valor_compras], ["Conta para bónus", l.valor_elegivel], ["Taxa de entrega", l.taxa_entrega], ["Cashback", -l.cashback],

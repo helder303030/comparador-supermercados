@@ -62,6 +62,9 @@ PWA mobile-first (GitHub Pages) + Servidor MCP local (Node.js + Playwright) para
 10. **Quantidades:** cada item da lista tem quantidade e unidade (ex.: 2 kg, 40 doses), para comparar embalagens diferentes.
 11. **Orçamento:** mostrar o cabaz completo em cada loja e, à parte, a melhor divisão entre lojas. O utilizador indica quanto quer gastar em cada loja (ex.: 200€ no Pingo Doce, máximo do 15/15 com 2 cartões): enche-se primeiro essa loja com os artigos onde ela ganha mais, e o resto só vai para outra se for mais barato. Uma loja com preços em falta nunca é apresentada como a mais barata.
 
+12. **Loja e marca por produto:** um produto pode ser só de certas lojas e só de marca própria ou de uma marca (`motor/escolhas.js`). Vai sempre para essa loja, mesmo mais caro ou sem preço, e o resto da lista continua a ser comparado. Avisar quando se vai a uma loja por muito pouco. As compras podem ser em dias diferentes: o que já foi riscado não muda de loja.
+13. **À espera de promoção:** produtos que ainda não fazem falta ficam fora da lista e do total até haver uma promoção (qualquer uma) ou estarem a acabar (`motor/espera.js`). Só saem quando comprados ou retirados à mão.
+
 ## Regra de trabalho
 
 Avançar por fases e atualizar `PENDENTES.md` sempre que se concluir uma tarefa.

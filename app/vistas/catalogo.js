@@ -4,6 +4,7 @@ import { abrirDialogo, campo, escolha, visto, valorNumero, toast } from "../dial
 import { imagem, reduzirFoto } from "../imagem.js";
 import { ofertas } from "../precos.js";
 import { adivinharProduto } from "../leitura.js";
+import { etiquetaOnde } from "./onde.js";
 import { corredores, filtrarProdutos } from "./corredores.js";
 
 export const titulo = "Catálogo";
@@ -40,6 +41,9 @@ function ficha(p) {
       <button class="btn" data-acao="editar-produto" data-id="${p.id}">Editar</button></div>
     <h2>${p.nome}</h2>
     <p class="nota">Comparado por kg, litro, dose, rolo e unidade, conforme o que cada embalagem indicar${etiquetas.map((t) => ` · ${t}`)}</p>
+    <div class="acoes"><button class="btn" data-acao="onde" data-id="${p.id}">${etiquetaOnde(p) || "Onde compras? Qualquer loja"}</button>
+      ${p.espera && !p.espera.comprado ? html`<button class="btn" data-acao="espera-editar" data-id="${p.id}">À espera de promoção</button>`
+        : html`<button class="btn" data-acao="esperar" data-id="${p.id}">Esperar por promoção</button>`}</div>
     ${estado.db.lojas.map((l) => {
       const precos = ofertas().filter((o) => o.produto_id === p.id && o.loja === l.id);
       const links = p.links?.[l.id] ?? {};

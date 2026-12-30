@@ -4,6 +4,7 @@ import { imagem } from "../imagem.js";
 import { toast } from "../dialogos.js";
 import { formProduto } from "./catalogo.js";
 import { faixaLista } from "./listas.js";
+import { botoesOnde, seccaoEspera, acoes as acoesOnde } from "./onde.js";
 import { corredores, filtroLista, filtrarProdutos, acoes as acoesCorredores } from "./corredores.js";
 
 export const titulo = "Lista de compras";
@@ -31,12 +32,13 @@ function linha(p) {
     ${itens.length && p.variantes.length ? html`<div class="chips" role="group" aria-label="Variantes de ${p.nome}">
       ${p.variantes.map((v) => html`<button class="chip" data-acao="variante" data-id="${p.id}" data-v="${v}"
         aria-pressed="${itens.some((i) => i.variante === v) ? "true" : "false"}">${v}</button>`)}</div>` : ""}
-    ${itens.map((i) => quantidade(i, p, itens.length > 1))}</li>`;
+    ${itens.map((i) => quantidade(i, p, itens.length > 1))}
+    ${itens.length ? botoesOnde(p, itens[0]) : ""}</li>`;
 }
 
 export function desenhar(ui) {
   const n = estado.lista.length;
-  return html`${faixaLista()}
+  return html`${faixaLista()}${seccaoEspera(ui)}
     <div class="barra"><input type="search" id="pesquisa" placeholder="Procurar produto" aria-label="Procurar produto" value="${ui.pesquisa}">
       <button class="btn" data-acao="novo-produto">+ Novo</button></div>
     <button class="btn largo" data-ir="procurar">🔍 Procurar preços nos supermercados</button>
@@ -70,6 +72,7 @@ export const acoes = {
     else e.lista.push(novoItem(produto(id), v));
   }),
   ...acoesCorredores,
+  ...acoesOnde,
   "novo-produto": (_, ui) => formProduto(null, { nome: ui.pesquisa, juntarALista: true }),
 };
 export const mudancas = {

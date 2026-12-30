@@ -1,42 +1,58 @@
-import { html, euro, nomeCompleto } from "../util.js";
+import { html, euro, numero, nomeCompleto, NOME_UNIDADE } from "../util.js";
 import { estado, alterar, loja, produto, categorias } from "../estado.js";
 import { chaveProduto } from "../../motor/index.js";
 import { calculo } from "../calculo.js";
 import { ofertas } from "../precos.js";
 import { toast } from "../dialogos.js";
 import { planoPagamento, podeRegistar } from "./cartoes.js";
+import { esperaNaLoja, etiquetaOnde, marcarComprado } from "./onde.js";
 import { oportunidades, semResultado, tresValores, qtdTexto } from "./orcamento.js";
 
 export const titulo = "Lista por loja";
 export const precisaCalculo = true;
 
-const planos = (r) => [["recomendado", "Recomendado"], ...r.lojas.filter((l) => l.linhas.length).map((l) => [l.loja, loja(l.loja).nome])];
+const planos = (r) => [["recomendado", "Recomendado"], ...r.lojas.filter((l) => l.linhas.length || semPreco(r, l.loja).length).map((l) => [l.loja, loja(l.loja).nome])];
+const vazia = (id) => ({ loja: id, linhas: [], em_falta: [], fora: [], avisos: [], taloes: [], pagamentos: [], pre_pagos: [], taxa_entrega: 0 });
+/** Junta as lojas onde só há artigos sem preço: também é preciso ir lá. */
 function lojasDoPlano(r, plano) {
+  const l = comPreco(r, plano);
+  const outras = r.pendentes.filter((x) => (plano === "recomendado" || plano === x.loja) && !l.some((y) => y.loja === x.loja));
+  return [...l, ...outras.map((x) => vazia(x.loja))];
+}
+const semPreco = (r, id) => r.pendentes.find((x) => x.loja === id)?.itens ?? [];
+function comPreco(r, plano) {
   if (plano !== "recomendado") return r.lojas.filter((l) => l.loja === plano);
   if (r.recomendacao.dividir || !r.melhor_loja_unica) return r.divisao.lojas;
   return r.lojas.filter((l) => l.loja === r.melhor_loja_unica);
 }
 
+/** Se os preços mudarem, o artigo já riscado pode passar para outro talão da mesma loja: o risco vai com ele. */
+function chaveRiscado(l, i, a) {
+  const k = chaveProduto(a.produto_id, a.variante);
+  const antiga = Object.keys(estado.riscados).find((x) => x.startsWith(`${l.loja}|`) && x.endsWith(`|${k}`));
+  const so = l.taloes.filter((t) => t.artigos.some((x) => chaveProduto(x.produto_id, x.variante) === k)).length < 2;
+  return (so && antiga) || `${l.loja}|${i}|${k}`;
+}
 /** Artigos de um talão, pela ordem dos corredores. */
 function artigos(l, i) {
   const ordem = new Map(categorias().map((c, k) => [c.id, k]));
   return l.taloes[i].artigos.map((a) => {
     const p = produto(a.produto_id);
     const o = ofertas().find((x) => x.id === a.oferta_id);
-    return { ...a, p, o, chave: `${l.loja}|${i}|${chaveProduto(a.produto_id, a.variante)}` };
+    return { ...a, p, o, chave: chaveRiscado(l, i, a) };
   }).sort((a, b) => ordem.get(a.p.categoria) - ordem.get(b.p.categoria) || a.p.nome.localeCompare(b.p.nome, "pt"));
 }
 
 export function desenhar(ui) {
-  const vazio = semResultado();
-  if (vazio) return vazio;
   const r = calculo.resultado;
+  const vazio = !(estado.lista.length && r?.pendentes.length) && semResultado();
+  if (vazio) return html`${vazio}${estado.db.lojas.map((l) => { const x = esperaNaLoja(l.id); return x && html`<h2 class="loja ${l.id}">${l.nome}</h2>${x}`; })}`;
   const opcoes = planos(r);
   if (!opcoes.some(([k]) => k === ui.plano)) ui.plano = "recomendado";
   return html`<div class="chips" role="group" aria-label="Plano de compras">${opcoes.map(([k, t]) => html`<button class="chip" data-acao="plano" data-plano="${k}" aria-pressed="${k === ui.plano ? "true" : "false"}">${t}</button>`)}</div>
     ${lojasDoPlano(r, ui.plano).map((l) => html`<section>
       <h2 class="loja ${l.loja}">${loja(l.loja).nome}</h2>
-      ${l.em_falta.length ? html`<p class="alerta">Sem preço nesta loja: ${l.em_falta.map((i) => nomeCompleto(produto(i.produto_id), i.variante)).join(", ")}</p>` : ""}
+      ${faltam(l, r).length ? html`<p class="alerta">Sem preço nesta loja: ${faltam(l, r).map((i) => nomeCompleto(produto(i.produto_id), i.variante)).join(", ")}</p>` : ""}
       ${oportunidades(l)}
       ${l.taloes.map((t, i) => {
         const as = artigos(l, i);
@@ -54,21 +70,32 @@ export function desenhar(ui) {
           ${t.patamares.filter((x) => x.blocos).length ? html`<p class="nota">Bónus: ${[t.patamares.reduce((s, x) => s + x.retorno_loja, 0), t.patamares.reduce((s, x) => s + x.retorno_combustivel, 0)]
             .map((v, k) => v && `${euro(v)} em ${k ? "combustível" : "loja"}`).filter(Boolean).join(" + ")}</p>` : ""}</div>`;
       })}
+      ${semPreco(r, l.loja).length ? html`<div class="talao"><header><h3>Sem preço na app</h3></header><p class="nota">Não entram no total.</p><ul>${semPreco(r, l.loja).map((i) => {
+        const p = produto(i.produto_id);
+        const k = chaveRiscado(l, 0, i);
+        return html`<li><label class="visto"><input type="checkbox" data-muda="riscar" data-k="${k}" ${estado.riscados[k] ? html`checked` : ""}>
+          <span><b>${numero(i.quantidade)} ${NOME_UNIDADE[i.unidade]}</b> ${nomeCompleto(p, i.variante)}<small>${etiquetaOnde(p, i)}</small></span></label></li>`;
+      })}</ul></div>` : ""}
+      ${ui.plano !== "recomendado" && l.fora.some((x) => !x.comprado) ? html`<p class="nota">Não estão aqui, porque só os compras noutra loja: ${l.fora.filter((x) => !x.comprado).map((x) => `${nomeCompleto(produto(x.produto_id), x.variante)} (${loja(x.loja).nome})`).join(", ")}.</p>` : ""}
       ${l.taxa_entrega ? html`<p class="nota">Acresce a taxa de entrega: ${euro(l.taxa_entrega)}</p>` : ""}
       ${planoPagamento(l)}
       <div class="acoes"><button class="btn" data-acao="partilhar" data-loja="${l.loja}">Partilhar lista</button>
-        ${podeRegistar(l) ? html`<button class="btn" data-acao="registar-compra" data-loja="${l.loja}" data-divisao="${r.divisao.lojas.includes(l) ? "1" : ""}">Já paguei: registar</button>` : ""}</div></section>`)}
+        ${podeRegistar(l) ? html`<button class="btn" data-acao="registar-compra" data-loja="${l.loja}" data-divisao="${r.divisao.lojas.includes(l) ? "1" : ""}">Já paguei: registar</button>` : ""}</div>
+      ${esperaNaLoja(l.loja)}</section>`)}
     ${Object.keys(estado.riscados).length ? html`<div class="acoes"><button class="btn" data-acao="limpar-riscados">Limpar riscados</button></div>` : ""}`;
 }
 
-export function textoLista(l) {
+const faltam = (l, r) => l.em_falta.filter((i) => !semPreco(r, l.loja).some((x) => x.produto_id === i.produto_id && x.variante === i.variante));
+
+export function textoLista(l, sem = []) {
   return [loja(l.loja).nome, ...l.taloes.flatMap((t, i) => [...(l.taloes.length > 1 ? ["", t.nome] : [""]),
-    ...artigos(l, i).map((a) => `- ${qtdTexto(a.embalagens, a.o?.a_peso)} ${nomeCompleto(a.p, a.variante)}${a.o?.marca ? ` (${a.o.marca})` : ""}`)])].join("\n");
+    ...artigos(l, i).map((a) => `- ${qtdTexto(a.embalagens, a.o?.a_peso)} ${nomeCompleto(a.p, a.variante)}${a.o?.marca ? ` (${a.o.marca})` : ""}`)]),
+    ...sem.map((i) => `- ${nomeCompleto(produto(i.produto_id), i.variante)}`)].join("\n");
 }
 export const acoes = {
   plano: (el, ui) => { ui.plano = el.dataset.plano; ui.redesenhar(); },
   partilhar: async (el, ui) => {
-    const texto = textoLista(lojasDoPlano(calculo.resultado, ui.plano).find((l) => l.loja === el.dataset.loja));
+    const texto = textoLista(lojasDoPlano(calculo.resultado, ui.plano).find((l) => l.loja === el.dataset.loja), semPreco(calculo.resultado, el.dataset.loja));
     try {
       if (navigator.share) await navigator.share({ text: texto });
       else { await navigator.clipboard.writeText(texto); toast("Lista copiada"); }
@@ -77,5 +104,9 @@ export const acoes = {
   "limpar-riscados": () => alterar((e) => { e.riscados = {}; }, { contas: false }),
 };
 export const mudancas = {
-  riscar: (el) => alterar((e) => { if (el.checked) e.riscados[el.dataset.k] = true; else delete e.riscados[el.dataset.k]; }, { contas: false }),
+  riscar: (el) => alterar((e) => {
+    const { k } = el.dataset;
+    if (el.checked) e.riscados[k] = true; else delete e.riscados[k];
+    marcarComprado(e, k.split("|").slice(2).join("|"), el.checked);
+  }, { contas: false }),
 };

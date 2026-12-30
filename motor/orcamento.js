@@ -2,6 +2,7 @@ import { cent, euros, soma } from "./util.js";
 import { escolherVencedor, ilusaoEntreLojas, textoPrecoUnitario } from "./ofertas.js";
 import { cupaoValido, custoPor, otimizarDescontos } from "./descontos.js";
 import { carteira, pagarCom } from "./cartoes.js";
+import { lojasDoItem, podeNaLoja } from "./escolhas.js";
 
 const SEM_DESCONTOS = { id: "sem-descontos", num_cartoes: 1 };
 
@@ -41,10 +42,13 @@ function calcularInterno(db, loja, itens, hoje, cartoes = carteira(db, hoje)) {
   // os que afinal não são aplicados (mínimo não atingido, preteridos por outro melhor).
   let assumidos = cupoes.filter((c) => c.ambito !== "loja_inteira");
   let linhas, em_falta, r;
+  // Artigos que só se compram noutra loja: não contam aqui nem são preços em falta.
+  const fora = itens.filter((i) => !podeNaLoja(i, obterProduto(db, i), loja));
+  const daqui = itens.filter((i) => !fora.includes(i));
   for (;;) {
     linhas = [];
     em_falta = [];
-    for (const item of itens) {
+    for (const item of daqui) {
       const linha = escolherVencedor(item, obterProduto(db, item), ofertas, assumidos);
       if (linha) linhas.push(linha);
       else em_falta.push(item);
@@ -58,7 +62,7 @@ function calcularInterno(db, loja, itens, hoje, cartoes = carteira(db, hoje)) {
   const pagoTaxa = pagarCom(perfil.pagamento?.loja, taxa_entrega, r.cartoes).map((x) => ({ uso: "loja", ...x }));
   const cashbackTaxa = soma(pagoTaxa, (x) => x.cashback);
   const teto = db.definicoes?.lojas?.[loja]?.teto_compras;
-  return { ...r, loja, linhas, em_falta, taxa_entrega,
+  return { ...r, loja, linhas, em_falta, fora, taxa_entrega,
     pagamentos: [...r.taloes.flatMap((t) => t.pagamentos), ...pagoTaxa],
     pre_pagos: r.taloes.flatMap((t) => t.pre_pagos),
     caixa: r.caixa + taxa_entrega, cashback: r.cashback + cashbackTaxa,
@@ -93,7 +97,7 @@ function apresentar(r, entreLojas = new Map(), divisao = false) {
         : "A lista toda passa do que queres gastar aqui. São mais" });
   }
   return {
-    loja: r.loja, completo: r.em_falta.length === 0, em_falta: r.em_falta, ...totais(r),
+    loja: r.loja, completo: !r.em_falta.length && !r.fora.length, em_falta: r.em_falta, ...totais(r),
     pagamentos: juntar(r.pagamentos, (x) => `${x.uso}|${x.cartao_id}`, ["valor", "cashback"]),
     pre_pagos: juntar(r.pre_pagos, (x) => x.id, ["saldo"]),
     taxa_entrega: euros(r.taxa_entrega), cupoes_aplicados: r.cupoes, avisos,
@@ -162,7 +166,7 @@ export function calcularOrcamento(db, itens, { hoje = hojeLocal() } = {}) {
     (def.lojas?.[r.loja]?.teto_rigido ? r.excesso_teto * 1e6 : 0);
 
   const completas = lojas.map((l) => calc(l, itens.map((_, i) => i)));
-  const disponivel = itens.map((_, i) => lojas.filter((l) => !calc(l, [i]).em_falta.length));
+  const disponivel = itens.map((_, i) => lojas.filter((l) => calc(l, [i]).linhas.length));
   const possiveis = itens.map((_, i) => i).filter((i) => disponivel[i].length);
   const impossiveis = itens.filter((_, i) => !disponivel[i].length);
   const unica = completas.filter((r) => r.linhas.length && r.linhas.length === possiveis.length)
@@ -237,6 +241,21 @@ export function calcularOrcamento(db, itens, { hoje = hojeLocal() } = {}) {
     }
   }
 
+  // Quando já é preciso ir a duas lojas, uma terceira também tem de poupar o mínimo que a pessoa definiu.
+  const minimo = cent(def.poupanca_minima_dividir);
+  for (let mudou = !unica; mudou;) {
+    mudou = false;
+    const usadas = lojas.filter((l) => daLoja(melhor.plano, l).length);
+    if (usadas.length < 3) break;
+    const sem = usadas.flatMap((l) => {
+      const outras = (i) => disponivel[i].filter((x) => x !== l && usadas.includes(x));
+      if (daLoja(melhor.plano, l).some((i) => !outras(i).length)) return [];
+      const plano = melhor.plano.map((x, i) => (x === l ? outras(i).toSorted((a, b) => custo(calc(a, [i])) - custo(calc(b, [i])))[0] : x));
+      return [{ plano, valor: custoPlano(plano) }];
+    }).sort((a, b) => a.valor - b.valor)[0];
+    if (sem && sem.valor - melhor.valor < minimo) { melhor = sem; mudou = true; }
+  }
+
   // O limite mensal de um cartão é um só: a segunda loja recebe o que sobrou da primeira.
   let cartoes = carteira(db, hoje);
   const partes = lojas.filter((l) => daLoja(melhor.plano, l).length).map((l) => {
@@ -251,13 +270,31 @@ export function calcularOrcamento(db, itens, { hoje = hojeLocal() } = {}) {
   const dividir = partes.length > 1 &&
     (poupanca === null || (poupanca > 0 && poupanca >= cent(def.poupanca_minima_dividir)));
   const escolhidas = dividir ? partes : unica ? [unica] : partes;
+  // Artigos com loja escolhida mas sem preço: vão na mesma para a lista dessa loja, de preferência uma onde já se vai.
+  const vai = new Set(escolhidas.map((r) => r.loja));
+  const pendentes = [];
+  for (const item of impossiveis) {
+    const permitidas = lojasDoItem(item, obterProduto(db, item));
+    if (!permitidas) continue;
+    const l = permitidas.find((x) => vai.has(x)) ?? permitidas[0];
+    const da = pendentes.find((x) => x.loja === l);
+    if (da) da.itens.push(item); else pendentes.push({ loja: l, itens: [item] });
+  }
+  // Em cada loja, o que se tem de comprar noutra e quanto custa lá.
+  const foraDe = (r) => r.fora.map((item) => {
+    const i = itens.indexOf(item);
+    const l = disponivel[i].length ? melhor.plano[i] : lojasDoItem(item, obterProduto(db, item))[0];
+    return { produto_id: item.produto_id, variante: item.variante ?? null, loja: l, comprado: !!item.comprado_em,
+      valor: disponivel[i].length ? euros(calc(l, [i]).valor_compras) : null };
+  });
   const resumo = (rs) => ({
     valor_caixa: euros(soma(rs, (r) => r.caixa)), custo_liquido: euros(soma(rs, (r) => r.liquido)),
     custo_liquido_total: euros(soma(rs, (r) => r.liquido_total)),
   });
   return {
     criterio, sem_preco: impossiveis,
-    lojas: completas.map((r) => apresentar(r, entreLojas)),
+    pendentes,
+    lojas: completas.map((r) => ({ ...apresentar(r, entreLojas), fora: foraDe(r) })),
     melhor_loja_unica: unica?.loja ?? null,
     divisao: { ...resumo(partes), lojas: partes.map((r) => apresentar(r, undefined, true)),
       // Diferença real em euros, sem a penalização interna do teto rígido.

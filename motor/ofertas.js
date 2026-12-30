@@ -1,4 +1,5 @@
 import { cent, euros, pct, soma, chaveProduto, numeroPt } from "./util.js";
+import { marcaServe } from "./escolhas.js";
 
 const EPS = 1e-9;
 const CAMPO = { kg: "peso_kg", L: "volume_l", dose: "doses", rolo: "rolos", un: "unidades" };
@@ -272,7 +273,7 @@ export function escolherVencedor(item, produto, ofertas, cupoes = []) {
   const chave = chaveProduto(item.produto_id, item.variante);
   const linhas = ofertas
     .filter((o) => !o.esgotado && !o.patrocinado && cent(o.preco_imediato ?? o.preco_normal) > 0 &&
-      chaveProduto(o.produto_id, o.variante) === chave)
+      chaveProduto(o.produto_id, o.variante) === chave && marcaServe(item, produto, o))
     .map((o) => criarLinha(item, produto, o, cupoes))
     .filter(Boolean);
   const fiaveis = linhas.filter((l) => l.fiavel);

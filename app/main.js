@@ -12,6 +12,7 @@ import * as lojas from "./vistas/lojas.js";
 import * as listas from "./vistas/listas.js";
 import * as procurar from "./vistas/procurar.js";
 import { iniciarPrecos, refrescarPrecos } from "./precos.js";
+import { iniciarAvisos, registarSw } from "./avisos.js";
 import { vigiarImagens } from "./imagem.js";
 import * as dados from "./vistas/dados.js";
 
@@ -144,4 +145,5 @@ try {
 const botaoDados = document.querySelector("[data-acao=dados]");
 aoMudarNuvem(() => { botaoDados.dataset.fase = nuvem.fase; quandoPronta(); });
 if (estado) { iniciarNuvem(); vigiarImagens(raiz); iniciarPrecos(); }
-navigator.serviceWorker?.register("sw.js").catch(() => {});
+registarSw()?.catch(() => {});
+if (estado) iniciarAvisos(() => desenhar(true)).catch(() => {});
