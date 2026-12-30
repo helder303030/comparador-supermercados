@@ -44,6 +44,29 @@ const artigo = (x) => {
   return !nome ? "" : urlSegura(o?.url) ? html`<a href="${o.url}" target="_blank" rel="noopener noreferrer">${nome}</a> · ` : `${nome} · `;
 };
 
+const POR = { kg: "kg", L: "litro", dose: "dose", rolo: "rolo", un: "unidade" };
+/** Em cada artigo: onde é mais barato e onde se poupa mais com os descontos ligados. */
+function melhorPoupanca(r, ui) {
+  const artigos = r.por_artigo ?? [];
+  if (!artigos.length) return "";
+  const texto = (v, m) => (m ? `${v < 0.2 ? numero(v) : euro(v).replace(/\s?€/, "")} €/${POR[m]}` : euro(v));
+  const iguais = (a, k) => a.opcoes.length > 1 && a.opcoes.every((o) => Math.abs(o[k] - a.opcoes[0][k]) < 0.005);
+  const onde = (a, o, k) => (iguais(a, k) ? "Igual em todas" : loja(o.loja).nome);
+  const comDesconto = artigos.flatMap((a) => a.opcoes).filter((o) => o.com_descontos < o.valor * 0.999);
+  // Lojas onde a lista ainda não chega ao valor com que se fez a conta.
+  const porChegar = [...new Map(comDesconto.map((o) => [o.loja, o.compras]))].map(([l, compras]) => ({ l, compras, tem: r.lojas.find((x) => x.loja === l).valor_elegivel })).filter((x) => x.tem < x.compras);
+  return html`<section class="cartao"><details data-det="poupanca" ${artigos.length <= 6 || ui.abertos.has("poupanca") ? html`open` : ""}><summary>Melhor poupança em cada artigo</summary>
+    <ul>${artigos.map((a) => {
+      const d = a.melhorComDescontos;
+      return html`<li class="poupar"><b>${nomeItem(a)}</b>
+        <div class="escolhas"><div><small>Melhor preço</small><span class="${iguais(a, "valor") ? "" : `loja ${a.melhor.loja}`}">${onde(a, a.melhor, "valor")}</span><strong>${texto(a.melhor.valor, a.metrica)}</strong></div>
+          <div><small>Com os teus descontos</small><span class="${iguais(a, "com_descontos") ? "" : `loja ${d.loja}`}">${onde(a, d, "com_descontos")}</span><strong>${texto(d.com_descontos, a.metrica)}</strong></div></div>
+        ${a.opcoes.length > 1 ? html`<small>${a.opcoes.map((o) => `${loja(o.loja).nome}: ${euro(o.total)}${o.com_descontos < o.valor * 0.999 ? `, com descontos fica a ${euro(o.total_com_descontos)}` : ""}`).join(" · ")}</small>` : html`<small>Só há preço no ${loja(a.melhor.loja).nome}.</small>`}</li>`;
+    })}</ul>
+    ${comDesconto.length ? porChegar.map((x) => html`<p class="alerta">O desconto do ${loja(x.l).nome} só fica assim se chegares a ${euro(x.compras)} de compras lá. Esta lista tem ${euro(x.tem)}.</p>`) : html`<p class="nota">Nenhum dos descontos ligados mexe nestes artigos. Liga as promoções de hoje em Descontos.</p>`}
+    </details></section>`;
+}
+
 function recomendacao(r) {
   const rec = r.recomendacao;
   const nomes = rec.lojas.map((l) => loja(l).nome);
@@ -63,7 +86,7 @@ export function desenhar(ui) {
   const vazio = semResultado();
   if (vazio) return vazio;
   const r = calculo.resultado;
-  return html`${lidosEm()}${recomendacao(r)}
+  return html`${lidosEm()}${recomendacao(r)}${melhorPoupanca(r, ui)}
     ${r.lojas.map((l) => html`<section class="cartao ${r.melhor_loja_unica === l.loja ? "melhor" : ""}">
       <h2 class="loja ${l.loja}">${loja(l.loja).nome}${r.melhor_loja_unica === l.loja ? html` <span class="selo">Mais barato</span>` : ""}</h2>
       ${l.linhas.length ? tresValores(l) : ""}

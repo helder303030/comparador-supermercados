@@ -23,21 +23,25 @@ export function precosPorMedida(a) {
  * Quanto se paga de facto por cada euro de compras nesta loja, com as promoções, os cupões de loja inteira
  * e a forma de pagamento ligados. `compras` é o valor de compras com que se fez a conta.
  */
-export function taxaDaLoja(db, loja, hoje) {
+export function taxaDaLoja(db, loja, hoje, { excluido = false } = {}) {
   const perfil = { ...perfilAtivo(db, loja), cartoes: carteira(db, hoje) };
   const patamares = (perfil.camada_c?.patamares ?? []).filter((p) => p.ativo !== false);
   const teto = db.definicoes?.lojas?.[loja]?.teto_compras;
   const compras = teto ?? (Math.max(0, ...patamares.map((p) => limiteDoBonus(perfil, p) ?? 0)) || Math.max(0, ...patamares.map((p) => p.limiar)) || 100);
   const criterio = db.definicoes?.criterio_comparacao ?? "com_combustivel";
   const cupoes = (db.cupoes ?? []).filter((c) => c.ambito === "loja_inteira" && cupaoValido(c, loja, hoje));
-  // Compras em parcelas de 1 €, para se poderem dividir pelos cartões como numa compra a sério.
-  const produto = { id: "", categoria: "" };
-  const parcelas = Math.max(1, Math.min(200, Math.round(compras)));
-  const total = cent(compras);
-  const grupos = Array.from({ length: parcelas }, (_, i) => ({ unidades: 1, retorno: 0, produto, oferta: { loja },
-    valor: Math.floor((total * (i + 1)) / parcelas) - Math.floor((total * i) / parcelas) }));
-  const r = otimizarDescontos(grupos, cupoes, perfil, criterio);
-  return { taxa: custoPor(criterio, r) / total, compras };
+  const produto = { id: "", categoria: "", excluido_campanha: excluido };
+  const taxaPara = (valor) => {
+    // Compras em parcelas de 1 €, para se poderem dividir pelos cartões como numa compra a sério.
+    const parcelas = Math.max(1, Math.min(200, Math.round(valor)));
+    const total = cent(valor);
+    const grupos = Array.from({ length: parcelas }, (_, i) => ({ unidades: 1, retorno: 0, produto, oferta: { loja },
+      valor: Math.floor((total * (i + 1)) / parcelas) - Math.floor((total * i) / parcelas) }));
+    return custoPor(criterio, otimizarDescontos(grupos, cupoes, perfil, criterio)) / total;
+  };
+  // Se o mesmo desconto já se consegue com menos compras (100 € em vez de 200 €), é esse valor que se indica.
+  const valores = [...new Set([...(teto ? [] : patamares.map((p) => p.limiar).filter((v) => v > 0 && v < compras)), compras])].sort((a, b) => a - b);
+  return valores.map((v) => ({ taxa: taxaPara(v), compras: v })).reduce((a, b) => (b.taxa < a.taxa - 1e-9 ? b : a));
 }
 
 const memoria = new WeakMap(); // as palavras de cada artigo só se partem uma vez: a procura corre a cada letra
@@ -77,4 +81,32 @@ export function procurar(db, artigos, termo, { hoje }) {
     .sort((a, b) => a.valor - b.valor);
   return { medida, linhas: comparaveis, semMedida: linhas.length - comparaveis.length, taxas, melhor: comparaveis[0],
     melhorComDescontos: comparaveis.toSorted((a, b) => a.com_descontos - b.com_descontos)[0] };
+}
+
+/**
+ * Para cada artigo da lista: a loja com o melhor preço e a que mais poupa com os descontos ligados,
+ * supondo que as compras chegam ao valor de que as promoções precisam. Usa os artigos já escolhidos no orçamento.
+ */
+export function pouparPorArtigo(db, orcamento, itens, { hoje }) {
+  const taxas = new Map();
+  const taxa = (loja, excluido) => {
+    const k = `${loja}|${excluido}`;
+    if (!taxas.has(k)) taxas.set(k, taxaDaLoja(db, loja, hoje, { excluido }));
+    return taxas.get(k);
+  };
+  return itens.flatMap((item) => {
+    const excluido = !!db.produtos.find((p) => p.id === item.produto_id)?.excluido_campanha;
+    const linhas = orcamento.lojas.flatMap((l) => l.linhas.filter((x) => x.produto_id === item.produto_id && x.variante === (item.variante ?? null)).map((x) => ({ loja: l.loja, x })));
+    if (!linhas.length) return [];
+    // Compara-se pela medida; se as lojas não indicarem a mesma, pelo que se paga.
+    const { metrica } = linhas[0].x;
+    const mesma = linhas.every(({ x }) => x.metrica === metrica);
+    const opcoes = linhas.map(({ loja, x }) => {
+      const t = taxa(loja, excluido);
+      const valor = mesma ? x.precos_unitarios[metrica] : x.valor;
+      return { loja, oferta_id: x.oferta_id, nome: x.nome || x.marca || "", valor, com_descontos: valor * t.taxa, compras: t.compras, total: x.valor, total_com_descontos: x.valor * t.taxa };
+    });
+    const menor = (k) => opcoes.reduce((a, b) => (b[k] < a[k] - 1e-9 ? b : a));
+    return [{ produto_id: item.produto_id, variante: item.variante ?? null, metrica: mesma ? metrica : null, opcoes, melhor: menor("valor"), melhorComDescontos: menor("com_descontos") }];
+  });
 }

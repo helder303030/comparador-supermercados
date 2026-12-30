@@ -76,6 +76,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Ligar cada produto do catálogo aos artigos das lojas (`motor/regras.js`)
 - [x] Mostrar os preços e as imagens na app, e ir buscar os mais recentes ao comparar
 - [x] Procura por nome com imagens a cada letra, melhor preço por medida e melhor com os descontos ligados
+- [x] Orçamento: em cada artigo, a loja com o melhor preço e a que mais poupa com os descontos ligados
 - [ ] Ler os preços no próprio momento, com um botão (precisa de uma chave: decisão do utilizador)
 - [x] Continente: a pessoa copia o texto de uma página e a app lê todos os produtos de uma vez, com confirmação (não há API pública nem se contorna o bloqueio)
 - [ ] Experimentar a cópia do Continente num telemóvel real e na página de favoritos ou do carrinho

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { procurar, sugerir, termoDe } from "../motor/index.js";
+import { calcularOrcamento, pouparPorArtigo, procurar, sugerir, termoDe } from "../motor/index.js";
 import { criarOfertas, escolher, lerConteudo, lerTextoContinente } from "../motor/ofertas-lidas.js";
 import { REGRAS, reconhecer } from "../motor/regras.js";
 import { juntarOfertas } from "../app/precos.js";
@@ -80,4 +80,22 @@ test("texto copiado do Continente: nome, embalagem e preço; o PVPR não conta c
   const ofertas = lidos.flatMap((x) => criarOfertas(x, produtos, hoje));
   assert.deepEqual(ofertas.map((o) => [o.produto_id, o.variante, o.embalagem.volume_l ?? o.embalagem.peso_kg]), [["leite", "Meio-Gordo", 6], ["arroz-agulha", null, 1], ["macas", "Gala", 1]]);
   assert.deepEqual(lerTextoContinente("qualquer coisa 3,00€"), []);
+});
+test("poupança por artigo: o desconto conta mesmo com uma lista pequena", () => {
+  const db = structuredClone(catalogo);
+  const o = (loja, preco) => ({ id: loja, loja, produto_id: "arroz-basmati", variante: null, nome: "Arroz", data: hoje, preco_normal: preco, preco_imediato: null, retorno_cartao: 0, embalagem: { peso_kg: 1 } });
+  db.ofertas = [o("pingo-doce", 1.89), o("auchan", 1.8)];
+  const lista = [{ produto_id: "arroz-basmati", variante: null, quantidade: 1, unidade: "kg" }];
+  const ver = () => pouparPorArtigo(db, calcularOrcamento(db, lista, { hoje }), lista, { hoje })[0];
+  let r = ver();
+  assert.deepEqual([r.metrica, r.melhor.loja, r.melhorComDescontos.loja, r.melhorComDescontos.compras], ["kg", "auchan", "pingo-doce", 30]);
+  assert.equal(r.melhorComDescontos.com_descontos.toFixed(3), "1.701");
+  const bonus = db.perfis.find((p) => p.loja === "pingo-doce").camada_c.patamares.find((p) => p.limiar === 100);
+  bonus.ativo = true;
+  r = ver();
+  assert.deepEqual([r.melhorComDescontos.com_descontos.toFixed(3), r.melhorComDescontos.compras], ["1.153", 100], "com 100 € já se tem o desconto todo do 15/15");
+  bonus.ativo = false;
+  db.produtos.find((p) => p.id === "arroz-basmati").excluido_campanha = true;
+  r = ver();
+  assert.equal(r.melhorComDescontos.loja, "auchan");
 });

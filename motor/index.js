@@ -6,4 +6,4 @@ export { dividirTaloes, retornoPatamar } from "./taloes.js";
 export { cupaoValido } from "./descontos.js";
 export { cashbackRestante, cashbackGanho } from "./cartoes.js";
 export { chaveProduto } from "./util.js";
-export { procurar, sugerir, termoDe, precosPorMedida } from "./procura.js";
+export { procurar, pouparPorArtigo, sugerir, termoDe, precosPorMedida } from "./procura.js";
