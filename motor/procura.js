@@ -24,7 +24,7 @@ export function precosPorMedida(a) {
  * e a forma de pagamento ligados. `compras` é o valor de compras com que se fez a conta.
  */
 export function taxaDaLoja(db, loja, hoje, { excluido = false } = {}) {
-  const perfil = { ...perfilAtivo(db, loja), cartoes: carteira(db, hoje) };
+  const perfil = { ...perfilAtivo(db, loja, hoje), cartoes: carteira(db, hoje) };
   const patamares = (perfil.camada_c?.patamares ?? []).filter((p) => p.ativo !== false);
   const teto = db.definicoes?.lojas?.[loja]?.teto_compras;
   const compras = teto ?? (Math.max(0, ...patamares.map((p) => limiteDoBonus(perfil, p) ?? 0)) || Math.max(0, ...patamares.map((p) => p.limiar)) || 100);
@@ -40,8 +40,11 @@ export function taxaDaLoja(db, loja, hoje, { excluido = false } = {}) {
     return custoPor(criterio, otimizarDescontos(grupos, cupoes, perfil, criterio)) / total;
   };
   // Se o mesmo desconto já se consegue com menos compras (100 € em vez de 200 €), é esse valor que se indica.
+  // Uma percentagem (ex.: 10% do Continente Carrega) vale para qualquer compra: `compras` = 0.
+  const fixo = cupoes.some((c) => c.tipo.startsWith("valor_fixo")) || (perfil.camada_a ?? []).some((d) => d.ativo !== false && d.modo === "valor");
+  const qualquer = fixo ? [] : [{ taxa: taxaPara(10), compras: 0 }];
   const valores = [...new Set([...(teto ? [] : patamares.map((p) => p.limiar).filter((v) => v > 0 && v < compras)), compras])].sort((a, b) => a - b);
-  return valores.map((v) => ({ taxa: taxaPara(v), compras: v })).reduce((a, b) => (b.taxa < a.taxa - 1e-9 ? b : a));
+  return [...qualquer, ...valores.map((v) => ({ taxa: taxaPara(v), compras: v }))].reduce((a, b) => (b.taxa < a.taxa - 1e-9 ? b : a));
 }
 
 const memoria = new WeakMap(); // as palavras de cada artigo só se partem uma vez: a procura corre a cada letra

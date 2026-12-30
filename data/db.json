@@ -2268,22 +2268,39 @@
       "nome": "Habitual",
       "loja": "continente",
       "num_cartoes": 1,
-      "camada_a": [
-        {
-          "id": "carrega-10",
-          "nome": "Continente Carrega (carregamento)",
-          "tipo": "cartao_presente",
-          "modo": "percentagem",
-          "valor": 10,
-          "valor_maximo": null,
-          "ativo": false,
-          "reduz_elegivel": false,
-          "acumula_com_cupoes": false,
-          "grupo_exclusivo": "exclusivos"
-        }
-      ],
+      "camada_a": [],
       "camada_c": {
         "percentagens": [
+          {
+            "id": "carrega",
+            "nome": "Continente Carrega",
+            "valor": 10,
+            "max_por_cartao": null,
+            "modalidades": [
+              {
+                "carregamento": 100,
+                "valor": 10
+              },
+              {
+                "carregamento": 50,
+                "valor": 5
+              }
+            ],
+            "dias": 30,
+            "carregado_em": null,
+            "ativo": false,
+            "acumula_com_cupoes": false,
+            "grupo_exclusivo": "exclusivos"
+          },
+          {
+            "id": "cupao-10",
+            "nome": "Cupão 10% em toda a loja",
+            "valor": 10,
+            "max_por_cartao": null,
+            "ativo": false,
+            "acumula_com_cupoes": false,
+            "grupo_exclusivo": "exclusivos"
+          },
           {
             "id": "cupao-15",
             "nome": "Cupão 15% em toda a loja",

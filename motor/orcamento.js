@@ -5,12 +5,24 @@ import { carteira, pagarCom } from "./cartoes.js";
 
 const SEM_DESCONTOS = { id: "sem-descontos", num_cartoes: 1 };
 
-export function perfilAtivo(db, loja) {
+/** Último dia de um desconto que dura `dias` a contar do carregamento (ex.: Continente Carrega). */
+export function fimDoCarregamento({ carregado_em, dias }) {
+  if (!carregado_em) return null;
+  const d = new Date(`${carregado_em}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + dias);
+  return d.toISOString().slice(0, 10);
+}
+/** Descontos sem prazo contam sempre; os de carregamento só entre o dia em que se carregou e o último dia. */
+const dentroDoPrazo = (d, hoje) => d.dias == null || (!!d.carregado_em && d.carregado_em <= hoje && hoje <= fimDoCarregamento(d));
+
+export function perfilAtivo(db, loja, hoje) {
   const id = db.definicoes?.perfis_ativos?.[loja];
   if (!id) return SEM_DESCONTOS;
   const perfil = db.perfis?.find((p) => p.id === id && (!p.loja || p.loja === loja));
   if (!perfil) throw new Error(`Perfil "${id}" não existe para a loja "${loja}"`);
-  return perfil;
+  const percentagens = perfil.camada_c?.percentagens;
+  if (!hoje || !percentagens) return perfil;
+  return { ...perfil, camada_c: { ...perfil.camada_c, percentagens: percentagens.filter((d) => dentroDoPrazo(d, hoje)) } };
 }
 
 function obterProduto(db, item) {
@@ -22,7 +34,7 @@ function obterProduto(db, item) {
 /** Contas internas (cêntimos) de um cabaz numa loja. */
 function calcularInterno(db, loja, itens, hoje, cartoes = carteira(db, hoje)) {
   const criterio = db.definicoes?.criterio_comparacao ?? "com_combustivel";
-  const perfil = { ...perfilAtivo(db, loja), cartoes };
+  const perfil = { ...perfilAtivo(db, loja, hoje), cartoes };
   const cupoes = (db.cupoes ?? []).filter((c) => cupaoValido(c, loja, hoje));
   const ofertas = (db.ofertas ?? []).filter((o) => o.loja === loja);
   // Cupões de produto/categoria podem mudar o vencedor. Parte-se de todos e retiram-se

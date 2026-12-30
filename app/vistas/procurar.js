@@ -32,7 +32,7 @@ function resultado(r) {
   return html`<section class="cartao destaque"><div class="escolhas">
       ${escolha("Melhor preço", melhor, medida, melhor.valor, `${euro(preco(melhor.artigo))} na prateleira`)}
       ${escolha("Com os teus descontos", d, medida, d.com_descontos, `${euro(preco(d.artigo))} na prateleira`)}</div>
-    <p class="nota">Os teus descontos são os que estão ligados em Descontos. A conta supõe que chegas a ${lojas.map((l) => `${euro(taxas[l.id].compras)} de compras no ${l.nome}`).join(" e ")}.</p></section>
+    <p class="nota">Os teus descontos são os que estão ligados em Descontos. ${lojas.some((l) => taxas[l.id].compras) ? `A conta supõe que chegas a ${lojas.filter((l) => taxas[l.id].compras).map((l) => `${euro(taxas[l.id].compras)} de compras no ${l.nome}`).join(" e ")}.` : ""}</p></section>
     ${lojas.map((l) => {
       const linhas = r.linhas.filter((x) => x.artigo.loja === l.id);
       return html`<section class="cartao"><h2 class="loja ${l.id}">${l.nome}</h2><ul>${linhas.slice(0, POR_LOJA).map((x) => {

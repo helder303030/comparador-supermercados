@@ -49,7 +49,7 @@ export function formaPagamento(perfil) {
   return html`${pergunta(p, "metodo", "Como pagas as compras?", pre.map((x) => [x.id, x.nome]))}
     ${d ? html`<div class="passo">
       <p class="nota">${numero(d.valor)}% de desconto: pagas ${euro(100 - d.valor)} e ficas com ${euro(100)} de saldo.</p>
-      ${pergunta(p, "compra_metodo", d.valores ? "Como pagas o cartão presente?" : "Como pagas o carregamento?")}
+      ${pergunta(p, "compra_metodo", "Como pagas o cartão presente?")}
       ${d.valores ? html`<div class="pergunta"><h3>Quantos cartões compras?</h3>
         ${d.valores.map((v) => html`<div class="quantidade"><span class="qual">Cartão de ${euro(v)}</span>
           <button class="btn redondo" data-acao="menos-presente" data-perfil="${p.id}" data-d="${d.id}" data-v="${v}" aria-label="Menos um cartão de ${v} euros">−</button>

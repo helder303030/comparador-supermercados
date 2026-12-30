@@ -1,7 +1,7 @@
 import { html, euro, numero, lerNumero, dataPt, hoje, novoId, uid } from "../util.js";
 import { estado, alterar, categorias, loja, produto } from "../estado.js";
 import { abrirDialogo, campo, escolha, visto, valorNumero, toast } from "../dialogos.js";
-import { limiteDoBonus } from "../../motor/index.js";
+import { fimDoCarregamento, limiteDoBonus } from "../../motor/index.js";
 import { lerCupao } from "../leitura.js";
 import { aplicarForma } from "../pagamento.js";
 import { seccaoCartoes, formaPagamento, acoes as acoesCartoes, mudancas as mudancasCartoes } from "./cartoes.js";
@@ -19,7 +19,7 @@ function descrever({ k, d }) {
     return `${d.modo === "valor" ? euro(d.valor) : `${numero(d.valor)}%`} ${d.reduz_elegivel ? "de desconto imediato" : "ao pagar"}` +
       (d.grupo_exclusivo ? ", exclusivo" : "");
   }
-  if (k === "c") return `${numero(d.valor)}% em saldo de loja${d.grupo_exclusivo ? ", exclusivo" : ""}`;
+  if (k === "c") return `${numero(d.valor)}% em cartão${d.grupo_exclusivo ? ", não soma com os outros" : ""}`;
   const ganha = [d.retorno_loja && `${euro(d.retorno_loja)} em loja`, d.retorno_combustivel && `${euro(d.retorno_combustivel)} em combustível`].filter(Boolean).join(" + ");
   return `${ganha} ${d.repetir_a_cada_patamar ? "por cada" : "a partir de"} ${euro(d.limiar)}` +
     (d.max_por_cartao != null ? `, máx. ${euro(d.max_por_cartao)} por cartão` : "");
@@ -35,6 +35,18 @@ function descreverCupao(c) {
 const nomePromocao = (d) => (d.valores_variaveis ? `Promoção ${numero(d.retorno_loja)}/${numero(d.retorno_combustivel)}` : d.nome || "Desconto");
 const interruptor = (p, c) => html`<label class="visto"><input type="checkbox" role="switch" data-muda="camada" data-perfil="${p.id}" data-c="${c.k}" data-i="${c.i}" ${c.d.ativo !== false ? html`checked` : ""}>
   <span>${nomePromocao(c.d)}<small>${descrever(c)}</small></span></label>`;
+
+/** Continente Carrega: a pessoa diz quanto carregou e quando; o desconto dura 30 dias, gaste ou não esse saldo. */
+function carregamento(p, { i, d }) {
+  const fim = d.ativo !== false ? fimDoCarregamento(d) : null;
+  const acabou = fim && fim < hoje();
+  const botao = (v, t, sim) => html`<button class="chip" data-acao="carregar" data-perfil="${p.id}" data-i="${i}" data-v="${v}" aria-pressed="${sim ? "true" : "false"}">${t}</button>`;
+  return html`<div class="pergunta"><h3>Tens o ${d.nome} ativo?</h3>
+    <div class="chips" role="group" aria-label="${d.nome}">${botao("", "Não", !fim)}${d.modalidades.map((m) => botao(m.carregamento, `Carreguei ${euro(m.carregamento)} (${numero(m.valor)}%)`, fim && d.valor === m.valor))}</div>
+    ${fim ? html`<label class="campo"><span>Em que dia carregaste?</span><input type="date" data-muda="dia-carregamento" data-perfil="${p.id}" data-i="${i}" value="${d.carregado_em}" max="${hoje()}"></label>
+      ${acabou ? html`<p class="alerta">Acabou a ${dataPt(fim)}. Se voltaste a carregar, muda o dia.</p>`
+        : html`<p class="nota"><b>${numero(d.valor)}% em cartão em todas as compras, até ${dataPt(fim)}.</b> O saldo que carregaste é à parte: podes gastá-lo ou não, que o desconto é o mesmo.</p>`}` : ""}</div>`;
+}
 
 /** Até quanto se quer gastar na loja, com o valor que esgota os bónus dos cartões como sugestão. */
 function quantoGastar(l, p, x) {
@@ -52,12 +64,13 @@ export function desenhar(ui) {
   const def = estado.db.definicoes;
   return html`${estado.db.lojas.map((l) => {
     const p = perfilDe(l.id);
-    const promocoes = camadas(p).filter((c) => c.k !== "a" || c.d.reduz_elegivel || c.d.modo === "valor");
+    const promocoes = camadas(p).filter((c) => !c.d.modalidades && (c.k !== "a" || c.d.reduz_elegivel || c.d.modo === "valor"));
     const guardados = estado.db.perfis.filter((y) => y.loja === l.id);
     const cupoes = estado.db.cupoes.filter((c) => c.loja === l.id);
     const x = def.lojas[l.id];
     return html`<section class="cartao"><h2 class="loja ${l.id}">${l.nome}</h2>
       ${p ? formaPagamento(p) : ""}
+      ${camadas(p).filter((c) => c.d.modalidades).map((c) => carregamento(p, c))}
       <h3>Que promoções há hoje?</h3>
       ${promocoes.length ? promocoes.map((c) => html`${interruptor(p, c)}${c.d.valores_variaveis && c.d.ativo !== false ? html`<div class="lado passo">
         ${[["retorno_loja", "Em loja"], ["retorno_combustivel", "Combustível"], ["limiar", "Por cada"]].map(([k, t]) => html`<label class="campo"><span>${t} <small>(€)</small></span>
@@ -230,7 +243,16 @@ function formCupao(c, lojaId) {
   });
 }
 
+const mudarCarregamento = (el, f) => alterar((e) => f(e.db.perfis.find((p) => p.id === el.dataset.perfil).camada_c.percentagens[el.dataset.i]));
+
 export const acoes = {
+  carregar: (el) => mudarCarregamento(el, (d) => {
+    const m = d.modalidades.find((x) => x.carregamento === Number(el.dataset.v));
+    d.ativo = !!m;
+    if (!m) return;
+    d.valor = m.valor;
+    if (!d.carregado_em || fimDoCarregamento(d) < hoje()) d.carregado_em = hoje();
+  }),
   "usar-sugestao": (el) => alterar((e) => { e.db.definicoes.lojas[el.dataset.loja].teto_compras = Number(el.dataset.v); }),
   ...acoesCartoes,
   "editar-perfil": (el) => { const p = estado.db.perfis.find((x) => x.id === el.dataset.id); formPerfil(p, p.loja); },
@@ -255,6 +277,11 @@ export const acoes = {
   }),
 };
 export const mudancas = {
+  "dia-carregamento": (el) => {
+    const valido = el.value && el.value <= hoje();
+    if (!valido) toast("Escolhe o dia em que carregaste");
+    mudarCarregamento(el, (d) => { if (valido) d.carregado_em = el.value; });
+  },
   gastar: (el) => {
     const n = lerNumero(el.value);
     const valido = n === null || n > 0;

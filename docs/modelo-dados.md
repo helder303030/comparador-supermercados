@@ -43,6 +43,7 @@ Valores em euros nos dados; o motor calcula em cêntimos. Chave de preços: `pro
 - `valores_variaveis`: promoção cujos valores se editam no ecrã (15/15, 20/20, 30/30).
 - `pagamento`: `{ cartao_presente: [ids], loja: [ids] }`, cartões por ordem de uso para comprar o cartão presente e para pagar na caixa (inclui a taxa de entrega).
 - `grupo_exclusivo`: dos descontos ligados com o mesmo grupo, o motor usa só o melhor (ex.: cupão 15% e Carrega 10%).
+- Continente Carrega (`camada_c.percentagens`): `modalidades` (`{ carregamento, valor }`: 100€ dão 10%, 50€ dão 5%), `carregado_em` (AAAA-MM-DD) e `dias` (30). Fora do prazo não conta. O saldo carregado não entra nas contas.
 - `base-<loja>`: conjunto "Habitual" de cada loja, com cada promoção e pagamento num interruptor próprio.
 - `camada_c.percentagens`: saldo em cartão, sobre o valor elegível.
 - `camada_c.patamares`: `{ limiar, retorno_loja, retorno_combustivel, repetir_a_cada_patamar, max_por_cartao }`. `max_por_cartao` é o total em euros (loja + combustível) por talão.

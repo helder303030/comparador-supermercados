@@ -42,6 +42,7 @@ PWA mobile-first (GitHub Pages) + Servidor MCP local (Node.js + Playwright) para
    - Ordem das perguntas no ecrã: 1) como pagas as compras (dinheiro, débito, crédito ou ACP); 2) se ACP, como pagas o cartão presente (cartões de 50, 100 e 200€; 90€ dão 100€ de saldo); 3) 15/15 (editável: 20/20, 30/30); 4) 3€/30€; 5) cupões. Manter simples.
    - Crédito dá cashback sobre o que se paga (3% de 90€ no ACP); débito e dinheiro não. Os cartões são criados pelo utilizador, com % e limite mensal; o que falta vem dos pagamentos registados e de ajustes manuais.
    - Promoções da loja e forma de pagamento são escolhas independentes, cada uma com o seu interruptor. O Poupa Mais 3€/30€ existe sempre; o 15/15 só às vezes.
+   - **Continente Carrega não é cartão presente:** carregar 100€ dá 10% em cartão (50€ dão 5%) em **todas** as compras dos 30 dias seguintes, sem limite de valor e mesmo sem gastar o saldo. O Valor de Caixa não baixa. Não soma com os cupões de 10% ou 15% de toda a loja: usa-se o melhor.
 6. **Vários cartões:** quando `num_cartoes > 1`, dividir automaticamente a lista em Talão 1, Talão 2, etc., e calcular os patamares (ex.: 15/15 e 3€/30€) individualmente por talão.
    - Escolher a divisão com **maior benefício**, não a mais equilibrada (130€ = 100€ + 30€, e não 65€ + 65€), sem separar grupos "Leve X Pague Y".
    - 15/15: 15€ em loja + 15€ em combustível por cada 100€ elegíveis, contados antes do ACP.

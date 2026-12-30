@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { taxaDaLoja } from "../motor/procura.js";
 import { calcularOrcamento, pouparPorArtigo, procurar, sugerir, termoDe } from "../motor/index.js";
 import { criarOfertas, escolher, lerConteudo, lerTextoContinente } from "../motor/ofertas-lidas.js";
 import { REGRAS, reconhecer } from "../motor/regras.js";
@@ -98,4 +99,10 @@ test("poupança por artigo: o desconto conta mesmo com uma lista pequena", () =>
   db.produtos.find((p) => p.id === "arroz-basmati").excluido_campanha = true;
   r = ver();
   assert.equal(r.melhorComDescontos.loja, "auchan");
+});
+test("Continente Carrega: a taxa de 10% vale para qualquer valor de compras", () => {
+  const db = structuredClone(catalogo);
+  Object.assign(db.perfis.find((p) => p.id === "base-continente").camada_c.percentagens[0], { ativo: true, carregado_em: hoje });
+  assert.deepEqual(taxaDaLoja(db, "continente", hoje), { taxa: 0.9, compras: 0 });
+  assert.equal(taxaDaLoja(db, "pingo-doce", hoje).compras, 30);
 });

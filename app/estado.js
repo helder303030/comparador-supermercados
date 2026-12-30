@@ -1,5 +1,6 @@
 import { chaveProduto } from "../motor/index.js";
 import { diferencas, iguais } from "./sincronizacao.js";
+import { aplicarForma } from "./pagamento.js";
 import { gravarSozinha } from "./listas.js";
 
 const CHAVE = "comparador-supermercados";
@@ -10,6 +11,18 @@ let perfisBase = []; // perfil "Habitual" de cada loja, vindo do catálogo inici
 const ouvintes = new Set();
 export let estado = null;
 export let revisao = 0;
+
+/** O Continente Carrega era tratado como cartão presente. É um desconto em cartão, de 30 dias, à parte do saldo carregado. */
+function corrigirCarrega(p, cartoes) {
+  const base = perfisBase.find((b) => b.id === "base-continente");
+  if (!base || !p.camada_a?.some((d) => d.id === "carrega-10")) return;
+  p.camada_a = p.camada_a.filter((d) => d.id !== "carrega-10");
+  p.camada_c ??= {};
+  const atuais = p.camada_c.percentagens ?? [];
+  const novas = base.camada_c.percentagens.filter((d) => ["carrega", "cupao-10"].includes(d.id) && !atuais.some((x) => x.id === d.id));
+  p.camada_c.percentagens = [...structuredClone(novas), ...atuais];
+  if (p.forma) aplicarForma(p, cartoes);
+}
 
 /** Valida e completa um estado (guardado ou importado). Lança erro se não for utilizável. */
 export function normalizar(x) {
@@ -31,6 +44,7 @@ export function normalizar(x) {
   const ids = new Set(db.produtos.map((p) => p.id));
   db.perfis = db.perfis.filter((p) => !RETIRADOS.includes(p.id));
   for (const b of perfisBase) if (!db.perfis.some((p) => p.id === b.id)) db.perfis.push(structuredClone(b));
+  for (const p of db.perfis) if (p.loja === "continente") corrigirCarrega(p, db.cartoes);
   for (const l of db.lojas) {
     db.definicoes.lojas[l.id] ??= { taxa_entrega: 0, teto_compras: null, teto_rigido: false };
     if (!db.perfis.some((p) => p.id === db.definicoes.perfis_ativos[l.id] && (!p.loja || p.loja === l.id))) {

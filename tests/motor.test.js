@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { calcularLoja, calcularOrcamento, dividirTaloes, escolherVencedor, textoPrecoUnitario, cupaoValido, limiteDoBonus } from "../motor/index.js";
+import { calcularLoja, calcularOrcamento, dividirTaloes, escolherVencedor, textoPrecoUnitario, cupaoValido, limiteDoBonus, fimDoCarregamento } from "../motor/index.js";
 
 const semente = JSON.parse(readFileSync(new URL("../data/db.json", import.meta.url)));
 const exemplos = JSON.parse(readFileSync(new URL("./perfis-exemplo.json", import.meta.url)));
@@ -229,14 +229,23 @@ test("todas as escolhas ligadas repetem o exemplo dos 200€", () => {
   const r = habitual(20, (l, pag) => { l("acp"); l("15-15"); pag.cartao_presente = ["cb"]; });
   assert.deepEqual([r.valor_caixa, r.custo_liquido, r.custo_liquido_total], [180, 144.6, 96.6]);
 });
-test("Continente: cupão 15% e Carrega 10% ligados não somam, usa-se o melhor", () => {
-  const db = nova([artigo("arroz-agulha", 100, { loja: "continente" })], (d) => {
-    const p = usarPerfil(d, "base-continente", "continente");
-    p.camada_a[0].ativo = true;
-    p.camada_c.percentagens[0].ativo = true;
-  });
-  const r = calcularLoja(db, "continente", [pedir("arroz-agulha")], { hoje });
-  assert.deepEqual([r.valor_caixa, r.retorno_loja, r.custo_liquido], [100, 15, 85]);
+test("Continente Carrega: 10% ou 5% em cartão durante 30 dias, sem mexer no que se paga", () => {
+  const db = nova([artigo("arroz-agulha", 500, { loja: "continente" })], (d) => { usarPerfil(d, "base-continente", "continente"); });
+  const [carrega, cupao10, cupao15] = db.perfis.find((p) => p.id === "base-continente").camada_c.percentagens;
+  const contas = (dia = hoje) => { const r = calcularLoja(db, "continente", [pedir("arroz-agulha")], { hoje: dia }); return [r.valor_caixa, r.retorno_loja, r.custo_liquido]; };
+  assert.deepEqual(contas(), [500, 0, 500]);
+  Object.assign(carrega, { ativo: true, carregado_em: hoje });
+  assert.deepEqual(contas(), [500, 50, 450], "vale para qualquer valor, não só para os 100 € carregados");
+  const fim = fimDoCarregamento(carrega);
+  assert.equal((Date.parse(fim) - Date.parse(hoje)) / 864e5, 30);
+  const dia = (n) => new Date(Date.parse(hoje) + n * 864e5).toISOString().slice(0, 10);
+  assert.deepEqual([contas(dia(30))[1], contas(dia(31))[1], contas(dia(-1))[1]], [50, 0, 0]);
+  carrega.valor = 5;
+  assert.equal(contas()[1], 25);
+  cupao10.ativo = true;
+  assert.equal(contas()[1], 50, "cupão e Carrega não somam: fica o melhor");
+  cupao15.ativo = true;
+  assert.equal(contas()[1], 75);
 });
 
 test("um grupo Leve X Pague Y nunca é separado por talões", () => {

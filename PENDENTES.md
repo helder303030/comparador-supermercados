@@ -79,6 +79,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Orçamento: em cada artigo, a loja com o melhor preço e a que mais poupa com os descontos ligados
 - [ ] Ler os preços no próprio momento, com um botão (precisa de uma chave: decisão do utilizador)
 - [x] Continente: a pessoa copia o texto de uma página e a app lê todos os produtos de uma vez, com confirmação (não há API pública nem se contorna o bloqueio)
+- [x] Continente Carrega corrigido: 10% (100€) ou 5% (50€) em cartão durante 30 dias, à parte do saldo; cupão de 10%
 - [ ] Experimentar a cópia do Continente num telemóvel real e na página de favoritos ou do carrinho
 - [ ] Pedir ao Continente autorização para a leitura automática (opcional)
 - [ ] Ler promoções "Leve X Pague Y" e saldo em cartão nas páginas das lojas
