@@ -1,8 +1,10 @@
 import { html, euro, numero, lerNumero, dataPt, hoje, novoId, uid } from "../util.js";
 import { estado, alterar, categorias, loja, produto } from "../estado.js";
 import { abrirDialogo, campo, escolha, visto, valorNumero, toast } from "../dialogos.js";
-import { fimDoCarregamento, limiteDoBonus } from "../../motor/index.js";
-import { lerCupao } from "../leitura.js";
+import { alvoApanha, fimDoCarregamento, limiteDoBonus } from "../../motor/index.js";
+import { alvoDoCupao, lerCupao } from "../leitura.js";
+import { lerFicheiros } from "../ficheiro.js";
+import { carregarArtigos, carregarNomes, todosArtigos } from "../precos.js";
 import { aplicarForma } from "../pagamento.js";
 import { seccaoCartoes, formaPagamento, acoes as acoesCartoes, mudancas as mudancasCartoes } from "./cartoes.js";
 
@@ -28,7 +30,7 @@ const TIPOS = [["percentagem_imediato", "% de desconto imediato"], ["percentagem
   ["valor_fixo_imediato", "€ de desconto imediato"], ["valor_fixo_cartao", "€ em cartão"]];
 function descreverCupao(c) {
   const onde = c.ambito === "categoria" ? estado.db.categorias.find((x) => x.id === c.alvo)?.nome
-    : c.ambito === "produto_especifico" ? [produto(c.alvo.produto_id)?.nome, c.alvo.marca].filter(Boolean).join(" ") : "toda a loja";
+    : c.ambito === "produto_especifico" ? [produto(c.alvo.produto_id)?.nome, c.alvo.nome, c.alvo.marca].filter(Boolean).join(" ") : "toda a loja";
   return `${c.tipo.startsWith("percentagem") ? `${numero(c.valor)}%` : euro(c.valor)} ${c.tipo.endsWith("cartao") ? "em cartão" : "imediato"} · ${onde}`;
 }
 
@@ -83,10 +85,11 @@ export function desenhar(ui) {
         const expirado = c.validade && c.validade < hoje();
         return html`<div class="linha"><label class="visto"><input type="checkbox" role="switch" data-muda="cupao" data-id="${c.id}" ${c.ativo !== false && !expirado ? html`checked` : ""} ${expirado ? html`disabled` : ""}>
           <span>${descreverCupao(c)}<small>${[c.minimo_compra ? `mínimo ${euro(c.minimo_compra)}` : "", c.acumula ? "acumula" : "não acumula",
-            expirado ? "expirado" : c.validade ? `até ${dataPt(c.validade)}` : ""].filter(Boolean).join(" · ")}</small></span></label>
+            c.uma_vez ? "só na 1.ª compra: desliga depois de usar" : "", c.limite ?? "", c.desde > hoje() ? `começa a ${dataPt(c.desde)}` : "", expirado ? "expirado" : c.validade ? `até ${dataPt(c.validade)}` : ""].filter(Boolean).join(" · ")}</small></span></label>
           <button class="btn" data-acao="editar-cupao" data-id="${c.id}">Editar</button></div>`;
       })}
-      <div class="acoes"><button class="btn" data-acao="novo-cupao" data-loja="${l.id}">+ Adicionar cupão</button></div>
+      <div class="acoes"><label class="btn principal">📷 Ler print do cupão<input type="file" accept="image/*" multiple class="escondido" data-muda="print-cupao" data-loja="${l.id}"></label>
+        <button class="btn" data-acao="novo-cupao" data-loja="${l.id}">Escrever à mão</button></div>
       <details data-det="mais-${l.id}" ${ui.abertos.has(`mais-${l.id}`) ? html`open` : ""}><summary>Mais opções</summary>
         <p class="nota">Entrega ${euro(x.taxa_entrega)}</p>
         <div class="acoes"><button class="btn" data-acao="regras-loja" data-loja="${l.id}">Taxa de entrega</button>
@@ -194,29 +197,74 @@ function formPerfil(p, lojaId) {
   });
 }
 
-function formCupao(c, lojaId) {
-  const x = c ?? { ambito: "loja_inteira", tipo: "percentagem_cartao", acumula: false };
+/** Artigos que estão à venda numa loja, para mostrar o que o cupão apanha. O Continente não se consegue ler. */
+async function artigosDe(lojaId) {
+  await Promise.allSettled([carregarArtigos(), carregarNomes([lojaId])]);
+  return todosArtigos().filter((a) => a.loja === lojaId);
+}
+/** Prints de cupões, um de cada vez: lê no próprio telemóvel, e a pessoa confirma cada um. */
+async function lerPrints(ficheiros, lojaDaqui) {
+  const [f, ...resto] = ficheiros;
+  if (!f) return;
+  const seguinte = () => { if (resto.length) setTimeout(() => lerPrints(resto, lojaDaqui), 300); };
+  let texto;
+  try { texto = (await lerFicheiros([f], toast)).texto; } catch (x) { toast(x.message); return seguinte(); }
+  const lido = lerCupao(texto, categorias(), hoje());
+  const lojaId = lido.loja ?? lojaDaqui;
+  toast("A ver que artigos são…");
+  const alvo = lido.ambito === "loja_inteira" ? null : alvoDoCupao(texto, await artigosDe(lojaId));
+  // Uma marca diz mais do que o corredor.
+  if (alvo?.marca || (alvo && !lido.ambito)) Object.assign(lido, { ambito: "produto_especifico", alvo });
+  formCupao(null, lojaId, { texto, lido }, seguinte);
+}
+
+function formCupao(c, lojaId, print = null, depois = () => {}) {
+  const lido = print?.lido;
+  const falta = lido && [!lido.valor && "o valor do desconto", !lido.ambito && "a que artigos se aplica", !lido.validade && "até quando vale"].filter(Boolean);
+  const x = c ?? { ambito: "loja_inteira", tipo: lido ? "percentagem_imediato" : "percentagem_cartao", acumula: false, ...lido };
   const alvo = x.ambito === "produto_especifico" ? x.alvo : {};
   abrirDialogo({
     titulo: `${c ? "Editar" : "Novo"} cupão · ${loja(lojaId).nome}`,
-    corpo: html`${c ? "" : html`<label class="campo"><span>Colar o texto do cupão <small>(opcional)</small></span><textarea name="texto" rows="2" placeholder="Ex.: 5€ em cartão em compras ≥ 30€, até 15/01"></textarea>
+    corpo: html`${print ? html`<p class="${falta.length ? "alerta" : "nota"}">${falta.length ? `Não percebi ${falta.join(" nem ")}. Confirma no cupão.` : "Foi isto que li. Compara com o cupão antes de guardar."}</p>
+        ${lido.loja ? "" : html`<p class="alerta">Não vi de que supermercado é. Fica no ${loja(lojaId).nome}; se não for, fecha e lê-o no outro.</p>`}
+        ${lido.limite ? html`<p class="alerta">O cupão tem um limite que a app não consegue contar: “${lido.limite}”.</p>` : ""}` : c ? "" : html`<label class="campo"><span>Colar o texto do cupão <small>(opcional)</small></span><textarea name="texto" rows="2" placeholder="Ex.: 5€ em cartão em compras ≥ 30€, até 15/01"></textarea>
         <small>Preenche os campos abaixo. Confirma sempre antes de guardar.</small></label>`}
       <div class="lado">${campo("Valor", "valor", x.valor, { tipo: "numero" })}${escolha("Tipo", "tipo", TIPOS, x.tipo)}</div>
       ${escolha("Aplica-se a", "ambito", [["loja_inteira", "Toda a loja"], ["categoria", "Uma categoria"], ["produto_especifico", "Um produto ou marca"]], x.ambito)}
+      <p class="nota" data-apanha role="status" data-se="ambito=produto_especifico"></p>
       ${escolha("Categoria", "categoria", categorias().map((k) => [k.id, k.nome]), x.ambito === "categoria" ? x.alvo : "", { se: "ambito=categoria" })}
       ${escolha("Produto", "produto", [["", "Qualquer produto da marca"], ...estado.db.produtos.map((p) => [p.id, p.nome])], alvo?.produto_id, { se: "ambito=produto_especifico" })}
       ${campo("Marca", "marca", alvo?.marca ?? "", { se: "ambito=produto_especifico" })}
+      ${campo("Palavra no nome do artigo", "nome", alvo?.nome ?? "", { se: "ambito=produto_especifico", ajuda: "Opcional. Ex.: “iogurte”, quando o cupão não é para a marca toda." })}
       ${campo("Compra mínima", "minimo_compra", x.minimo_compra || "", { tipo: "numero", sufixo: "€, opcional" })}
-      ${campo("Válido até", "validade", x.validade ?? "", { tipo: "date" })}
+      <div class="lado">${campo("Começa a", "desde", x.desde ?? "", { tipo: "date" })}${campo("Válido até", "validade", x.validade ?? "", { tipo: "date" })}</div>
+      ${visto("Só na 1.ª compra", "uma_vez", x.uma_vez, { ajuda: "Depois de o usares, desliga-o nos Descontos" })}
       ${visto("Acumula com outros cupões", "acumula", x.acumula, { ajuda: "Se não, a app escolhe sozinha o que poupa mais" })}`,
     extra: c ? html`<button type="button" class="btn perigo" data-apagar>Apagar</button>` : "",
     aoAbrir: (form, d) => {
+      form.closest("dialog").addEventListener("close", depois);
+      let artigos = null;
+      const verApanha = async () => {
+        const el = form.elements;
+        if (el.ambito.value !== "produto_especifico") return;
+        const onde = form.querySelector("[data-apanha]");
+        const alvo = { marca: el.marca.value.trim(), nome: el.nome.value.trim() };
+        if (!alvo.marca && !alvo.nome) { onde.textContent = ""; return; }
+        if (!artigos) { onde.textContent = "A ver que artigos são…"; artigos = await artigosDe(lojaId); }
+        const sao = artigos.filter((a) => alvoApanha(alvo, a));
+        onde.textContent = sao.length ? `Apanha ${sao.length} ${sao.length === 1 ? "artigo" : "artigos"} do ${loja(lojaId).nome}: ${[...new Set(sao.map((a) => a.nome))].slice(0, 4).join(", ")}${sao.length > 4 ? "…" : "."}`
+          : lojaId === "continente" ? "A app não consegue ver os artigos do Continente. Escreve a marca como está na embalagem." : `Não encontrei artigos assim no ${loja(lojaId).nome}. Vê se a marca está bem escrita.`;
+      };
+      form.addEventListener("change", verApanha);
+      verApanha();
       form.elements.texto?.addEventListener("input", (ev) => {
         const r = lerCupao(ev.target.value, categorias(), hoje());
         const por = { ...r, categoria: r.ambito === "categoria" ? r.alvo : undefined };
-        for (const n of ["valor", "tipo", "ambito", "categoria", "minimo_compra", "validade"]) {
+        for (const n of ["valor", "tipo", "ambito", "categoria", "minimo_compra", "desde", "validade"]) {
           if (por[n] != null) form.elements[n].value = typeof por[n] === "number" ? numero(por[n]) : por[n];
         }
+        if (r.acumula != null) form.elements.acumula.checked = r.acumula;
+        if (r.uma_vez) form.elements.uma_vez.checked = true;
         d.atualizar();
       });
       form.querySelector("[data-apagar]")?.addEventListener("click", () => {
@@ -228,17 +276,22 @@ function formCupao(c, lojaId) {
       const g = (n) => f.elements[n].value.trim();
       const ambito = g("ambito");
       const alvoNovo = ambito === "categoria" ? g("categoria") : ambito === "produto_especifico"
-        ? { ...(g("produto") && { produto_id: g("produto") }), ...(g("marca") && { marca: g("marca") }) } : null;
-      if (ambito === "produto_especifico" && !Object.keys(alvoNovo).length) return "Escolhe um produto ou escreve uma marca.";
+        ? { ...(g("produto") && { produto_id: g("produto") }), ...(g("marca") && { marca: g("marca") }), ...(g("nome") && { nome: g("nome") }) } : null;
+      if (ambito === "produto_especifico" && !Object.keys(alvoNovo).length) return "Escolhe um produto, ou escreve uma marca ou uma palavra.";
+      if (g("desde") && g("validade") && g("desde") > g("validade")) return "A data de começo é depois do fim.";
       const novo = { ...c, id: c?.id ?? uid(), loja: lojaId, ambito, alvo: alvoNovo, tipo: g("tipo"),
         valor: valorNumero(f, "valor", "Valor", { obrigatorio: true, min: 0.01, max: g("tipo").startsWith("percentagem") ? 100 : Infinity }),
         minimo_compra: valorNumero(f, "minimo_compra", "Compra mínima") ?? 0,
-        acumula: f.elements.acumula.checked, validade: g("validade") || null, ativo: c?.ativo ?? true };
+        acumula: f.elements.acumula.checked, desde: g("desde") || null, validade: g("validade") || null, uma_vez: f.elements.uma_vez.checked, limite: x.limite ?? null, ativo: c?.ativo ?? true };
+      // O mesmo cupão lido outra vez não conta a dobrar.
+      const igual = (y) => JSON.stringify([y.loja, y.ambito, y.alvo, y.tipo, y.valor, y.validade ?? null]);
+      const repetido = !c && estado.db.cupoes.find((y) => igual(y) === igual(novo));
+      if (repetido) novo.id = repetido.id;
       alterar((e) => {
         const i = e.db.cupoes.findIndex((y) => y.id === novo.id);
         if (i >= 0) e.db.cupoes[i] = novo; else e.db.cupoes.push(novo);
       });
-      toast("Cupão guardado");
+      toast(repetido ? "Já tinhas este cupão: ficou atualizado" : "Cupão guardado");
     },
   });
 }
@@ -309,6 +362,7 @@ export const mudancas = {
       if (d.max_por_cartao != null) d.max_por_cartao = vezes * (d.retorno_loja + d.retorno_combustivel);
     });
   },
+  "print-cupao": (el) => { const fs = [...el.files]; const l = el.dataset.loja; el.value = ""; return lerPrints(fs, l); },
   cupao: (el) => alterar((e) => { e.db.cupoes.find((c) => c.id === el.dataset.id).ativo = el.checked; }),
   criterio: (el) => alterar((e) => { e.db.definicoes.criterio_comparacao = el.value; }),
 };

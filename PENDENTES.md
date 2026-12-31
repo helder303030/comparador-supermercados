@@ -147,6 +147,8 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Retirar um artigo riscado tira também o visto
 - [x] Confirmar os preços do Auchan depois da próxima leitura (feito em 31/12/2026)
 - [x] Lista: preço em cada loja ao juntar um produto
+- [x] Descontos: ler o print de um cupão, também dos específicos de uma marca
+- [ ] Confirmar com mais prints verdadeiros de cupões (Continente e Auchan incluídos)
 - [x] Loja: dicas num só botão; Lista: pesquisa no topo
 - [x] Menu de baixo com 5 botões; Orçamento com um só valor grande
 

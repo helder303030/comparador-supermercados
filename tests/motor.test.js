@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { calcularLoja, nasLojas, calcularOrcamento, dividirTaloes, escolherVencedor, textoPrecoUnitario, cupaoValido, limiteDoBonus, fimDoCarregamento } from "../motor/index.js";
+import { alvoApanha, calcularLoja, nasLojas, calcularOrcamento, dividirTaloes, escolherVencedor, textoPrecoUnitario, cupaoValido, limiteDoBonus, fimDoCarregamento } from "../motor/index.js";
 
 const semente = JSON.parse(readFileSync(new URL("../data/db.json", import.meta.url)));
 const exemplos = JSON.parse(readFileSync(new URL("./perfis-exemplo.json", import.meta.url)));
@@ -509,4 +509,17 @@ test("preço em cada loja: a mais barata, o empate, a que ganha só por medida e
   assert.deepEqual([r.melhor, r.por_medida], ["auchan", true]);
   assert.deepEqual(ver([em(PD, 1.5), em("auchan", 1.2)], { so_lojas: [PD] }).opcoes.map((o) => o.loja), [PD]);
   assert.deepEqual(ver([]).opcoes, []);
+});
+
+test("cupão de uma marca só mexe nos artigos dela, por cima da promoção, e só dentro das datas", () => {
+  const c = cupao({ ambito: "produto_especifico", alvo: { marca: "Nescafé Dolce Gusto" }, tipo: "percentagem_imediato", acumula: true, desde: "2026-12-29", validade: "2027-01-04" });
+  const g = artigo("arroz-agulha", 10, { id: "dg", nome: "Cápsulas Buondi", marca: "NESCAFE DOLCE GUSTO", preco_imediato: 8 });
+  const db = nova([g, artigo("leite", 10, { id: "s", nome: "Café Solúvel", marca: "Nescafé" })]);
+  db.cupoes = [c];
+  const caixa = (dia) => calcularLoja(db, PD, [pedir("arroz-agulha"), pedir("leite")], { hoje: dia }).valor_caixa;
+  assert.equal(caixa("2027-01-02"), 17.2); // 8 € menos 10%, mais 10 €
+  assert.equal(caixa("2026-12-28"), 18);
+  assert.equal(caixa("2027-01-05"), 18);
+  assert.ok(alvoApanha({ marca: "Danone", nome: "iogurtes" }, { nome: "Iogurte Grego", marca: "Danone" }));
+  assert.ok(!alvoApanha({ marca: "Danone", nome: "iogurtes" }, { nome: "Leite", marca: "Danone" }));
 });

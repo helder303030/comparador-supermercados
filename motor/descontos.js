@@ -7,9 +7,9 @@ const MAX_COMBINACOES = 4096;
 const ORDEM_AMBITO = { produto_especifico: 0, categoria: 1, loja_inteira: 2 };
 const ativo = (x) => x.ativo !== false;
 
-/** Cupão ativo, desta loja e dentro da validade (o próprio dia ainda conta). `hoje`: AAAA-MM-DD. */
+/** Cupão ativo, desta loja e dentro das datas (o próprio dia ainda conta). `hoje`: AAAA-MM-DD. */
 export const cupaoValido = (c, loja, hoje) =>
-  ativo(c) && c.loja === loja && (!c.validade || c.validade >= hoje);
+  ativo(c) && c.loja === loja && (!c.desde || c.desde <= hoje) && (!c.validade || c.validade >= hoje);
 
 export const custoPor = (criterio, r) =>
   criterio === "caixa" ? r.caixa : criterio === "sem_combustivel" ? r.liquido : r.liquido_total;

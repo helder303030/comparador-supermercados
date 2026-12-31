@@ -1,5 +1,6 @@
 // Leitura assistida de texto. Nunca grava nada: o utilizador confirma sempre.
 import { lerNumero, semAcentos } from "./util.js";
+import { alvoApanha, mesmaPalavra, raiz } from "../motor/index.js";
 
 const PRECO = String.raw`-?\d{1,4}[.,]\d{2}`;
 const IGNORAR = /\b(total|subtotal|iva|nif|contribuinte|poupan[cç]a|poupou|cart[aã]o|multibanco|mbway|mb way|troco|desconto|desc|cup[aã]o|saldo|pagamento|fatura|recibo|visa|mastercard|numer[aá]rio|atcud|tel|capital)\b/i;
@@ -201,30 +202,92 @@ export function sugerirProduto(nome, produtos) {
   return melhor;
 }
 
-/** Campos de um cupão a partir do texto da app do supermercado. */
+const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const DIA = String.raw`(\d{1,2})(?: ?[/.-] ?| de | )(\d{1,2}(?!\d)|(?:${MESES.join("|")})[a-zç]*)\.?(?:(?: ?[/.-] ?| de )(\d{4}|\d{2})(?!\d))?`;
+/** Data de um cupão, "15/01", "04/jan." ou "4 de janeiro de 2027". Sem ano, é a mais próxima de hoje: um cupão dura poucas semanas. */
+function dataDoCupao(m, hoje) {
+  const dia = Number(m[1]);
+  const mes = Number(m[2]) || MESES.indexOf(m[2].slice(0, 3).toLowerCase()) + 1;
+  if (dia < 1 || dia > 31 || mes < 1 || mes > 12) return null;
+  const em = (ano) => `${ano}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
+  if (m[3]) return em(m[3].length === 2 ? `20${m[3]}` : m[3]);
+  const ano = Number(hoje.slice(0, 4));
+  const longe = (a) => Math.abs(Date.parse(em(a)) - Date.parse(hoje) - 60 * 864e5); // antes por vir do que passada
+  return em([ano - 1, ano, ano + 1].sort((a, b) => longe(a) - longe(b))[0]);
+}
+/** As linhas que dizem o que é o cupão: sem o que está à volta no ecrã nem as exceções. */
+function essencial(texto) {
+  const linhas = texto.split(/\n/).map((l) => l.trim());
+  const c = linhas.findIndex((l) => /^condi[cç][oõ]es\b/i.test(l));
+  const titulo = (c < 0 ? linhas : linhas.slice(0, c)).filter((l) => /[a-zà-ú]{3}/i.test(l) && !/^cup[aã]o (ativo|ativado|dispon)|^consulte|^ativar/i.test(l));
+  const frases = (c < 0 ? "" : linhas.slice(c + 1).join(" ")).split(/\.\s+(?=[A-ZÀ-Ú])/);
+  return [...titulo, ...frases].filter((l) => !/n[aã]o ([eé] )?(v[aá]lid|acumul|inclui)|exce(p?to|[cç])|exclu|salvo|rutura|indispon|n[aã]o estar|v[aá]lid[oa]s? (em|nas) (todas )?as? ?lojas/i.test(l)).join("\n");
+}
+
+/** Campos de um cupão a partir do texto, ou da fotografia, da app do supermercado. */
 export function lerCupao(texto, categorias, hoje) {
   const c = {};
   const t = texto.replace(/\s+/g, " ");
+  const diz = essencial(texto).replace(/\s+/g, " ");
+  const lojas = [["pingo-doce", /pingo ?doce|poupa mais/gi], ["continente", /\bcontinente\b/gi], ["auchan", /auchan/gi]].map(([l, r]) => [l, t.match(r)?.length ?? 0]).sort((a, b) => b[1] - a[1]);
+  if (lojas[0][1]) c.loja = lojas[0][0];
   const min = t.match(/(?:≥|>=|m[ií]nim[ao]s?(?: de)?|superior(?:es)? a|igual ou superior a|a partir de)\s*(\d+(?:[.,]\d+)?)\s*(?:€|eur)/i);
   if (min) c.minimo_compra = lerNumero(min[1]);
-  const semMin = min ? t.replace(min[0], " ") : t;
-  const cartao = /cart[aã]o|saldo/i.test(t);
-  const perc = semMin.match(/(\d+(?:[.,]\d+)?)\s*%/);
+  const semMin = min ? diz.replace(min[0], " ") : diz;
+  // "Até 25%" é a promoção que já está no preço; o cupão é o "10% extra".
+  const perc = semMin.match(/(\d+(?:[.,]\d+)?)\s*% ?(?:extra|adicional|desc|em cart)/i) ?? semMin.replace(/at[eé] ?\d+(?:[.,]\d+)?\s*%/gi, " ").match(/(\d+(?:[.,]\d+)?)\s*%/);
   const fixo = semMin.match(/(\d+(?:[.,]\d+)?)\s*(?:€|eur)/i);
   if (perc || fixo) {
     c.valor = lerNumero((perc ?? fixo)[1]);
-    c.tipo = `${perc ? "percentagem" : "valor_fixo"}_${cartao ? "cartao" : "imediato"}`;
+    c.tipo = `${perc ? "percentagem" : "valor_fixo"}_${/em cart[aã]o|no cart[aã]o|em saldo|acumul\w* (em|no) (saldo|cart)/i.test(diz) ? "cartao" : "imediato"}`;
   }
-  const d = t.match(/(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{4}|\d{2}))?(?!\d)/);
-  if (d && +d[1] >= 1 && +d[1] <= 31 && +d[2] >= 1 && +d[2] <= 12) {
-    const md = `${d[2].padStart(2, "0")}-${d[1].padStart(2, "0")}`;
-    const ano = d[3] ? Number(d[3].length === 2 ? `20${d[3]}` : d[3]) : Number(hoje.slice(0, 4)) + (md < hoje.slice(5) ? 1 : 0);
-    c.validade = `${ano}-${md}`;
+  const entre = t.match(new RegExp(`${DIA} ?(?:a|at[eé]|e|-|–) ?${DIA}`, "i"));
+  if (entre) {
+    const fim = dataDoCupao(entre.slice(3), hoje);
+    let inicio = dataDoCupao(entre, hoje);
+    if (fim && inicio > fim) inicio = `${inicio.slice(0, 4) - 1}${inicio.slice(4)}`;
+    if (fim) Object.assign(c, { validade: fim, ...(inicio && { desde: inicio }) });
   }
-  const cat = categorias.find((k) => palavras(k.nome).some((p) => palavras(t).some((x) => parecidas(x, p))));
-  if (cat) Object.assign(c, { ambito: "categoria", alvo: cat.id });
-  else if (/toda a loja|total da compra|todas as compras|em compras/i.test(t)) c.ambito = "loja_inteira";
+  if (!c.validade) {
+    const fim = [...t.matchAll(new RegExp(DIA, "gi"))].map((m) => dataDoCupao(m, hoje)).find(Boolean);
+    if (fim) c.validade = fim;
+  }
+  if (/n[aã]o (?:[eé] )?acumul/i.test(t)) c.acumula = false;
+  else if (/\bacumula(?:-se)?\b(?! (?:em|no))|acumul[aá]vel/i.test(t)) c.acumula = true;
+  if (/\b(?:1 ?[ªº°a]|primeira) ?compra/i.test(t)) c.uma_vez = true;
+  const limite = t.match(/(?:m[aá]ximo|limite|limitad[oa])[^.]{0,60}?\d+[^.]{0,30}/i);
+  if (limite) c.limite = limite[0].trim();
+  const cat = categorias.find((k) => palavras(k.nome).some((p) => palavras(diz).some((x) => parecidas(x, p))));
+  if (/toda a loja|total da compra|todas as compras/i.test(diz)) c.ambito = "loja_inteira";
+  else if (cat) Object.assign(c, { ambito: "categoria", alvo: cat.id });
+  else if (/em compras/i.test(diz)) c.ambito = "loja_inteira";
   return c;
+}
+
+const VAZIAS = new Set("extra compra compras desconto descontos cupao cupoes ativo valido vigor gama marca todos todas toda todo artigos produtos produto loja lojas cartao saldo ate por cada unidade primeira selecao selecionados online direto imediato acumula promocao outras validade continente pingo doce auchan poupa mais total valor tem novo nova super oferta grande jan fev mar abr mai jun jul ago set out nov dez".split(" "));
+/** De que marca, e com que palavra no nome, são os artigos do cupão: só o que existe mesmo à venda nessa loja. null se não se perceber. */
+export function alvoDoCupao(texto, artigos) {
+  const norma = (x) => palavras(x).map((p) => raiz(p));
+  const diz = norma(essencial(texto));
+  const tem = new Set(diz);
+  const marcas = [...new Set(artigos.map((a) => a.marca).filter(Boolean))].map((m) => [m, norma(m)])
+    .filter(([, p]) => p.length && p.every((x) => tem.has(x)) && !p.every((x) => VAZIAS.has(x)))
+    .sort((a, b) => b[1].length - a[1].length || b[1].join("").length - a[1].join("").length);
+  const marca = marcas[0]?.[0] ?? null;
+  const daMarca = marca ? artigos.filter((a) => alvoApanha({ marca }, a)) : artigos;
+  const nomes = daMarca.map((a) => norma(a.nome));
+  const jaDito = new Set(marca ? norma(marca) : []);
+  // Cada palavra do cupão que separe uns artigos dos outros ("iogurte", numa marca que também tem leite).
+  let restam = nomes;
+  const nome = [];
+  for (const p of new Set(diz)) {
+    if (p.length < 4 || VAZIAS.has(p) || jaDito.has(p) || nome.length === 3) continue;
+    const com = restam.filter((n) => n.some((x) => mesmaPalavra(x, p)));
+    if (com.length && com.length < restam.length) { nome.push(p); restam = com; }
+  }
+  if (!marca && !nome.length) return null;
+  const inteira = (p) => palavras(essencial(texto)).filter((x) => raiz(x) === p)[0] ?? p;
+  return { ...(marca && { marca }), ...(nome.length && { nome: nome.map(inteira).join(" ") }) };
 }
 
 // Preenchimento automático ao criar um produto: [palavras, corredor, unidade, quantidade, peso escorrido].

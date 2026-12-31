@@ -1,6 +1,7 @@
 import { cent, euros, pct, soma, chaveProduto, numeroPt } from "./util.js";
 import { marcaServe } from "./escolhas.js";
 import { lerPack } from "./packs.js";
+import { palavras, raiz } from "./procura.js";
 import { avisosDaHistoria } from "./historia.js";
 
 const EPS = 1e-9;
@@ -87,10 +88,23 @@ export function cupaoAbrange(cupao, produto, oferta) {
   if (cupao.ambito === "loja_inteira") return !produto.excluido_campanha;
   if (cupao.ambito === "categoria") return cupao.alvo === produto.categoria;
   const a = cupao.alvo;
-  if (cupao.ambito !== "produto_especifico" || !a || !(a.produto_id || a.marca)) return false;
+  if (cupao.ambito !== "produto_especifico" || !a || !(a.produto_id || a.marca || a.nome)) return false;
   return (!a.produto_id || a.produto_id === produto.id) &&
-    (!a.variante || a.variante === oferta.variante) &&
-    (!a.marca || a.marca.toLowerCase() === (oferta.marca ?? "").toLowerCase());
+    (!a.variante || a.variante === oferta.variante) && alvoApanha(a, oferta);
+}
+const termos = (t) => palavras(t).map(raiz);
+/** "iogurt" (de "iogurtes") e "iogurte" são a mesma palavra. */
+export const mesmaPalavra = (a, b) => a === b || (Math.min(a.length, b.length) >= 4 && Math.abs(a.length - b.length) === 1 && (a.startsWith(b) || b.startsWith(a)));
+const contem = (lista, p) => lista.some((x) => mesmaPalavra(x, p));
+/** O artigo é da marca do cupão e tem no nome as palavras que ele pede ("iogurte"). Acentos e plurais não contam. */
+export function alvoApanha(alvo, oferta) {
+  if (alvo.marca) {
+    const m = termos(oferta.marca || oferta.nome);
+    if (!termos(alvo.marca).every((p) => contem(m, p))) return false;
+  }
+  if (!alvo.nome) return true;
+  const tudo = termos(`${oferta.nome ?? ""} ${oferta.marca ?? ""}`);
+  return termos(alvo.nome).every((p) => contem(tudo, p));
 }
 
 /** Poupança de cupões de produto/categoria numa linha, só para escolher o vencedor. */

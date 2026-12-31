@@ -1,12 +1,12 @@
 // Motor de cálculo partilhado pela PWA (browser) e pelo servidor MCP (Node.js).
 // Sem dependências, sem acesso a rede ou ficheiros: recebe dados e devolve contas.
 export { calcularCarrinho, calcularOrcamento, calcularLoja, perfilAtivo, limiteDoBonus, fimDoCarregamento } from "./orcamento.js";
-export { escolherVencedor, textoPrecoUnitario } from "./ofertas.js";
+export { alvoApanha, mesmaPalavra, escolherVencedor, textoPrecoUnitario } from "./ofertas.js";
 export { dividirTaloes, retornoPatamar } from "./taloes.js";
 export { cupaoValido } from "./descontos.js";
 export { cashbackRestante, cashbackGanho } from "./cartoes.js";
 export { chaveProduto } from "./util.js";
-export { eProprio, ofertasPorNome, prepararNomes, procurar, pouparPorArtigo, sugerir, termoDe, precosPorMedida } from "./procura.js";
+export { eProprio, ofertasPorNome, prepararNomes, procurar, raiz, pouparPorArtigo, sugerir, termoDe, precosPorMedida } from "./procura.js";
 export { eMarcaPropria, lojasDoItem, marcaDoItem, marcaServe, podeNaLoja, tamanhoDoItem } from "./escolhas.js";
 export { chaveArtigo, comPrecoVisto, porConfirmar } from "./na-hora.js";
 export { avisosDeEspera, diasAte, itemDeEspera, promocoesDe, QUASE } from "./espera.js";

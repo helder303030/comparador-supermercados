@@ -2,7 +2,7 @@ import { nomeCurto } from "../app/leitura.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { lerTalao, lerCabecalho, nomePorExtenso, lerEmbalagem, lerCupao, sugerirProduto } from "../app/leitura.js";
+import { lerTalao, lerCabecalho, nomePorExtenso, lerEmbalagem, lerCupao, alvoDoCupao, sugerirProduto } from "../app/leitura.js";
 import { lerNumero, html, novoId, urlSegura } from "../app/util.js";
 import { juntarFavoritos, lerLigacao, novaComFavoritos, porFavorito } from "../app/listas.js";
 import { novidades, juntarEm, normalizar, mudarVariantes, gravarOferta } from "../app/estado.js";
@@ -245,4 +245,54 @@ test("Open Food Facts: nome em português primeiro, só texto, e null sem nome",
   assert.equal(lerOpenFoodFacts({ product: { product_name: { x: 1 } } }), null);
   assert.deepEqual(encurtarAte("Água mineral natural", (t) => (t === "Água" ? ["lisa"] : [])), ["lisa"]);
   assert.deepEqual(encurtarAte("Xpto", () => []), []);
+});
+
+const PRINT = `17:44 1 46 EL
+— é
+D [| ” | t
+ATÉ
+2 FIO *
+25% WD
+10% Extra na compra Cáps.
+Nescafé Dolce Gusto
+29/dez. a 04/jan.
+Cupão ativo (=)
+Consulte abaixo as condições para rebater este cupão.
+Condições
+10% Extra na 1º compra de Cápsulas Nescafe
+Dolce Gusto.
+A promoção acumula com outras em vigor.
+Salvo rutura de stock ou erro tipográfico.
+Alguns artigos podem não estar disponíveis em todas as
+lojas Pingo Doce.
+Válido em todas as lojas Pingo Doce de Portugal
+Continental e Loja Online.
+A promoção não é válida nos Restaurantes, Outlet,
+postos de abastecimento Pingo Doce, lojas PD&Go, lojas
+Pingo Doce Express, serviço de encomendas Comida
+Fresca e plataforma Glovo.`;
+const LOJA = [["Cápsulas de Café Dolce Gusto Buondi", "Nescafé Dolce Gusto"], ["Cápsulas de Chá Dolce Gusto", "Nescafé Dolce Gusto"], ["Café Solúvel", "Nescafé"], ["Queijo", "Vigor"],
+  ["Detergente", "Gama"], ["Iogurte Grego Natural", "Danone"], ["Leite Magro", "Danone"], ["Queijo Flamengo Fatias", "Terra Nostra"], ["Queijo Brie", "Président"]].map(([nome, marca]) => ({ nome, marca }));
+test("lerCupao lê o print de um cupão específico, com loja, datas, marca e 1.ª compra", () => {
+  const { categorias } = semente();
+  assert.deepEqual(lerCupao(PRINT, categorias, "2026-12-31"),
+    { loja: "pingo-doce", valor: 10, tipo: "percentagem_imediato", validade: "2027-01-04", desde: "2026-12-29", acumula: true, uma_vez: true });
+  assert.deepEqual(alvoDoCupao(PRINT, LOJA), { marca: "Nescafé Dolce Gusto" });
+});
+test("lerCupao: outros feitios de cupão", () => {
+  const { categorias } = semente();
+  const ler = (t) => lerCupao(t, categorias, "2026-12-31");
+  assert.equal(ler("20% em queijos, válido de 2 a 8 de janeiro").validade, "2027-01-08");
+  assert.equal(ler("5% até 28/12").validade, "2026-12-28");
+  assert.deepEqual([ler("25% em cartão. Não acumulável com outras promoções").acumula, ler("25% em cartão").tipo], [false, "percentagem_cartao"]);
+  assert.equal(ler("Desconto de 2€ em Iogurtes. Limitado a 3 unidades por cartão").limite, "Limitado a 3 unidades por cartão");
+  assert.equal(ler("Apresente o cartão. 15% de desconto em champôs").tipo, "percentagem_imediato");
+  assert.deepEqual(alvoDoCupao("20% em Iogurtes Danone", LOJA), { marca: "Danone", nome: "iogurtes" });
+  assert.deepEqual(alvoDoCupao("20% em queijo flamengo", LOJA), { nome: "queijo flamengo" });
+  assert.equal(alvoDoCupao("5€ em compras de 30€", LOJA), null);
+});
+test("nenhum ficheiro da app usa expressões que impedem os iPhones antigos de a abrir", () => {
+  const lista = readFileSync(new URL("sw.js", raiz), "utf8").match(/BASE = \[([^\]]+)\]/)[1].match(/"[^"]+"/g).map((x) => JSON.parse(x));
+  const maus = lista.filter((f) => /\.m?js$/.test(f) && /\(\?<[!=]/.test(readFileSync(new URL(f, raiz), "utf8")));
+  assert.deepEqual(maus, []);
 });

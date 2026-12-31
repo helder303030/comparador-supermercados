@@ -29,9 +29,10 @@ Valores em euros nos dados; o motor calcula em cêntimos. Chave de preços: `pro
 
 ## Cupão
 
-`{ id, loja, ambito, alvo, tipo, valor, minimo_compra, acumula, validade, ativo }`
+`{ id, loja, ambito, alvo, tipo, valor, minimo_compra, acumula, desde, validade, uma_vez, limite, ativo }`
 
-- `alvo`: id da categoria, ou `{ produto_id?, variante?, marca? }` para `produto_especifico`.
+- `alvo`: id da categoria, ou `{ produto_id?, variante?, marca?, nome? }` para `produto_especifico` (`nome`: palavras que o nome do artigo tem de ter).
+- `uma_vez` (só na 1.ª compra) e `limite` (texto) são só avisos: a app não os conta.
 - `acumula: false`: não se junta a outro cupão no mesmo artigo.
 - Artigos com `excluido_campanha` não contam para mínimos nem para cupões de loja inteira.
 
