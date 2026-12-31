@@ -90,7 +90,7 @@ A divisão de talões é exata para 2 cartões quando não há cupões. Com cup�
 - `riscados`: chave `loja|talão|produto::variante` → `true`, ou o número de embalagens quando o artigo está dividido por dois talões.
 - Oferta corrigida: `corrige: { id, preco }`, com o artigo do site que substitui e o preço que este tinha.
 - `preco_kg`: preço por kg de um artigo pesado mas pedido à unidade.
-- `codigos`: `{ id, nome, produto_id, variante, em: { [loja]: oferta }, tipo }`. `id` é o código de barras, ou `loja-` e os 7 primeiros algarismos numa etiqueta da balança; `tipo` diz se esta traz o `valor` ou o peso (`kg`).
+- `codigos`: `{ id, nome, produto_id, variante, em: { [loja]: oferta }, tipo }`. `id` é o código de barras, ou `loja-` e os 7 primeiros algarismos numa etiqueta da balança; `tipo` diz se esta traz o `valor` ou o peso (`kg`). Os confirmados no Catálogo têm também `marca`, `propria` (loja da marca própria, ou null), `embalagem`, `a_peso`, `imagem` e `confirmado` (dia).
 - No produto (e, só dessa vez, no artigo da lista): `tamanho` (`null`, `"pequena"`, `"media"` ou `"grande"`), pelo volume de cada garrafa ou pacote.
 - No produto criado pela pessoa: `artigos_fora` (`["loja|artigo"]`), os artigos com o mesmo nome que não são este produto. As ofertas encontradas pelo nome (`por_nome: true`) só existem no aparelho.
 - `faturas`: `{ id, loja, data, total, lida, foto, lista_id, talao, outros, artigos: [{ nome, quantidade, preco, valor, a_peso, embalagem }] }`. Só no Firestore e nos backups; o PDF ou a fotografia não se guardam.

@@ -7,6 +7,7 @@ import { eProprio, unidadeValida } from "../../motor/index.js";
 import { adivinharProduto } from "../leitura.js";
 import { etiquetaOnde } from "./onde.js";
 import { corredores } from "./corredores.js";
+import { codigosDoProduto } from "./confirmar-codigo.js";
 import { filtrarComLojas } from "./juntar-codigo.js";
 
 export const titulo = "Catálogo";
@@ -21,7 +22,7 @@ const textoEmbalagem = (o) => (o.a_peso ? "vendido ao peso" : Object.entries(o.e
 export function desenhar(ui) {
   const p = ui.produto && produto(ui.produto);
   return p ? ficha(p) : html`
-    <div class="barra"><button class="btn principal" data-acao="codigo-catalogo">Ler código de barras</button>
+    <div class="barra"><button class="btn principal" data-acao="codigo-catalogo">Confirmar códigos de barras</button>
       <button class="btn" data-acao="criar-produto">+ Novo produto</button>
       <button class="btn" data-acao="gerir-categorias">Categorias</button></div>
     <input type="search" id="pesquisa" placeholder="Procurar produto" aria-label="Procurar produto" value="${ui.pesquisa}">
@@ -57,6 +58,7 @@ function ficha(p) {
       ${p.espera && !p.espera.comprado ? html`<button class="btn" data-acao="espera-editar" data-id="${p.id}">À espera de promoção</button>`
         : html`<button class="btn" data-acao="esperar" data-id="${p.id}">Esperar por promoção</button>`}</div>
     ${eProprio(p) ? notaProprio(p) : ""}
+    ${codigosDoProduto(p)}
     ${estado.db.lojas.map((l) => {
       const precos = ofertas().filter((o) => o.produto_id === p.id && o.loja === l.id);
       const links = p.links?.[l.id] ?? {};

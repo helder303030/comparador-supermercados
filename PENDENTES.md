@@ -173,5 +173,5 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 
 ## Alimentar a app (31/12/2026)
 
-- [x] Ler códigos de barras no Catálogo, de seguida, sem mexer na lista
+- [x] Confirmar códigos de barras no Catálogo (produto, marca, tamanho, marca própria e loja), sem nada de compras
 - [ ] Experimentar com a despensa, num telemóvel real

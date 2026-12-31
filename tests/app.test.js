@@ -298,3 +298,11 @@ test("nenhum ficheiro da app usa expressões que impedem os iPhones antigos de a
   const maus = lista.filter((f) => /\.m?js$/.test(f) && /\(\?<[!=]/.test(readFileSync(new URL(f, raiz), "utf8")));
   assert.deepEqual(maus, []);
 });
+
+test("confirmar um código: o tamanho escrito volta a dar a mesma embalagem", async () => {
+  const { partesDaEmbalagem, embalagemDe, lerTamanho } = await import("../app/leitura.js");
+  for (const e of [{ unidades: 6, volume_l: 9 }, { volume_l: 0.33 }, { peso_kg: 0.5 }, { doses: 80 }, { rolos: 12 }, { unidades: 12 }]) assert.deepEqual(embalagemDe(partesDaEmbalagem(e)), e);
+  assert.deepEqual(partesDaEmbalagem({ unidades: 6, volume_l: 9 }), { n: 6, valor: 1.5, unidade: "L" });
+  assert.deepEqual(lerTamanho("6 x 330 ml").embalagem, { unidades: 6, volume_l: 1.98 });
+  assert.deepEqual(lerTamanho(""), {});
+});

@@ -21,7 +21,7 @@ test("cada supermercado está em todos os sítios da app", () => {
     ver(id, DE_INICIO.includes(id) || db.novidades.some((n) => n.lojas?.includes(id)), "data/db.json (novidades: sem isto não chega às contas que já existem)");
     ver(id, ler("app/estilo.css").split(`--${id}: #`).length === 3 && ler("app/estilo.css").includes(`.loja.${id}::before`), "app/estilo.css (cor clara, cor escura e .loja)");
     ver(id, linha("app/leitura.js", "const loja = [[").includes(`"${id}"`) && linha("app/leitura.js", "const lojas = [[").includes(`"${id}"`), "app/leitura.js (faturas e cupões)");
-    ver(id, linha("app/vistas/juntar-codigo.js", "const numeroDe").includes(id) && linha("motor/na-hora.js", "o?.id?.match").includes(id), "números dos artigos (app/vistas/juntar-codigo.js e motor/na-hora.js)");
+    ver(id, linha("app/vistas/confirmar-codigo.js", "const numeroDe").includes(id) && linha("motor/na-hora.js", "o?.id?.match").includes(id), "números dos artigos (app/vistas/juntar-codigo.js e motor/na-hora.js)");
     ver(id, linha("motor/marca-propria.js", "const COMECOS").includes(`"${id}"`), "motor/marca-propria.js (começo dos códigos de barras)");
     ver(id, eMarcaPropria({ loja: id, marca: nome }), "motor/escolhas.js (marca própria)");
     ver(id, id === "continente" || MARCAS_PROPRIAS[id]?.length, "motor/escolhas.js (MARCAS_PROPRIAS)");

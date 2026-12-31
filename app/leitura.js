@@ -360,3 +360,30 @@ export function encurtarAte(nome, procurar) {
   }
   return [];
 }
+
+/** Embalagem → o que se lê nela: { n: 6, valor: 1.5, unidade: "L" }. */
+export function partesDaEmbalagem(e, a_peso = false) {
+  if (a_peso) return { n: 1, valor: null, unidade: "peso" };
+  const arred = (x) => Math.round(x * 1000) / 1000;
+  if (e?.doses > 0) return { n: 1, valor: e.doses, unidade: "dose" };
+  if (e?.rolos > 0) return { n: 1, valor: e.rolos, unidade: "rolo" };
+  const total = e?.volume_l ?? e?.peso_kg ?? e?.peso_escorrido_kg;
+  if (!(total > 0)) return { n: 1, valor: e?.unidades ?? null, unidade: e?.unidades ? "un" : "g" };
+  const n = e.unidades > 1 ? e.unidades : 1;
+  const cada = total / n;
+  return cada < 1 ? { n, valor: arred(cada * (e.volume_l ? 100 : 1000)), unidade: e.volume_l ? "cl" : "g" } : { n, valor: arred(cada), unidade: e.volume_l ? "L" : "kg" };
+}
+export function embalagemDe({ n = 1, valor, unidade }) {
+  if (unidade === "peso") return { peso_kg: 1 };
+  const [chave, por] = { g: ["peso_kg", 1000], kg: ["peso_kg", 1], cl: ["volume_l", 100], L: ["volume_l", 1], un: ["unidades", 1], dose: ["doses", 1], rolo: ["rolos", 1] }[unidade];
+  const total = Math.round((n * valor * 1e5) / por) / 1e5;
+  return { ...(n > 1 && /kg|volume/.test(chave) && { unidades: n }), [chave]: total };
+}
+/** "6 x 1,5 l" → { embalagem }. Vazio se não se perceber. */
+export function lerTamanho(texto) {
+  const m = String(texto ?? "").match(/(?:(\d+)\s*[x×*]\s*)?(\d+(?:[.,]\d+)?)\s*(kg|gr?|cl|ml|lt?)\b/i);
+  if (!m) return {};
+  const u = m[3].toLowerCase();
+  const valor = Number(m[2].replace(",", "."));
+  return { embalagem: embalagemDe({ n: Number(m[1]) || 1, valor: u === "ml" ? valor / 10 : valor, unidade: { gr: "g", g: "g", kg: "kg", cl: "cl", ml: "cl", l: "L", lt: "L" }[u] }) };
+}

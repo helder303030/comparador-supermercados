@@ -28,7 +28,7 @@ O `id` da loja é em minúsculas, com hífen (`pingo-doce`), e nunca muda depois
 | `motor/escolhas.js` | `MARCAS_PROPRIAS`: todas as marcas próprias, incluindo as que não levam o nome da loja |
 | `motor/marca-propria.js` | `COMECOS`: os 7 primeiros algarismos dos códigos de barras da marca própria, vistos em produtos reais |
 | `motor/equivalentes.js` | `DAS_LOJAS` e `RUIDO`: o nome da loja não conta para comparar produtos |
-| `motor/na-hora.js`, `app/vistas/juntar-codigo.js` | o `id` nas expressões que tiram o número do artigo |
+| `motor/na-hora.js`, `app/vistas/confirmar-codigo.js` | o `id` nas expressões que tiram o número do artigo |
 | `index.html`, `app/precos.js` | endereço das fotografias, em `img-src` e em `imagemSegura` |
 | `index.html`, `README.md`, `CLAUDE.md`, `PENDENTES.md` | textos e regras com o nome da loja |
 | `sw.js` | subir a versão da cache; ficheiros novos da app na lista `BASE` |
