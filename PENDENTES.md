@@ -118,7 +118,8 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Botão "Atualizar Continente": os artigos da lista, um a um, com o atalho
 - [x] Continente pelo ChatGPT (ligação oficial): copiar pedido e colar resposta, com contas conferidas
 - [x] Texto do pedido ao ChatGPT acertado com o utilizador: a lista toda de uma vez, 12 artigos com preço (31/12/2026)
-- [ ] Carrinho do Continente pelo ChatGPT (ideia do utilizador, 31/12/2026): depois do Orçamento, pôr no carrinho só os artigos que vão para o Continente, a pessoa confirma lá, e a app lê os preços do carrinho. Experimentado: com a sessão do Continente iniciada no ChatGPT, junta artigos e lê o carrinho verdadeiro (sem sessão, vê um carrinho vazio); nos artigos a peso só deu o preço por peça, falta o do kg. O texto confirma-se com o utilizador antes de ir para a app; o pagamento é sempre dele
+- [x] Carrinho do Continente pelo ChatGPT: pôr lá o que o Orçamento manda, ler e acertar os preços (31/12/2026)
+- [ ] Experimentar o carrinho com uma lista verdadeira, e ver se os artigos a peso podem entrar logo com a quantidade certa
 - [ ] Atualizar uma lista inteira com o ChatGPT com mais de 12 artigos; experimentar o "Um de cada vez"
 - [ ] Ver se o Continente publica o endereço da ligação oficial para outros assistentes (Claude)
 - [ ] Experimentar a cópia do Continente num telemóvel real e na página de favoritos ou do carrinho

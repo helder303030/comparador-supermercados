@@ -74,7 +74,7 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
   let opcoes = [];
   let imagens = new Map();
   abrirDialogo({
-    titulo: recebido ? "Preços do Continente" : "Trazer preços do Continente", botao: "Guardar preços",
+    titulo: recebido?.carrinho ? "Preços do carrinho" : recebido ? "Preços do Continente" : "Trazer preços do Continente", botao: "Guardar preços",
     corpo: html`${recebido ? "" : html`<h3>Com o atalho</h3><ol class="passos"><li>Abre o Continente no Chrome, numa página com produtos: uma pesquisa, um corredor ou os teus favoritos.</li>
         <li>Desce até veres os produtos que queres.</li><li>Toca no endereço, em cima, escreve <b>precos</b> e toca no atalho com a estrela. A app abre com os preços.</li></ol>
       <div class="acoes"><a class="btn principal" href="${noChrome("https://www.continente.pt/")}" target="_blank" rel="noopener noreferrer">Abrir o Continente</a></div>
@@ -101,6 +101,7 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
         ofertas.sort((a, b) => eAlvo(b) - eAlvo(a) || naLista(b) - naLista(a));
         const mini = (x) => (imagemSegura(x.imagem) ? html`<img class="mini" src="${x.imagem}" alt="" referrerpolicy="no-referrer">` : "");
         form.querySelector("[data-lidos]").innerHTML = html`${artigos.length ? html`<p class="nota">Li ${artigos.length} ${artigos.length === 1 ? "produto" : "produtos"} e reconheci ${lidos.length - lidos.filter((x) => !x.ofertas.length).length}. Tira o visto aos que não estiverem certos.</p>${faltaAlvo ? html`<p class="alerta">${porDizer.length ? html`Não reconheci <b>${alvo.nome}</b>. Se estiver em baixo, diz que é ele.` : html`<b>${alvo.nome}</b> não está nesta página.`}</p>` : ""}` : html`<p class="alerta">${recebido?.pedidos ? "Não encontrei preços no que copiaste. Copia a resposta toda do ChatGPT e tenta outra vez." : "Não encontrei produtos com preço. Experimenta numa pesquisa ou num corredor do Continente."}</p>`}
+          ${recebido?.notas ?? ""}
           ${recebido?.pedidos ? html`<p class="nota">O ChatGPT pode enganar-se: compara um ou dois com o site.</p>` : ""}
           ${recebido?.fora?.length ? html`<p class="alerta">Ficaram de fora por as contas não baterem certo: ${recebido.fora.join(", ")}.</p>` : ""}
           ${semResposta.length ? html`<p class="alerta">Sem resposta para: ${semResposta.map((x) => nomeCompleto(produto(x.produto_id), x.variante)).join(", ")}.</p>` : ""}
