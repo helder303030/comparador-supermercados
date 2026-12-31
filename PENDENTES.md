@@ -168,7 +168,8 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Folhetos da Madeira e dos Açores lidos das imagens, sozinhos, com as promoções de lá nas contas
 - [ ] Dos folhetos das ilhas ainda não se leem os "até 25% em toda a marca", nem os artigos sem preço antigo riscado
 - [ ] Ligar mais artigos dos folhetos das ilhas às contas (cerca de 60 da Madeira só se veem no folheto)
-- [ ] Confirmar a primeira leitura automática das ilhas no GitHub, com o folheto dos Açores inteiro
+- [x] Primeira leitura automática das ilhas no GitHub: Madeira 155 artigos, Açores 256, em 5 minutos; preços conferidos com as imagens
+- [ ] Apanhar mais artigos do folheto dos Açores: nas duas páginas conferidas entrou pouco mais de metade, sem preços errados
 - [ ] O utilizador escolher a região em Descontos
 
 ## Alimentar a app (31/12/2026)
