@@ -18,7 +18,8 @@ export function lerConteudo({ nome, medida, preco, por_medida, por_kg }) {
   const e = {};
   let a_peso = false;
   let garrafa = null; // litros de cada garrafa de um pack
-  for (const t of [medida, nome].filter(Boolean)) {
+  // "0.25 Grm" são quilos; "20 Grm" são gramas.
+  for (const t of [medida?.replace(/([\d.]+)\s*grm\b/i, (_, n) => `${n} ${n < 5 ? "kg" : "g"}`), nome].filter(Boolean)) {
     // "6x1.5L", "120(78)g" (total e escorrido), "4 x0.2 L"
     const m = t.match(/(?:(\d+)\s*[x*]\s*)?(\d+(?:[.,]\d+)?)\s*(?:\((\d+(?:[.,]\d+)?)\))?\s*-?\s*(kg|grs?|g|cl|ml|lts?|l)\b/i);
     if (m && e.peso_kg == null && e.volume_l == null) {
@@ -68,6 +69,12 @@ export function lerConteudo({ nome, medida, preco, por_medida, por_kg }) {
   // O peso do bebé nas fraldas e a capacidade dos sacos não são o que a embalagem traz.
   if (e.peso_kg > 30 || /^fraldas?\b/i.test(nome)) delete e.peso_kg;
   if (e.volume_l > 30) delete e.volume_l;
+  if (!Object.keys(e).length) {
+    const metros = num(nome.match(/(\d+(?:[.,]\d+)?)\s*mt?\b/i)?.[1] ?? "");
+    const pack = Number(nome.match(/\bpack\s*(?:de\s*)?(\d+)\b/i)?.[1]);
+    if (metros > 0) e.metros = metros;
+    else if (pack > 1) e.unidades = pack;
+  }
   return Object.keys(e).length ? { embalagem: e, a_peso, garrafa } : null;
 }
 
@@ -108,7 +115,8 @@ export function ofertasDe(artigo, quais, produtos, data) {
 
 /** Um artigo tal como aparece na procura por nome, sem ligação ao catálogo. */
 export function criarArtigo(a) {
-  const c = lerConteudo(a);
+  if (!(a.preco > 0.02)) return null; // 0,01 €: preço de teste do site
+  const c = lerConteudo(a) ?? { embalagem: { unidades: 1 }, a_peso: false }; // sem tamanho, não deixa de aparecer na pesquisa
   return c && { loja: a.loja, id: a.id, nome: a.nome, marca: a.marca ?? "", preco_normal: a.preco_normal ?? a.preco, preco_imediato: a.preco_normal ? a.preco : null,
     embalagem: c.embalagem, a_peso: c.a_peso, esgotado: Boolean(a.esgotado), url: a.url, imagem: a.imagem ?? null, ...(a.lido && { lido: a.lido.slice(0, 10) }) };
 }

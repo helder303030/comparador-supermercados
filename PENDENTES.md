@@ -149,6 +149,8 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Lista: preço em cada loja ao juntar um produto
 - [x] Descontos: ler o print de um cupão, também dos específicos de uma marca
 - [x] Ovos: marca Pingo Doce que não era reconhecida, e tipos (solo, ar livre, biológicos)
+- [x] Cobertura dos sites revista (31/12/2026): panos, esponjas, película e alumínio, sacos, Be Beauty, filtros, lenha
+- [ ] Artigos indisponíveis no site (3867 no Pingo Doce, 1945 no Auchan): decidir se aparecem sem preço
 - [ ] Confirmar com mais prints verdadeiros de cupões (Continente e Auchan incluídos)
 - [x] Loja: dicas num só botão; Lista: pesquisa no topo
 - [x] Menu de baixo com 5 botões; Orçamento com um só valor grande

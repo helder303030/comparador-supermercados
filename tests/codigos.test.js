@@ -49,3 +49,17 @@ test("produtos comuns: marca da loja e frescos também três vezes por dia", asy
   const P = (p) => eComum("pingo-doce", `https://www.pingodoce.pt/home/produtos/${p}-1.html`);
   assert.deepEqual([P("talho/aves/coxas"), P("mercearia/x/molho-pingo-doce"), P("vinhos/vinho-tinto/x")], [true, true, false]);
 });
+test("nada de supermercado fica para trás: panos, esponjas, alumínio e marcas próprias entram; o resto não", async () => {
+  const { criarArtigo } = await import("../motor/ofertas-lidas.js");
+  const { eMarcaPropria } = await import("../motor/escolhas.js");
+  const A = (p) => eConsumivel(`${B}/${p}/1.html`, LOJAS.auchan);
+  const P = (p) => eConsumivel(`https://www.pingodoce.pt/home/produtos/${p}-123.html`, LOJAS["pingo-doce"]);
+  for (const p of ["limpeza-e-cuidados-do-lar/limpeza-casa/acessorios-de-limpeza/pano-auchan-vidros", "beleza-e-higiene/gel-de-banho-e-sabonete/acessorios-banho/esponja-cosmia", "animais/gatos/acessorios-para-gatos/areia-aglomerante"]) assert.ok(A(p), p);
+  for (const p of ["animais/gatos/acessorios-para-gatos/trela-x", "beleza-e-higiene/produtos-para-cabelo/acessorios-cabelo/gancho", "casa-e-jardim/cozinha/jarros-e-filtro-de-agua/jarro-vidro"]) assert.ok(!A(p), p);
+  for (const p of ["casa-e-eletrodomesticos/cozinha/conservacao-de-alimentos/pelicula-aderente", "as-nossas-marcas/be-beauty/gel-de-banho-be-beauty"]) assert.ok(P(p), p);
+  assert.ok(!P("casa-e-eletrodomesticos/auto-jardim-e-bricolagem/super-cola-3"));
+  assert.ok(eMarcaPropria({ loja: "pingo-doce", marca: "Pura Vida", nome: "Quinoa" }) && eMarcaPropria({ loja: "auchan", marca: "COSMIA MEN", nome: "GEL" }));
+  const e = (nome, medida, preco = 1) => criarArtigo({ id: "1", loja: "pingo-doce", nome, medida, preco })?.embalagem;
+  assert.deepEqual([e("PELÍCULA ADERENTE 20M"), e("Chá Solúvel", "20 Grm"), e("Requeijão", "0.25 Grm"), e("Água com Gás Pack 6"), e("Tabuleiro"), e("Iogurte", null, 0.01)],
+    [{ metros: 20 }, { peso_kg: 0.02 }, { peso_kg: 0.25 }, { unidades: 6 }, { unidades: 1 }, undefined]);
+});

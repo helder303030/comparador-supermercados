@@ -14,17 +14,18 @@ export const LOJAS = {
   auchan: { loja: "auchan", base: "https://www.auchan.pt", mapas: ["/sitemap_0-product.xml", "/sitemap_1-product.xml"], seccao: /auchan\.pt\/pt\/([^/]+)\//, id: /\/(\d+)\.html$/,
     ordem: ["bebidas-e-garrafeira", "alimentacao", "produtos-frescos", "congelados", "limpeza-e-cuidados-do-lar", "o-mundo-do-bebe", "beleza-e-higiene", "biologicos-e-alternativas", "animais"],
     // De secções que não são de supermercado, só isto: descartáveis, guardanapos, velas, pilhas, promoções…
-    tambem: /\/casa-e-jardim\/(artigos-de-festa-e-descartaveis\/(copos|velas)|decoracao\/velas|limpeza-e-lavandaria\/limpeza-da-casa|cozinha\/conservacao|mesa\/toalhas|pilhas-[^/]*\/(lampadas|pilhas))|\/pt\/(promocoes|campanhas|sabores-auchan|produtos-locais|iva-zero|natal|fim-de-ano)[^/]*\//,
-    fora: /\/(maquilhagem|perfumes|presentes-natal|suplementos-e-nutricao|suplementos-desportivos|medicamentos[^/]*|dermocosmetica|acessorios[^/]*|natal-para-cao-e-gato|tetinas-e-biberons|biberoes-e-chupetas|chupetas|gravidez-e-pos-parto|escovas-de-dentes-eletricas|quarto-do-bebe|viagens-e-passeios|pratos-talheres[^/]*|maquilhagem-e-perfumes)\// },
+    tambem: /\/casa-e-jardim\/(artigos-de-festa-e-descartaveis\/(copos|velas|guardanapos|tacas-e-caixas)|aquecimento\/lenha|cozinha\/jarros-e-filtro-de-agua\/(conjunto-\d-)?filtros?-|decoracao\/velas|limpeza-e-lavandaria\/limpeza-da-casa|cozinha\/conservacao|mesa\/toalhas|pilhas-[^/]*\/(lampadas|pilhas))|\/pt\/(promocoes|campanhas|sabores-auchan|produtos-locais|iva-zero|natal|fim-de-ano)[^/]*\/|\/animais\/.*\/(snacks-e-adventos|(gaiolas-e-)?acessorios[^/]*\/(areia|absorvente|aparas))/,
+    fora: /\/(maquilhagem|perfumes|presentes-natal|suplementos-e-nutricao|suplementos-desportivos|medicamentos[^/]*|dermocosmetica|(?!acessorios-(de-limpeza|banho)\/)acessorios[^/]*|natal-para-cao-e-gato|tetinas-e-biberons|biberoes-e-chupetas|chupetas|gravidez-e-pos-parto|escovas-de-dentes-eletricas|quarto-do-bebe|viagens-e-passeios|pratos-talheres[^/]*|maquilhagem-e-perfumes)\// },
   "pingo-doce": { loja: "pingo-doce", base: "https://www.pingodoce.pt", mapas: ["/home/sitemap_0-product.xml", "/home/sitemap_1-product.xml"], seccao: /\/produtos\/([^/]+)\//, id: /-(\d+)\.html$/,
     ordem: ["aguas-sumos-e-refrigerantes", "mercearia", "iogurtes-e-sobremesas", "leite-e-bebidas-vegetais", "charcutaria-e-queijos", "bolachas-cereais-e-guloseimas", "congelados", "frutas-e-vegetais", "talho", "peixaria", "padaria-e-pastelaria",
       "cafe-cha-e-achocolatados", "manteiga-margarina-e-natas", "ovos", "limpeza", "higiene-pessoal-e-beleza", "bebe-e-crianca", "take-away", "alternativas-alimentares", "cervejas-e-sidras", "vinhos", "espirituosas", "animais", "promocoes", "as-nossas-marcas", "natal-e-ano-novo", "pascoa", "santos-populares"],
-    tambem: /\/casa-e-eletrodomesticos\/(acendalhas|ambientadores|artigos-de-festa|guardanapos|inseticidas|pilhas)|\/parafarmacia\/bebe/,
-    fora: /\/(regresso-as-aulas|chupetas-e-acessorios|be-beauty)\// },
+    tambem: /\/casa-e-eletrodomesticos\/(acendalhas|ambientadores|artigos-de-festa|guardanapos|inseticidas|pilhas|cozinha\/conservacao-de-alimentos|eletrodomesticos\/cuidados-da-casa\/(kit-anti|recarga)|auto-jardim-e-bricolagem\/[^/]*(ambientador|acendalha|carvao|lenha))|\/sacos-e-sacos-de-compras\/|\/parafarmacia\/bebe/,
+    fora: /\/(regresso-as-aulas|chupetas-e-acessorios)\// },
 };
 const HORAS_COMUNS = 7; // catálogo e produtos comuns: três vezes por dia
 const HORAS_RESTO = 22; // todos os outros: uma vez por dia, para nunca faltar o preço de um artigo que alguém ponha na lista
 const DIAS_FORA = 7; // os que não estavam à venda
+const DIAS_FORA_COMUNS = 2; // o mesmo, para os comuns e as marcas próprias
 const DIAS_CORREDORES = 30; // o preço destes já vem das páginas de corredor, três vezes por dia (recolher.js)
 const agora = (menosHoras = 0) => new Date(Date.now() - menosHoras * 36e5).toISOString().slice(0, 16);
 const dia = (menos = 0) => new Date(Date.now() - menos * 864e5).toISOString().slice(0, 10);
@@ -34,8 +35,8 @@ export const eConsumivel = (u, { ordem, seccao, tambem, fora }) => reconhecer(u)
 
 /** Produtos comuns, além do catálogo: marca da loja, frescos, laticínios, águas, sumos, roupa e loiça. Também três vezes por dia. */
 const COMUNS = {
-  auchan: /\/[^/]*\b(auchan|polegar)\b[^/]*\/\d+\.html$|\/produtos-frescos\/(fruta|legumes|talho|peixaria|padaria)\/|\/produtos-lacteos\/|\/bebidas-e-garrafeira\/(sumos-e-nectares|aguas)\/|\/(detergente|papel-higienico|rolos-de-cozinha)[^/]*\//,
-  "pingo-doce": /pingo-doce[^/]*\.html$|\/produtos\/(frutas-e-vegetais|talho|peixaria|ovos|leite-e-bebidas-vegetais|manteiga-margarina-e-natas)\/|\/iogurtes\/|\/(nectares|aguas-com-gas|aguas-sem-gas)\/|\/padaria-e-pastelaria\/padaria\/|\/limpeza\/(roupa|loica)\//,
+  auchan: /\/[^/]*\b(auchan|polegar|cosmia)\b[^/]*\/\d+\.html$|\/produtos-frescos\/(fruta|legumes|talho|peixaria|padaria)\/|\/produtos-lacteos\/|\/bebidas-e-garrafeira\/(sumos-e-nectares|aguas)\/|\/(detergente|papel-higienico|rolos-de-cozinha)[^/]*\//,
+  "pingo-doce": /pingo-doce[^/]*\.html$|\/as-nossas-marcas\/|-(be-beauty|cuida-bebe|skino|go-active|pura-vida|activpet|kitty|ultra)-\d+\.html$|\/produtos\/(frutas-e-vegetais|talho|peixaria|ovos|leite-e-bebidas-vegetais|manteiga-margarina-e-natas)\/|\/iogurtes\/|\/(nectares|aguas-com-gas|aguas-sem-gas)\/|\/padaria-e-pastelaria\/padaria\/|\/limpeza\/(roupa|loica)\//,
 };
 export const eComum = (loja, u) => reconhecer(u).length > 0 || COMUNS[loja].test(u);
 
@@ -53,7 +54,7 @@ export function porLer(enderecos, estado, { loja, ordem, seccao, id }, nosCorred
     if (!visto) return [{ n, u, vez: comum ? 0 : 2 + lugar(u) / 100, visto: "" }];
     if (nosCorredores.has(n)) return visto <= dia(DIAS_CORREDORES) ? [{ n, u, vez: 5, visto }] : [];
     if (comum && estado[n].nome && visto <= agora(HORAS_COMUNS)) return [{ n, u, vez: 3, visto }];
-    return visto <= (estado[n].nome ? agora(HORAS_RESTO) : dia(DIAS_FORA)) ? [{ n, u, vez: 4, visto }] : [];
+    return visto <= (estado[n].nome ? agora(HORAS_RESTO) : dia(comum ? DIAS_FORA_COMUNS : DIAS_FORA)) ? [{ n, u, vez: 4, visto }] : [];
   });
   return { fila: fila.sort((a, b) => a.vez - b.vez || a.visto.localeCompare(b.visto)), todos: porId };
 }

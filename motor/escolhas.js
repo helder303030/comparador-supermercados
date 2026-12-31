@@ -6,8 +6,8 @@ import { servePack } from "./packs.js";
 const simples = (t) => ` ${String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
 /** Marcas próprias que não levam o nome da loja. */
 const MARCAS_PROPRIAS = {
-  "pingo-doce": ["Nossa Fruta e Legumes", "Nossa Peixaria", "Nosso Talho", "Nossa Padaria", "Os Nossos Frescos", "Cuida Bebé", "Ultra", "Be Beauty", "Skino", "Go Active"],
-  auchan: ["Cosmia", "Polegar"],
+  "pingo-doce": ["Nossa Fruta e Legumes", "Nossa Peixaria", "Nosso Talho", "Nossa Padaria", "Os Nossos Frescos", "Cuida Bebé", "Ultra", "Be Beauty", "Skino", "Go Active", "Pura Vida", "ActivPet", "Kitty", "Comida Fresca"],
+  auchan: ["Cosmia", "Cosmia Men", "Cosmia Bio", "Polegar", "Pouce", "Actuel"],
 };
 
 export const marcaDoItem = (item, produto) => (item?.so_marca !== undefined ? item.so_marca : produto.so_marca) || null;
