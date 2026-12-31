@@ -133,6 +133,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Igual ou parecido nas outras lojas, com o mais barato por kg, litro ou dose
 - [x] Pesos impossíveis do site (300 kg de lasanha) e comida de animais fora das comparações
 - [x] Pedir em packs ("2 packs de 6 × 1 L"), na Lista, no leitor de códigos e na pesquisa
+- [x] Leitor de códigos: segunda tentativa com a biblioteca incluída, códigos de lado e "Tirar foto ao código"
 - [ ] Confirmar com o utilizador se os parecidos escolhidos fazem sentido
 - [ ] O Continente só entra nesta comparação com os artigos trazidos pelo atalho: por fazer
 

@@ -22,7 +22,7 @@ async function identificar(codigo) {
   const a = await artigoDoCodigo(codigo).catch(() => null);
   if (a) return comArtigo(codigo, a);
   if (c?.nome) return formJuntar({ codigo, artigo: Object.values(c.em ?? {})[0] ?? { nome: c.nome } });
-  escolher(codigo, "Ainda não conheço este código. Escolhe o produto uma vez e fica guardado para as próximas.");
+  escolher(codigo, `Li o código ${codigo}, mas ainda não o conheço. Escolhe o produto uma vez e fica guardado para as próximas.`);
 }
 function comArtigo(codigo, a) {
   const o = ofertaDoArtigo(a);
