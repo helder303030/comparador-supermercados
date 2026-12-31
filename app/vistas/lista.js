@@ -10,6 +10,7 @@ import { emMetrica, lerPack } from "../../motor/index.js";
 import { verSites } from "./sites.js";
 import { favoritos, juntarFavoritos, porFavorito } from "../listas.js";
 import { botoesOnde, seccaoEspera, acoes as acoesOnde, mudancas as mudancasOnde } from "./onde.js";
+import { ondeMaisBarato, precosNasLojas } from "./nas-lojas.js";
 import { corredores, filtroLista, acoes as acoesCorredores } from "./corredores.js";
 
 export const titulo = "Lista de compras";
@@ -39,7 +40,7 @@ function linha(p) {
     ${itens.length && p.variantes.length ? html`<div class="chips" role="group" aria-label="Variantes de ${p.nome}">
       ${p.variantes.map((v) => html`<button class="chip" data-acao="variante" data-id="${p.id}" data-v="${v}"
         aria-pressed="${itens.some((i) => i.variante === v) ? "true" : "false"}">${v}</button>`)}</div>` : ""}
-    ${itens.map((i) => quantidade(i, p, itens.length > 1))}
+    ${itens.map((i) => html`${quantidade(i, p, itens.length > 1)}${precosNasLojas(i)}`)}
     ${itens.length ? botoesOnde(p, itens[0]) : ""}</li>`;
 }
 
@@ -132,6 +133,8 @@ export const mudancas = {
       if (el.checked) e.lista.push(novoItem(produto(id)));
       else e.lista = e.lista.filter((i) => i.produto_id !== id);
     });
+    const novo = estado.lista.find((i) => i.produto_id === id);
+    if (novo) toast(`Juntei ${produto(id).nome}. ${ondeMaisBarato(novo)}`);
   },
   qtd: (el) => {
     const n = lerNumero(el.value);

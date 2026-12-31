@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { calcularLoja, calcularOrcamento, dividirTaloes, escolherVencedor, textoPrecoUnitario, cupaoValido, limiteDoBonus, fimDoCarregamento } from "../motor/index.js";
+import { calcularLoja, nasLojas, calcularOrcamento, dividirTaloes, escolherVencedor, textoPrecoUnitario, cupaoValido, limiteDoBonus, fimDoCarregamento } from "../motor/index.js";
 
 const semente = JSON.parse(readFileSync(new URL("../data/db.json", import.meta.url)));
 const exemplos = JSON.parse(readFileSync(new URL("./perfis-exemplo.json", import.meta.url)));
@@ -495,4 +495,18 @@ test("o ecrã mostra a caixa e o que volta: a diferença dá sempre o valor fina
   const escolhidas = r.recomendacao.dividir ? r.divisao.lojas : r.lojas.filter((l) => l.loja === r.melhor_loja_unica);
   quase(escolhidas.reduce((s, l) => s + l.valor_caixa, 0), r.recomendacao.valor_caixa);
   assert.ok(escolhidas.some((l) => l.cashback > 0 && l.retorno_loja > 0 && l.retorno_combustivel > 0));
+});
+
+test("preço em cada loja: a mais barata, o empate, a que ganha só por medida e a que não tem preço", () => {
+  const em = (l, preco, kg = 1) => ({ ...artigo("arroz-agulha", preco), id: `${l}-${preco}`, loja: l, embalagem: { peso_kg: kg } });
+  const ver = (ofertas, mais = {}) => nasLojas(nova(ofertas), { ...pedir("arroz-agulha"), quantidade: 2, unidade: "kg", ...mais }, { hoje });
+  let r = ver([em(PD, 1.5), em("auchan", 1.2)]);
+  assert.deepEqual([r.melhor, r.opcoes.map((o) => [o.loja, o.total]), r.por_medida, r.faltam], ["auchan", [["auchan", 2.4], [PD, 3]], false, ["continente"]]);
+  assert.equal(ver([em(PD, 1.5), em("auchan", 1.5)]).melhor, null);
+  r = ver([em(PD, 1.5)]);
+  assert.deepEqual([r.melhor, r.opcoes.length, r.faltam], [null, 1, ["continente", "auchan"]]);
+  r = ver([em(PD, 1.2), em("auchan", 2.75, 2.5)]);
+  assert.deepEqual([r.melhor, r.por_medida], ["auchan", true]);
+  assert.deepEqual(ver([em(PD, 1.5), em("auchan", 1.2)], { so_lojas: [PD] }).opcoes.map((o) => o.loja), [PD]);
+  assert.deepEqual(ver([]).opcoes, []);
 });

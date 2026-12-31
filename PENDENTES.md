@@ -145,7 +145,8 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Artigos errados (banana em rodelas, cabeças de peixe, cogumelos em lata…) fora dos produtos do catálogo
 - [x] Dois telemóveis a mudar o mesmo artigo da lista ao mesmo tempo: ficam as duas mudanças
 - [x] Retirar um artigo riscado tira também o visto
-- [ ] Confirmar os preços do Auchan depois da próxima leitura
+- [x] Confirmar os preços do Auchan depois da próxima leitura (feito em 31/12/2026)
+- [x] Lista: preço em cada loja ao juntar um produto
 - [x] Loja: dicas num só botão; Lista: pesquisa no topo
 - [x] Menu de baixo com 5 botões; Orçamento com um só valor grande
 

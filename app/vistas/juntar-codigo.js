@@ -5,6 +5,7 @@ import { abrirDialogo, campo, escolha, visto, valorNumero, toast } from "../dial
 import { artigoDoCodigo, nomeDoCodigo, marcaPropriaDoCodigo, carregarArtigos, carregarNomes, todosArtigos, unidades } from "../precos.js";
 import { vigiarImagens } from "../imagem.js";
 import { adivinharProduto, encurtarAte, nomeCurto } from "../leitura.js";
+import { ondeMaisBarato } from "./nas-lojas.js";
 import { filtrarProdutos } from "./corredores.js";
 import { lerCodigoDeBarras } from "./leitor.js";
 import { foto, ofertaDoArtigo } from "./compra.js";
@@ -157,6 +158,7 @@ function formJuntar({ codigo, p = null, variante = null, artigo = null, proprio 
       if (antigo && riscado(antigo)) return "Já está no carrinho desta compra. Junta-o depois de acabares.";
       const igual = !p && estado.db.produtos.find((x) => semAcentos(x.nome) === semAcentos(nome));
       if (igual) return `Já tens “${igual.nome}” na app. Escolhe-o em “Ou é um produto que já tens”.`;
+      let posto_id = null;
       alterar((e) => {
         let alvo = p && produto(p.id, e);
         if (!alvo) {
@@ -185,6 +187,7 @@ function formJuntar({ codigo, p = null, variante = null, artigo = null, proprio 
           if (g("loja") !== loja0) delete daLista.so_lojas;
           if (g("marca") !== (marca0 ?? QUALQUER)) delete daLista.so_marca;
         } else e.lista.push(item);
+        posto_id = alvo.id;
         if (codigo) {
           let c = e.db.codigos.find((x) => x.id === codigo);
           if (!c) e.db.codigos.push(c = { id: codigo, em: {} });
@@ -196,7 +199,8 @@ function formJuntar({ codigo, p = null, variante = null, artigo = null, proprio 
         }
       });
       const completo = nomeCompleto({ nome }, v);
-      toast(esperar ? `${completo} ficou à espera de promoção` : `${completo} está na lista`);
+      const posto = posto_id && estado.lista.find((i) => i.produto_id === posto_id && (i.variante ?? null) === v);
+      toast(esperar ? `${completo} ficou à espera de promoção` : `${completo} está na lista. ${posto ? ondeMaisBarato(posto) : ""}`);
       if (ler2) setTimeout(ler, 300);
     },
   });
