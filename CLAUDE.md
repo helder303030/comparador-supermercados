@@ -104,7 +104,7 @@ PWA mobile-first (GitHub Pages) + Servidor MCP local (Node.js + Playwright) para
    - O preço em cada loja diz "traz 24 un" quando a embalagem traz bem mais do que o pedido, e "mesmo preço" quando é igual. A marca Pingo Doce está muitas vezes no site em "As nossas marcas", sem corredor no endereço: aí reconhece-se pelo nome.
 17. **Tamanhos:** têm de aparecer também as embalagens pequenas, em todos os produtos. Nas bebidas escolhe-se o tamanho de cada garrafa ou pacote (pequenas até 33 cl, médias de 50 cl, grandes de 1 L ou mais, ou qualquer), e só se comparam as desse tamanho. As sugestões mostram sempre o tamanho ("6 × 25 cl").
 
-**Apontar sempre:** cada regra que o utilizador der ou confirmar fica escrita aqui, e o que falta fazer em `PENDENTES.md`.
+**Apontar sempre:** cada regra que o utilizador der ou confirmar fica escrita aqui, e o que falta fazer em `PENDENTES.md`, e o que servir para outra loja também no guião `docs/novo-supermercado.md` (pedido em 31/12/2026).
 
 ## Regra de trabalho
 

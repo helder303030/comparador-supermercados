@@ -167,4 +167,6 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Folhetos do Pingo Doce e do Auchan por região (continente, Madeira, Açores), com os artigos e preços quando dá para ler
 - [x] Folhetos da Madeira e dos Açores lidos das imagens, sozinhos, com as promoções de lá nas contas
 - [ ] Dos folhetos das ilhas ainda não se leem os "até 25% em toda a marca", nem os artigos sem preço antigo riscado
+- [ ] Ligar mais artigos dos folhetos das ilhas às contas (cerca de 60 da Madeira só se veem no folheto)
+- [ ] Confirmar a primeira leitura automática das ilhas no GitHub, com o folheto dos Açores inteiro
 - [ ] O utilizador escolher a região em Descontos

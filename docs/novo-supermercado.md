@@ -60,6 +60,17 @@ Se o site publicar códigos de barras, os ficheiros `ean/` só têm hoje o Aucha
 - **Dados pessoais:** só preços de prateleira são públicos. O leitor nunca sabe a lista, os favoritos nem os produtos criados.
 - **A pessoa confirma sempre:** cupões, faturas, códigos de barras, retirar da lista.
 
+### Folhetos e regiões
+
+- Tudo se lê **sozinho, diretamente do site**: nunca pedir prints nem preços escritos à mão ao utilizador.
+- Ver se a loja tem folhetos diferentes para o continente, a Madeira e os Açores. Se tiver, `mcp-server/folhetos.js` aponta a região de cada um.
+- Folheto com texto: os artigos vêm da página. Folheto só com imagens: `mcp-server/ler_folhetos.py` (uma vez por folheto, devagar e com a nossa identificação) e `mcp-server/folheto_imagens.py` (leitura gratuita).
+- Um preço lido de uma imagem só entra se bater certo com o preço antigo e a percentagem; sem percentagem, só com várias leituras iguais. Na dúvida fica de fora: antes em falta do que errado.
+- Com uma ilha escolhida, contam as promoções do folheto de lá e não as do continente; o resto fica com o preço normal do site e o aviso "confirma na prateleira" (`motor/regioes.js`, hoje só para o Pingo Doce: juntar aí a loja nova).
+- A região é a mesma em todos os telemóveis e nunca vai para o leitor público, que lê sempre todas as regiões.
+- Antes de publicar, comparar à vista algumas páginas de **cada** região com o que foi lido: o desenho muda de uma para outra.
+- Ainda não se lê: "até 25% em toda a marca" e artigos sem preço antigo.
+
 ## 4. Erros que já aconteceram (verificar um a um)
 
 | O que correu mal | O que verificar na loja nova |
@@ -80,6 +91,8 @@ Se o site publicar códigos de barras, os ficheiros `ean/` só têm hoje o Aucha
 | Variedades que não se podiam escolher (T7, sacos de 20 L, leite "inteiro") | correr todas as variantes de `motor/regras.js` contra os artigos da loja e ver o que fica sem nenhuma |
 | Folhetos diferentes por região | ler a região do endereço ou do nome (`regiaoDe` em `mcp-server/folhetos.js`); os que são só imagens leem-se com `mcp-server/folheto_imagens.py` |
 | Preço do folheto trocado com o do artigo ao lado | o círculo do preço procura-se do lado a que o texto está encostado, serve a um só artigo, e a conta com a percentagem tem de bater certo |
+| Nos Açores os preços estão em quadrados vermelhos com números brancos, e não em círculos amarelos | `circulos` procura os dois; um círculo vermelho com percentagem não é preço |
+| Preço por kg riscado junto do preço da embalagem | compara-se a unidade (kg ou embalagem) do preço novo com a do antigo; se for diferente, fica de fora |
 | "Batatas Pringles" contadas como batatas | do folheto, só os frescos ao kg entram pelo nome; o resto só ligado a um artigo do site com a mesma marca e tamanho |
 | Artigo sem tamanho escrito que desaparecia | aparece na mesma, sem preço por medida |
 | Página que não abria em iPhones antigos | nada de `(?<!` nem `(?<=`; iOS a partir do 15.4 |
