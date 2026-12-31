@@ -64,16 +64,21 @@ const linha = (lojaId) => (a) => {
     html`<b>${i?.real?.kg ? `${numero(i.real.kg)} kg` : qtdTexto(a.embalagens, a.o?.a_peso)}</b> ${nomeCompleto(a.p, a.variante)}<small>${[a.o?.marca, a.o?.nome].filter((x) => x && x !== a.p.nome).join(" · ")}</small>${notas ? html`<small class="destaque-nota">${notas}</small>` : ""}`,
     html`<b class="valor">${falta ? "≈ " : ""}${euro(a.valor)}<small>${falta ? "por pesar" : i?.real?.kg && a.o ? `${euro(precoPorKg(a.o))}/kg` : cada(a)}</small></b>`);
 };
-function porApanhar(lojaId, as) {
-  let categoria = null;
-  return as.length ? html`<ul>${as.map((a) => {
-    const nova = a.p.categoria !== categoria;
-    categoria = a.p.categoria;
-    return html`${nova ? html`<li class="corredor">${estado.db.categorias.find((c) => c.id === categoria)?.nome ?? "Fora do plano"}</li>` : ""}${linha(lojaId)(a)}`;
-  })}</ul>` : html`<p class="nota">Já tens tudo no carrinho.</p>`;
+// O que a pessoa fechou nesta compra. Ao abrir a app vem sempre tudo aberto. "loja|talão|categoria" ou "loja|talão|carrinho".
+const fechadas = new Set();
+const cabecalho = (k, nome, n) => html`<button class="fecha" data-acao="fechar-categoria" data-k="${k}" aria-expanded="${fechadas.has(k) ? "false" : "true"}"><span>${nome}</span><small>${n}</small></button>`;
+function porApanhar(lojaId, i, as) {
+  if (!as.length) return html`<p class="nota">Já tens tudo no carrinho.</p>`;
+  const cs = [...new Set(as.map((a) => a.p.categoria))].map((c) => ({ k: `${lojaId}|${i}|${c}`, nome: estado.db.categorias.find((x) => x.id === c)?.nome ?? "Fora do plano", as: as.filter((a) => a.p.categoria === c) }));
+  const abrir = cs.every((c) => fechadas.has(c.k));
+  return html`${cs.length > 1 ? html`<button class="btn largo" data-acao="fechar-categorias" data-abrir="${abrir ? "1" : ""}" data-ks="${JSON.stringify(cs.map((c) => c.k))}">${abrir ? "Abrir todas as categorias" : "Encolher todas as categorias"}</button>` : ""}
+    <ul>${cs.map((c) => html`<li class="corredor">${cabecalho(c.k, c.nome, `${c.as.length} por apanhar`)}</li>${fechadas.has(c.k) ? "" : c.as.map(linha(lojaId))}`)}</ul>`;
 }
 /** O que já foi riscado passa para baixo. Tirar o visto devolve o artigo à lista. */
-const carrinho = (lojaId, as) => (as.length ? html`<div class="carrinho"><header><h4>🛒 No carrinho (${as.length})</h4><b>${euro(somar(as))}</b></header><ul>${as.map(linha(lojaId))}</ul></div>` : "");
+function carrinho(lojaId, i, as) {
+  const k = `${lojaId}|${i}|carrinho`;
+  return as.length ? html`<div class="carrinho"><h4>${cabecalho(k, `🛒 No carrinho (${as.length})`, html`<b>${euro(somar(as))}</b>`)}</h4>${fechadas.has(k) ? "" : html`<ul>${as.map(linha(lojaId))}</ul>`}</div>` : "";
+}
 function blocoSemPreco(l, itens) {
   const as = itens.map((i) => ({ i, k: chaveRiscado(l, 0, i) }));
   const ver = ({ i, k }) => artigo(l.loja, { k }, html`<b>${numero(i.quantidade)} ${nomeUnidade(i.unidade, i.quantidade)}</b> ${nomeCompleto(produto(i.produto_id), i.variante)}<small>${etiquetaOnde(produto(i.produto_id), i)}</small>`,
@@ -117,8 +122,8 @@ export function desenhar(ui) {
         const feitos = as.filter((a) => estado.riscados[a.chave]);
         const prateleira = somar(as);
         return html`<div class="talao"><header><h3>${l.taloes.length > 1 ? t.nome : "Talão único"}</h3><span>${feitos.length}/${as.length}</span></header>
-          ${porApanhar(l.loja, as.filter((a) => !estado.riscados[a.chave]))}
-          ${carrinho(l.loja, feitos)}
+          ${porApanhar(l.loja, i, as.filter((a) => !estado.riscados[a.chave]))}
+          ${carrinho(l.loja, i, feitos)}
           ${contas(r, l, i, as)}
           ${valores(t, ui, `${l.loja}-${i}`)}
           ${Math.abs(prateleira - t.valor_caixa) >= 0.01 ? html`<p class="nota">Na prateleira são ${euro(prateleira)}. O valor de cima já conta com os cupões e a forma de pagamento.</p>` : ""}
@@ -144,6 +149,8 @@ export function textoLista(l, sem = []) {
 }
 export const acoes = {
   ...acoesCompra,
+  "fechar-categoria": (el, ui) => { if (!fechadas.delete(el.dataset.k)) fechadas.add(el.dataset.k); ui.redesenhar(); },
+  "fechar-categorias": (el, ui) => { for (const k of JSON.parse(el.dataset.ks)) if (el.dataset.abrir) fechadas.delete(k); else fechadas.add(k); ui.redesenhar(); },
   plano: (el, ui) => { ui.plano = el.dataset.plano; ui.redesenhar(); },
   partilhar: async (el, ui) => {
     const texto = textoLista(lojasDoPlano(calculo.resultado, ui.plano).find((l) => l.loja === el.dataset.loja), semPreco(calculo.resultado, el.dataset.loja));

@@ -109,7 +109,12 @@ section { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 .talao header { display: flex; justify-content: space-between; }
 .talao .valores { border-top: 1px dashed var(--suave); margin-top: 10px; padding-top: 12px; }
 .talao .nota { margin-top: 8px; }
-.corredor { font-size: .85rem; font-weight: 650; color: var(--suave); padding: 12px 0 0; }
+.corredor { font-size: .85rem; font-weight: 650; color: var(--suave); padding: 4px 0 0; }
+.fecha { width: 100%; min-height: 48px; padding: 0; display: flex; align-items: center; gap: 10px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.fecha > span { flex: 1; }
+.fecha > small { font-weight: 400; font-size: inherit; }
+.fecha::after { content: "›"; font-size: 1.3rem; color: var(--suave); transition: transform .15s; }
+.fecha[aria-expanded=true]::after { transform: rotate(90deg); }
 .artigo:has(:checked) button > span { text-decoration: line-through; color: var(--suave); }
 
 dialog { width: min(560px, 100%); max-width: 100%; max-height: 92vh; max-height: 92dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 18px 18px 0 0; background: var(--fundo); color: var(--tinta); }
