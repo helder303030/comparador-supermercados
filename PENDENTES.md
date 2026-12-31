@@ -147,7 +147,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Retirar um artigo riscado tira também o visto
 - [ ] Confirmar os preços do Auchan depois da próxima leitura
 - [x] Loja: dicas num só botão; Lista: pesquisa no topo
-- [ ] Sugestões por decidir: menu de baixo com 5 botões; Orçamento com um só valor grande
+- [x] Menu de baixo com 5 botões; Orçamento com um só valor grande
 
 ## Ideias para mais tarde
 

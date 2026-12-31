@@ -485,3 +485,14 @@ test("cada artigo do talão traz o seu valor e a soma é o total das compras", (
   assert.deepEqual(as.map((a) => [a.produto_id, a.valor]).sort(), [["arroz-agulha", 4.5], ["sal", 0.7]]);
   assert.equal(r.valor_compras, 5.2);
 });
+
+test("o ecrã mostra a caixa e o que volta: a diferença dá sempre o valor final, por loja, talão e recomendação", () => {
+  const db = nova([artigo("arroz-agulha", 100), artigo("leite", 65)], (d) => usarPerfil(d, "pd-fds-15-15"));
+  const r = calcularOrcamento(db, [pedir("arroz-agulha"), pedir("leite")], { hoje });
+  const quase = (a, b) => assert.ok(Math.abs(a - b) < 0.011, `${a} ≠ ${b}`);
+  const bate = (x) => quase(x.valor_caixa - x.cashback - x.retorno_loja - x.retorno_combustivel, x.custo_liquido_total);
+  for (const l of [...r.lojas, ...r.divisao.lojas]) { bate(l); l.taloes.forEach(bate); }
+  const escolhidas = r.recomendacao.dividir ? r.divisao.lojas : r.lojas.filter((l) => l.loja === r.melhor_loja_unica);
+  quase(escolhidas.reduce((s, l) => s + l.valor_caixa, 0), r.recomendacao.valor_caixa);
+  assert.ok(escolhidas.some((l) => l.cashback > 0 && l.retorno_loja > 0 && l.retorno_combustivel > 0));
+});

@@ -22,14 +22,12 @@ import { vigiarImagens } from "./imagem.js";
 import * as dados from "./vistas/dados.js";
 
 const VISTAS = { lista, listas, catalogo, descontos, orcamento, lojas, faturas, procurar };
-const NAV = [["lista", "Lista"], ["listas", "Listas"], ["catalogo", "Catálogo"], ["descontos", "Descontos"], ["orcamento", "Orçamento"], ["lojas", "Loja"], ["faturas", "Faturas"]];
+const NAV = [["lista", "Lista"], ["catalogo", "Catálogo"], ["descontos", "Descontos"], ["orcamento", "Orçamento"], ["lojas", "Loja"]];
 const TRACOS = {
   lista: "M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6h9M11 12h9M11 18h9",
-  listas: "M8 4h12v13H8zM8 8H4v12h12v-3M11 8h6M11 12h6",
   catalogo: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   descontos: "M19 5L5 19M7.5 9.5a2 2 0 100-4 2 2 0 000 4zM16.5 18.5a2 2 0 100-4 2 2 0 000 4z",
   orcamento: "M5 20V10M12 20V4M19 20v-7",
-  faturas: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",
   lojas: "M3 5h2l2.5 10h10L20 8H6M9 20h.01M16 20h.01",
 };
 const raiz = document.getElementById("vista");
@@ -57,7 +55,7 @@ function desenhar(remoto = false) {
   raiz.innerHTML = v.desenhar(ui);
   v.depois?.(raiz, ui);
   document.getElementById("titulo").textContent = v.titulo;
-  nav.innerHTML = html`${NAV.map(([k, t]) => html`<button data-ir="${k}" ${k === ui.vista ? html`aria-current="page"` : ""}>
+  nav.innerHTML = html`${NAV.map(([k, t]) => html`<button data-ir="${k}" ${k === (ui.vista === "listas" ? "lista" : ui.vista) ? html`aria-current="page"` : ""}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TRACOS[k]}"/></svg>${t}</button>`)}`;
   if (foco) {
     const el = [...raiz.querySelectorAll("button,input,select")].find((x) => identidade(x) === foco);

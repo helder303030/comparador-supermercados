@@ -92,9 +92,11 @@ button.linha { cursor: pointer; }
 .loja::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--suave); }
 .loja.continente::before { background: var(--continente); } .loja.pingo-doce::before { background: var(--pingo-doce); } .loja.auchan::before { background: var(--auchan); }
 .selo { margin-left: auto; font-size: .8rem; padding: 3px 10px; border-radius: 99px; background: var(--acento); color: var(--sobre-acento); }
-.valores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: end; }
-.valores dt { font-size: .8rem; line-height: 1.25; color: var(--suave); }
-.valores dd { font-size: 1.15rem; font-weight: 700; }
+.valores > p, .valores > small { color: var(--suave); margin: 0; }
+.valores > b { display: block; font-size: 2rem; line-height: 1.25; }
+.valores details { border-top: 1px solid var(--linha); margin-top: 10px; }
+.valores summary { padding: 0; }
+.valores .contas.total { border: 0; padding: 8px 0; font-weight: 700; }
 .contas > div { display: flex; justify-content: space-between; padding: 4px 0; }
 .contas { border-bottom: 1px solid var(--linha); padding-bottom: 8px; }
 .nota { color: var(--suave); font-size: .92rem; }

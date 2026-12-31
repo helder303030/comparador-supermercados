@@ -97,7 +97,7 @@ export function desenhar(ui) {
   ${seccaoCartoes()}
   <section class="cartao"><h2>Como comparar</h2>
     <label class="campo"><span>A melhor loja é a que tem menor</span><select data-muda="criterio">
-      ${[["com_combustivel", "Custo líquido com combustível"], ["sem_combustivel", "Custo líquido sem combustível"], ["caixa", "Valor de Caixa"]]
+      ${[["com_combustivel", "Preço com todos os bónus"], ["sem_combustivel", "Preço com bónus, sem contar o combustível"], ["caixa", "Preço que pago na caixa"]]
         .map(([v, t]) => html`<option value="${v}" ${def.criterio_comparacao === v ? html`selected` : ""}>${t}</option>`)}</select></label>
     <p class="nota">Só vale a pena ir a duas lojas se poupar pelo menos ${euro(def.poupanca_minima_dividir ?? 0)}.</p>
     <div class="acoes"><button class="btn" data-acao="poupanca-minima">Alterar mínimo</button></div></section>`;

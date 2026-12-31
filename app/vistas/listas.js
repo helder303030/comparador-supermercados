@@ -11,7 +11,7 @@ export function desenhar() {
   const aberta = idAberta(estado);
   const listas = [...estado.db.listas].sort((a, b) => (b.id === aberta) - (a.id === aberta) || (a.gravada < b.gravada ? 1 : -1));
   const solta = estado.lista.length > 0 && !listaAberta(estado); // lista anterior a haver listas gravadas
-  return html`<div class="acoes"><button class="btn principal" data-acao="nova-lista">+ Nova lista</button></div>
+  return html`<div class="acoes"><button class="btn" data-ir="lista">‹ Lista</button><button class="btn principal" data-acao="nova-lista">+ Nova lista</button></div>
     ${listas.length || solta ? html`<ul class="listas">
       ${solta ? html`<li class="cartao"><button class="linha" data-ir="lista"><span><b>Lista atual</b><small>${artigos(estado.lista.length)} · por guardar</small></span><small>Editar ›</small></button></li>` : ""}
       ${listas.map((l) => html`<li class="cartao"><button class="linha" data-acao="abrir-lista" data-id="${l.id}">
@@ -27,9 +27,11 @@ export function desenhar() {
 /** Faixa no topo da lista de compras: que lista está aberta e quando foi gravada. */
 export function faixaLista() {
   const l = listaAberta(estado);
-  if (!l && !estado.lista.length) return html`<p class="nota">Lista nova</p>`;
-  return html`<div class="linha faixa"><span><b>${l ? nomeLista(l) : "Lista atual"}</b><small>${l ? `Gravada a ${dataHora(l.gravada)}` : "Por guardar"}</small></span>
-    <button class="btn" data-acao="nova-lista">Nova lista</button></div>`;
+  const n = estado.db.listas.length;
+  const guardadas = n ? html`<button class="btn" data-ir="listas">Guardadas (${n})</button>` : "";
+  if (!l && !estado.lista.length) return html`<div class="linha faixa"><span><b>Lista nova</b></span>${guardadas}</div>`;
+  return html`<div class="linha faixa"><span><b>${l ? nomeLista(l) : "Lista atual"}</b><small>${l ? `Gravada a ${dataHora(l.gravada)}` : "Por guardar"}</small></span></div>
+    <div class="barra dois"><button class="btn" data-acao="nova-lista">Nova lista</button>${guardadas}</div>`;
 }
 
 const formNome = (l, guardar) => abrirDialogo({

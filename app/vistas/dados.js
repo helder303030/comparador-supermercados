@@ -149,10 +149,12 @@ const conta = () => html`<p class="nota">${nuvem.email ? html`<b>${nuvem.email}<
 export const acoes = {
   entrar: async () => { const erro = await entrar(); if (erro) toast(erro); },
   religar: () => tentarDeNovo(),
-  dados: () => {
+  dados: (_, ui) => {
     const d = abrirDialogo({
       titulo: "Dados",
-      corpo: html`<h3>Sincronização</h3><div data-conta>${conta()}</div>
+      corpo: html`<h3>Faturas</h3><p class="nota">Compara o que pagaste com a tua lista.</p>
+        <button type="button" class="btn principal" data-op="faturas">Ver faturas${estado.db.faturas.length ? ` (${estado.db.faturas.length})` : ""}</button>
+        <h3>Sincronização</h3><div data-conta>${conta()}</div>
         <h3>Talão</h3><p class="nota">Atualiza os preços com o que pagaste.</p>
         <button type="button" class="btn" data-op="talao">Ler talão (PDF ou texto)</button>
         <h3>Artigos dos sites</h3><p class="nota">Códigos de barras, fotografias e preços que a app está a ler sozinha.</p>
@@ -172,6 +174,7 @@ export const acoes = {
           if (op === "sair") sair();
           if (op === "repetir") tentarDeNovo();
           if (op === "exportar") exportar();
+          if (op === "faturas") { fechar(); ui.ir("faturas"); }
           if (op === "talao") { fechar(); lerTalaoForm(); }
         });
         form.querySelector("[data-importar]").addEventListener("change", async (ev) => {

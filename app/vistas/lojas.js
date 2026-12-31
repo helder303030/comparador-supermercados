@@ -7,7 +7,7 @@ import { acoes as acoesCompra, riscar, tirarDoCarrinho } from "./compra.js";
 import { toast } from "../dialogos.js";
 import { planoPagamento, podeRegistar } from "./cartoes.js";
 import { esperaNaLoja, etiquetaOnde } from "./onde.js";
-import { faixaNaHora, oportunidades, semResultado, tresValores, qtdTexto } from "./orcamento.js";
+import { faixaNaHora, oportunidades, semResultado, valores, qtdTexto } from "./orcamento.js";
 
 export const titulo = "Lista por loja";
 export const precisaCalculo = true;
@@ -120,8 +120,8 @@ export function desenhar(ui) {
           ${porApanhar(l.loja, as.filter((a) => !estado.riscados[a.chave]))}
           ${carrinho(l.loja, feitos)}
           ${contas(r, l, i, as)}
-          ${tresValores(t)}
-          ${Math.abs(prateleira - t.valor_caixa) >= 0.01 ? html`<p class="nota">Na prateleira são ${euro(prateleira)}. O Valor de Caixa já conta com os cupões e a forma de pagamento.</p>` : ""}
+          ${valores(t, ui, `${l.loja}-${i}`)}
+          ${Math.abs(prateleira - t.valor_caixa) >= 0.01 ? html`<p class="nota">Na prateleira são ${euro(prateleira)}. O valor de cima já conta com os cupões e a forma de pagamento.</p>` : ""}
           ${t.patamares.filter((x) => x.blocos).length ? html`<p class="nota">Bónus: ${[t.patamares.reduce((s, x) => s + x.retorno_loja, 0), t.patamares.reduce((s, x) => s + x.retorno_combustivel, 0)]
             .map((v, k) => v && `${euro(v)} em ${k ? "combustível" : "loja"}`).filter(Boolean).join(" + ")}</p>` : ""}</div>`;
       })}
