@@ -9,9 +9,9 @@ test("pedido ao ChatGPT: numerado, com a marca e o artigo que já se conhece", (
   assert.match(t, /1\. Leite Meio-Gordo \(mais baratos por litro\)/);
   assert.match(t, /2\. Arroz agulha, só marca Continente .*inclui também "Arroz Agulha Continente"/);
   assert.match(t, /não mexas no carrinho/);
-  assert.match(t, /resposta incompleta serve/);
-  assert.doesNotMatch(t, /endereço/);
-  assert.ok(POR_PEDIDO <= 6);
+  assert.match(t, /abre os detalhes/, "sem isto os preços não vêm");
+  assert.match(t, /Não preciso de endereços/, "com isto recusou responder");
+  assert.equal(POR_PEDIDO, 4);
   assert.deepEqual(lerPedido(PEDIDO_INCOMPLETO).artigos, [], "a própria mensagem não se lê como resposta");
   assert.deepEqual(lerPedido(t).artigos, []);
 });
@@ -47,4 +47,16 @@ test("resposta do ChatGPT: sem endereço e com dados em falta", () => {
 2 | Arroz Agulha | Continente | 1 kg | 1,15 € | - | 1,15 €/kg`, [{ produto_id: "leite", variante: "Magro" }, { produto_id: "arroz", variante: null }]);
   assert.deepEqual(artigos.map((a) => [a.quem.produto_id, a.preco, a.endereco]), [["leite", 0.9, null], ["arroz", 1.15, null]]);
   assert.deepEqual(fora, []);
+});
+test("resposta do ChatGPT: a segunda verdadeira, com artigos vendidos a peso", () => {
+  const { artigos, fora } = lerPedido(`1 | Batata Vermelha Continente | Continente | Quant. mínima 510 g (3 un) | 1,69 € | - | 1,69 €/kg
+1 | Batata Doce Continente | Continente | Quant. mínima 440 g (1 un) | 2,59 € | 1,99 € | 1,99 €/kg
+2 | Bloco Sanitário Pinho Continente | Continente | emb. 3 un | 1,29 € | - | 0,43 €/un
+3 | Bolachas Wafer Baunilha Diet Nature Gullón | Gullón | emb. 180 g (3 un) | 2,44 € | - | 13,56 €/kg
+4 | Champô Anticaspa MYLABEL | MYLABEL | emb. 400 ml | 1,69 € | - | 4,23 €/l
+5
+1 | Peça com mínimo | X | Quant. mínima 500 g | 2,00 € | - | 4,00 €/kg
+1 | Batata Branca Média | Vitacress | - | - | - | -`);
+  assert.deepEqual(fora, []);
+  assert.deepEqual(artigos.map((a) => [a.preco, a.por_kg]), [[1.69, true], [1.99, true], [1.29, false], [2.44, false], [1.69, false], [2, false]]);
 });

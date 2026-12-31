@@ -3,8 +3,12 @@
 import { porMedida } from "./ofertas-lidas.js";
 import { marcaDoItem } from "./escolhas.js";
 
-/** Artigos por pedido: com 12 e a exigir o endereço de cada página, o ChatGPT pesquisou tudo e recusou-se a responder (31/12/2026). */
-export const POR_PEDIDO = 6;
+/**
+ * Artigos por pedido. Medido com o ChatGPT verdadeiro em 31/12/2026: 12 a exigir o endereço, recusou responder; 6 sem abrir os
+ * detalhes, vieram os nomes sem preço nenhum; 4 a abrir os detalhes de 2 produtos cada, 8 preços em 20 segundos.
+ */
+export const POR_PEDIDO = 4;
+const FORMATO = "número | nome | marca | quantidade da embalagem | preço normal | preço com promoção (ou -) | preço por kg, litro, dose, rolo ou unidade";
 const MEDIDA = { kg: "kg", L: "litro", dose: "dose", rolo: "rolo", un: "unidade" };
 
 /** `itens`: [{ item, produto, oferta }], de `porAtualizar`. */
@@ -13,17 +17,19 @@ export function escreverPedido(itens) {
     const marca = marcaDoItem(item, produto);
     return `${i + 1}. ${[produto.nome, item.variante].filter(Boolean).join(" ")}${marca ? `, só ${marca === "propria" ? "marca Continente" : `da marca ${marca}`}` : ""} (mais baratos por ${MEDIDA[produto.metrica] ?? "unidade"})${oferta?.nome ? `; inclui também "${oferta.nome}"` : ""}`;
   });
-  return `Vê no Continente o preço de hoje destes produtos. Para cada número, dá até 2 dos mais baratos por kg, litro, dose, rolo ou unidade. Basta uma pesquisa por produto: não precisas de abrir os detalhes de cada um.
+  return `Vê no Continente o preço de hoje destes produtos.
 ${linhas.join("\n")}
 
-Regras: não mexas no carrinho. Usa só preços que vieram do Continente e não inventes. Uma resposta incompleta serve: se faltar um dado, põe - nesse campo; se faltar um produto, salta esse número e responde com os outros. O preço com promoção é o que se paga na caixa: não contes descontos em saldo no Cartão Continente nem cupões.
+Como fazer: para cada número, faz uma pesquisa, escolhe 2 produtos que pareçam os mais baratos e abre os detalhes desses 2 para veres o preço. O preço é o mais importante: não respondas antes de o teres procurado nos detalhes.
+
+Regras: não mexas no carrinho. Usa só dados que vieram do Continente e não inventes. Se faltar outro dado, põe - nesse campo. Se um produto não tiver preço nem nos detalhes, salta-o e responde com os outros. Não preciso de endereços. O preço com promoção é o que se paga na caixa: não contes descontos em saldo no Cartão Continente nem cupões.
 Responde com um único bloco de código, uma linha por produto, sem mais texto, neste formato:
-número | nome | marca | quantidade da embalagem | preço normal | preço com promoção (ou -) | preço por kg, litro, dose, rolo ou unidade`;
+${FORMATO}`;
 }
-/** Para quando o ChatGPT pesquisou mas não quis dar a lista por lhe faltar alguma coisa. */
-export const PEDIDO_INCOMPLETO = `A lista incompleta serve. Mostra o que encontraste nas pesquisas que já fizeste, sem inventar: põe - nos dados que faltam e salta os produtos sem preço. Não preciso de endereços.
+/** Para quando o ChatGPT não quis dar a lista ou a deu sem preços. */
+export const PEDIDO_INCOMPLETO = `Faltam os preços. Abre os detalhes dos produtos que encontraste no Continente e diz o preço de cada um, sem inventar. Uma lista incompleta serve: põe - nos outros dados que faltem e salta só os produtos sem preço. Não preciso de endereços.
 Um único bloco de código, uma linha por produto, neste formato (número é o do meu pedido):
-número | nome | marca | quantidade da embalagem | preço normal | preço com promoção (ou -) | preço por kg, litro, dose, rolo ou unidade`;
+${FORMATO}`;
 
 const euros = (t) => { const m = String(t ?? "").match(/(\d+)(?:[.,](\d{1,2}))?\s*€|€\s*(\d+)(?:[.,](\d{1,2}))?/); return m ? Number(`${m[1] ?? m[3]}.${m[2] ?? m[4] ?? 0}`) : null; };
 const POR = { litro: "l", litros: "l", unidade: "un", unid: "un", doses: "dose", rolos: "rolo", quilo: "kg" };
@@ -44,7 +50,8 @@ export function lerPedido(texto, quem = []) {
     const preco = euros(promocao) ?? euros(normal);
     if (!(preco > 0 && preco < 10000)) continue;
     const por = porMedida(medida.replace(/\/\s*([a-z]+)/i, (t, u) => `/${POR[u.toLowerCase()] ?? u}`));
-    const ao_peso = /^(ao |a |vendido ao )?(kg|quilo|peso)\b/i.test(quantidade);
+    // "Quant. mínima 510 g (3 un) | 1,69 € | 1,69 €/kg": vende-se a peso, e o preço é o do kg.
+    const ao_peso = /^(ao |a |vendido ao )?(kg|quilo|peso)\b/i.test(quantidade) || (/m[ií]nim/i.test(quantidade) && por?.por === "kg" && Math.abs(por.valor - preco) < 0.006);
     if (por && !ao_peso && !confere(preco, quantidade, por)) { fora.push(nome); continue; }
     const endereco = link.match(/https:\/\/www\.continente\.pt\/produto\/[^\s"'<>)\]?#]+/)?.[0] ?? null;
     const id = endereco?.match(/-(\d{3,})\.html$/)?.[1] ?? `ia-${simples(`${nome} ${marca} ${quantidade}`).slice(0, 80)}`;
