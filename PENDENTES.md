@@ -95,6 +95,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Lista: perguntar antes de retirar um artigo e ícone que abre a página do artigo no site
 - [ ] Confirmar em telemóveis reais: câmara (Android e iPhone) e etiqueta da balança de cada loja (pedir foto de uma)
 - [x] Separador Faturas (regra 15): PDF e foto, comparar com a lista, acertar a lista
+- [x] Fazer uma lista a partir de um talão já pago (31/12/2026)
 - [ ] Faturas: confirmar com uma fatura do Auchan e com fotografias reais
 - [x] Tamanhos (regra 17): escolha nas bebidas e tamanho nas sugestões
 - [x] Leitura noturna de todos os artigos do Auchan e do Pingo Doce (`codigos.yml`)

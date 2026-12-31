@@ -196,7 +196,7 @@ export function sugerirProduto(nome, produtos) {
     const nota = certas / (base.length || 1) + (certas - 1) / 100; // em empate, o nome mais completo
     if (certas && nota >= 0.5 && (!melhor || nota > melhor.nota)) {
       const variante = p.variantes.find((v) => palavras(v).some((x) => alvo.some((a) => parecidas(a, x))));
-      melhor = { nota, produto_id: p.id, variante: variante ?? p.variante_padrao };
+      melhor = { nota, produto_id: p.id, variante: variante ?? p.variante_padrao, pelo_nome: !p.variantes.length || !!variante };
     }
   }
   return melhor;

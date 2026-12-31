@@ -29,7 +29,7 @@ export function faixaLista() {
   const l = listaAberta(estado);
   const n = estado.db.listas.length;
   const guardadas = n ? html`<button class="btn" data-ir="listas">Guardadas (${n})</button>` : "";
-  if (!l && !estado.lista.length) return html`<div class="linha faixa"><span><b>Lista nova</b></span>${guardadas}</div>`;
+  if (!l && !estado.lista.length) return html`<div class="linha faixa"><span><b>Lista nova</b></span>${guardadas}</div><button class="btn largo" data-ir="faturas">🧾 Fazer a lista com um talão</button>`;
   return html`<div class="linha faixa"><span><b>${l ? nomeLista(l) : "Lista atual"}</b><small>${l ? `Gravada a ${dataHora(l.gravada)}` : "Por guardar"}</small></span></div>
     <div class="barra dois"><button class="btn" data-acao="nova-lista">Nova lista</button>${guardadas}</div>`;
 }

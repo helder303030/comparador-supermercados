@@ -5,6 +5,7 @@ import { abrirDialogo, campo, escolha, toast } from "../dialogos.js";
 import { ofertas } from "../precos.js";
 import { idAberta } from "../listas.js";
 import { nomeLista } from "./listas.js";
+import { fazerLista } from "./talao-lista.js";
 import { marcarComprado } from "./onde.js";
 import { confirmarTalao } from "./dados.js";
 import { lerFicheiros } from "../ficheiro.js";
@@ -50,7 +51,7 @@ export function desenhar(ui) {
       return html`<li class="cartao"><button class="linha" data-acao="abrir-fatura" data-id="${x.id}"><span><b>${loja(x.loja).nome} · ${dataPt(x.data)}</b>
         <small>${quantos(x.artigos.length, "artigo", "artigos")}${x.talao != null ? ` · Talão ${x.talao + 1}` : ""}</small>
         <small class="${n === 0 ? "aberta" : ""}">${!c ? "A lista já não existe" : n ? `${quantos(n, "diferença", "diferenças")} por confirmar` : "✓ Certa com a lista"}</small></span><b>${euro(x.total ?? totais(x).artigos)}</b></button></li>`;
-    })}</ul>` : html`<p class="vazio">Carrega a fatura em PDF ou tira-lhe uma fotografia. A app lê os artigos e mostra o que não bate certo com a tua lista.</p>`}
+    })}</ul>` : html`<p class="vazio">Carrega a fatura em PDF ou tira-lhe uma fotografia. A app lê os artigos e mostra o que não bate certo com a tua lista. Também podes fazer uma lista nova com o que compraste.</p>`}
     <p class="nota">A leitura é feita no telemóvel. O PDF ou a fotografia não ficam guardados: só os artigos, as quantidades e os preços.</p>`;
 }
 
@@ -82,6 +83,7 @@ function detalhe(f, ui) {
         ${f.total != null && t.outros ? html`<div><small>Total da fatura</small><small>${euro(f.total)}</small></div>` : ""}
         ${c ? html`<p>${c.r.divergencias ? `${quantos(c.r.divergencias, "diferença", "diferenças")} para confirmares.` : "✓ A fatura está certa com a lista."}</p>` : ""}</div>
       ${Math.abs(t.porExplicar) >= 0.01 ? html`<p class="alerta">A soma dos artigos lidos não dá o total da fatura (diferença de ${euro(Math.abs(t.porExplicar))}). Pode haver uma linha mal lida: confere em “Corrigir leitura”.</p>` : ""}
+      <button class="btn principal largo" data-acao="lista-do-talao" data-id="${f.id}">🛒 Fazer lista com este talão</button>
       <div class="acoes"><button class="btn" data-acao="corrigir-leitura" data-id="${f.id}">Corrigir leitura</button><button class="btn" data-acao="fatura-lista" data-id="${f.id}">Lista e talão</button></div></section>`;
   if (!c) return html`${topo}${fim(f)}`;
   const { r } = c;
@@ -253,6 +255,7 @@ export const acoes = {
     ui.redesenhar();
     toast("Lista acertada pela fatura");
   },
+  "lista-do-talao": (el, ui) => { const f = faturaDe(estado, el.dataset.id); fazerLista(f, new Map([...sabidos(f), ...f.artigos.filter((a) => a.ligacao && !a.ligacao.startsWith("extra-")).map((a) => [a.nome, a.ligacao])]), ui); },
   "precos-da-fatura": (el) => { const f = faturaDe(estado, el.dataset.id); confirmarTalao(f.artigos, f.loja, f.data); },
   "apagar-fatura": (el, ui) => {
     if (!confirm("Apagar esta fatura? A lista fica como está.")) return;

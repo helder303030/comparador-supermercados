@@ -47,6 +47,12 @@ export function juntarFavoritos(e) {
   const tem = new Set(e.lista.map((i) => chaveProduto(i.produto_id, i.variante)));
   e.lista.push(...favoritos(e).filter((i) => !tem.has(chaveProduto(i.produto_id, i.variante))));
 }
+/** Lista nova com os artigos de um talão. A que estava aberta fica guardada. */
+export function listaDoTalao(e, itens, nome) {
+  novaLista(e);
+  e.lista.push(...itens);
+  guardarLista(e, nome);
+}
 export function novaComFavoritos(e) {
   novaLista(e);
   juntarFavoritos(e);
