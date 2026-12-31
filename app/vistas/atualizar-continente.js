@@ -4,7 +4,7 @@ import { estado, chaveItem } from "../estado.js";
 import { abrirDialogo, toast } from "../dialogos.js";
 import { imagemSegura } from "../precos.js";
 import { colarContinente, noChrome } from "./continente.js";
-import { POR_PEDIDO, escreverPedido, lerPedido, porAtualizar, precoDe } from "../../motor/index.js";
+import { PEDIDO_INCOMPLETO, POR_PEDIDO, escreverPedido, lerPedido, porAtualizar, precoDe } from "../../motor/index.js";
 
 // Por onde se vai, só neste telemóvel e só hoje: não é uma escolha. O preço guardado, esse, passa para todos.
 const CHAVE = "continente-abertos";
@@ -67,7 +67,7 @@ export function atualizarContinente(aoMudar = () => {}) {
         try { t = await navigator.clipboard.readText(); } catch { /* o telemóvel não deixa: cola-se à mão */ }
         if (lerPedido(t).artigos.length) return receber(t);
         form.querySelector("[data-caixa]").hidden = false;
-        d.erro(t ? "O que está copiado não tem preços. Copia a resposta do ChatGPT, ou cola-a na caixa." : "Cola a resposta na caixa e toca outra vez em “Colar resposta”.");
+        d.erro(t ? "O que está copiado não tem preços. Copia a resposta do ChatGPT. Se ele não deu preços, toca em “Não deu a lista?”." : "Cola a resposta na caixa e toca outra vez em “Colar resposta”.");
         caixa.focus();
       };
       const mostrar = () => {
@@ -84,6 +84,7 @@ export function atualizarContinente(aoMudar = () => {}) {
           <a class="btn largo" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">2. Abrir o ChatGPT</a>
           <p class="nota">Escreve <b>@</b>, escolhe <b>Continente</b>, cola o pedido e envia. Quando responder, copia a resposta e volta aqui.</p>
           <button type="button" class="btn largo ${pedido ? "principal" : ""}" data-colar-resposta>3. Colar resposta</button>
+          ${pedido ? html`<details><summary>Não deu a lista?</summary><p class="nota">Copia esta mensagem, cola-a na mesma conversa do ChatGPT e envia. Depois copia a resposta nova.</p><button type="button" class="btn largo" data-insistir>Copiar mensagem</button></details>` : ""}
           <label class="campo" data-caixa hidden><span>Cola aqui o texto</span><textarea name="resposta" rows="4"></textarea></label>`;
         form.querySelector("[data-fila]").innerHTML = !x ? "" : html`${x.visto >= 0 ? html`<p class="nota">Já os viste todos hoje: se algum não existe no Continente, podes fechar.</p>` : ""}
           <div class="topo-espera">${imagemSegura(x.oferta?.imagem) ? html`<div class="imagem"><img src="${x.oferta.imagem}" alt="" referrerpolicy="no-referrer"></div>` : html`<div class="imagem" aria-hidden="true">🛒</div>`}
@@ -98,6 +99,7 @@ export function atualizarContinente(aoMudar = () => {}) {
         const a = ev.target.closest("[data-abrir]");
         if (a) marcar(a.dataset.abrir);
         if (ev.target.closest("[data-copiar]")) copiar();
+        if (ev.target.closest("[data-insistir]")) navigator.clipboard.writeText(PEDIDO_INCOMPLETO).then(() => toast("Mensagem copiada. Cola-a na mesma conversa"), () => d.erro("O telemóvel não deixou copiar a mensagem."));
         if (ev.target.closest("[data-colar-resposta]")) colar();
         if (ev.target.closest("[data-saltar]")) { marcar(primeiro.k); mostrar(); }
         if (ev.target.closest("[data-atalho]")) { d.fechar(); colarContinente([], aoMudar, null, true); }

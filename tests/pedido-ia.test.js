@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { escreverPedido, lerPedido } from "../motor/index.js";
+import { PEDIDO_INCOMPLETO, POR_PEDIDO, escreverPedido, lerPedido } from "../motor/index.js";
 import { ofertasDe } from "../motor/ofertas-lidas.js";
 
 test("pedido ao ChatGPT: numerado, com a marca e o artigo que já se conhece", () => {
@@ -9,6 +9,11 @@ test("pedido ao ChatGPT: numerado, com a marca e o artigo que já se conhece", (
   assert.match(t, /1\. Leite Meio-Gordo \(mais baratos por litro\)/);
   assert.match(t, /2\. Arroz agulha, só marca Continente .*inclui também "Arroz Agulha Continente"/);
   assert.match(t, /não mexas no carrinho/);
+  assert.match(t, /resposta incompleta serve/);
+  assert.doesNotMatch(t, /endereço/);
+  assert.ok(POR_PEDIDO <= 6);
+  assert.deepEqual(lerPedido(PEDIDO_INCOMPLETO).artigos, [], "a própria mensagem não se lê como resposta");
+  assert.deepEqual(lerPedido(t).artigos, []);
 });
 test("resposta do ChatGPT: a verdadeira de 31/12/2026, sem números nem endereços", () => {
   const { artigos, fora } = lerPedido(`Leite Meio Gordo Açores com Tampa Rosca Continente | Continente | 1 L | 0,87 € | — | 0,87 €/L | Link
@@ -36,4 +41,10 @@ test("resposta do ChatGPT: números, tabela, ao peso, endereço e contas que nã
   assert.deepEqual([a.id, a.preco_normal, a.preco_imediato, a.embalagem.peso_kg], ["auto-continente-1234567-arroz", 1.15, null, 1]);
   const [b] = ofertasDe(artigos[1], [artigos[1].quem], produtos, "2026-12-31");
   assert.deepEqual([b.a_peso, b.preco_normal], [true, 0.99]);
+});
+test("resposta do ChatGPT: sem endereço e com dados em falta", () => {
+  const { artigos, fora } = lerPedido(`1 | Leite UHT Magro | Mimosa | 1 L | 1,00 € | 0,90 € | -
+2 | Arroz Agulha | Continente | 1 kg | 1,15 € | - | 1,15 €/kg`, [{ produto_id: "leite", variante: "Magro" }, { produto_id: "arroz", variante: null }]);
+  assert.deepEqual(artigos.map((a) => [a.quem.produto_id, a.preco, a.endereco]), [["leite", 0.9, null], ["arroz", 1.15, null]]);
+  assert.deepEqual(fora, []);
 });

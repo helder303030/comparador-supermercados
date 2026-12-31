@@ -3,8 +3,8 @@
 import { porMedida } from "./ofertas-lidas.js";
 import { marcaDoItem } from "./escolhas.js";
 
-/** Artigos por pedido: com mais, a resposta costuma vir cortada. */
-export const POR_PEDIDO = 12;
+/** Artigos por pedido: com 12 e a exigir o endereço de cada página, o ChatGPT pesquisou tudo e recusou-se a responder (31/12/2026). */
+export const POR_PEDIDO = 6;
 const MEDIDA = { kg: "kg", L: "litro", dose: "dose", rolo: "rolo", un: "unidade" };
 
 /** `itens`: [{ item, produto, oferta }], de `porAtualizar`. */
@@ -13,13 +13,17 @@ export function escreverPedido(itens) {
     const marca = marcaDoItem(item, produto);
     return `${i + 1}. ${[produto.nome, item.variante].filter(Boolean).join(" ")}${marca ? `, só ${marca === "propria" ? "marca Continente" : `da marca ${marca}`}` : ""} (mais baratos por ${MEDIDA[produto.metrica] ?? "unidade"})${oferta?.nome ? `; inclui também "${oferta.nome}"` : ""}`;
   });
-  return `Vê no Continente o preço de hoje destes produtos. Para cada número, dá os 3 mais baratos por kg, litro, dose, rolo ou unidade.
+  return `Vê no Continente o preço de hoje destes produtos. Para cada número, dá até 2 dos mais baratos por kg, litro, dose, rolo ou unidade. Basta uma pesquisa por produto: não precisas de abrir os detalhes de cada um.
 ${linhas.join("\n")}
 
-Regras: não mexas no carrinho. Usa só preços que vieram do Continente; se não encontrares, não inventes, deixa esse número de fora. O preço com promoção é o que se paga na caixa: não contes descontos em saldo no Cartão Continente nem cupões.
+Regras: não mexas no carrinho. Usa só preços que vieram do Continente e não inventes. Uma resposta incompleta serve: se faltar um dado, põe - nesse campo; se faltar um produto, salta esse número e responde com os outros. O preço com promoção é o que se paga na caixa: não contes descontos em saldo no Cartão Continente nem cupões.
 Responde com um único bloco de código, uma linha por produto, sem mais texto, neste formato:
-número | nome | marca | quantidade da embalagem | preço normal | preço com promoção (ou -) | preço por kg, litro, dose, rolo ou unidade | endereço completo da página`;
+número | nome | marca | quantidade da embalagem | preço normal | preço com promoção (ou -) | preço por kg, litro, dose, rolo ou unidade`;
 }
+/** Para quando o ChatGPT pesquisou mas não quis dar a lista por lhe faltar alguma coisa. */
+export const PEDIDO_INCOMPLETO = `A lista incompleta serve. Mostra o que encontraste nas pesquisas que já fizeste, sem inventar: põe - nos dados que faltam e salta os produtos sem preço. Não preciso de endereços.
+Um único bloco de código, uma linha por produto, neste formato (número é o do meu pedido):
+número | nome | marca | quantidade da embalagem | preço normal | preço com promoção (ou -) | preço por kg, litro, dose, rolo ou unidade`;
 
 const euros = (t) => { const m = String(t ?? "").match(/(\d+)(?:[.,](\d{1,2}))?\s*€|€\s*(\d+)(?:[.,](\d{1,2}))?/); return m ? Number(`${m[1] ?? m[3]}.${m[2] ?? m[4] ?? 0}`) : null; };
 const POR = { litro: "l", litros: "l", unidade: "un", unid: "un", doses: "dose", rolos: "rolo", quilo: "kg" };

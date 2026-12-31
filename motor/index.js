@@ -11,7 +11,7 @@ export { eMarcaPropria, lojasDoItem, marcaDoItem, marcaServe, podeNaLoja, tamanh
 export { chaveArtigo, comPrecoVisto, porConfirmar } from "./na-hora.js";
 export { avisosDeEspera, diasAte, itemDeEspera, promocoesDe, QUASE } from "./espera.js";
 export { codigoValido, comExtras, corrigirPreco, juntarPrecos, codigoSemPeso, tipoDaEtiqueta, lerCodigo, maisBaratos, pesar, pesavel, precoDe, precoPorKg, produtoDoExtra, semCompra } from "./compra.js";
-export { escreverPedido, lerPedido, POR_PEDIDO } from "./pedido-ia.js";
+export { escreverPedido, lerPedido, PEDIDO_INCOMPLETO, POR_PEDIDO } from "./pedido-ia.js";
 export { porAtualizar } from "./por-atualizar.js";
 export { nasLojas } from "./nas-lojas.js";
 export { equivalentes, parecenca } from "./equivalentes.js";
