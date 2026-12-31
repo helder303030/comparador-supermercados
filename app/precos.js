@@ -2,7 +2,7 @@
 // ficam neste aparelho e não entram na sincronização nem nos backups.
 import { estado, recalcular } from "./estado.js";
 import { hoje } from "./util.js";
-import { eIlha, naRegiao, artigosDoCodigo, completarEscorrido, lojaDaMarcaPropria, chaveArtigo, comPrecoVisto, eProprio, escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, ofertasPorNome, packsDe, podeNaLoja, prepararNomes, tamanhoDoItem, unidadeValida } from "../motor/index.js";
+import { eIlha, naRegiao, artigosDoCodigo, completarEscorrido, lojaDaMarcaPropria, chaveArtigo, comPrecoVisto, eProprio, escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, ofertasDaMarca, ofertasPorNome, packsDe, podeNaLoja, prepararNomes, tamanhoDoItem, unidadeValida } from "../motor/index.js";
 import { lerOpenFoodFacts } from "./leitura.js";
 
 const BASE = "https://raw.githubusercontent.com/helder303030/comparador-supermercados/precos/";
@@ -191,11 +191,17 @@ export function unidades(p, variante, atual) {
   if (memoPacks.de !== todas) Object.assign(memoPacks, { de: todas, mapa: Object.groupBy(todas.filter((o) => o.embalagem), (o) => `${o.produto_id}|${o.variante ?? ""}`) });
   return [...new Set([p.metrica, ...packsDe(memoPacks.mapa[`${p.id}|${variante ?? ""}`] ?? [], p.metrica), "emb", ...(unidadeValida(atual, p.metrica) ? [atual] : [])])];
 }
+/** Os da marca escolhida que já vieram com os preços do dia não entram duas vezes. */
+function semRepetir(proprias) {
+  if (!proprias.some((o) => o.da_marca)) return proprias;
+  const ja = new Set(lidos.ofertas.map((o) => o.id));
+  return proprias.filter((o) => !o.da_marca || !ja.has(o.id));
+}
 export function ofertas() {
   carregarRegioes();
   const proprias = ofertasProprias();
   if (memoria.db !== estado.db || memoria.lidas !== lidos.ofertas || memoria.regioes !== lidos.regioes || memoria.regiao !== regiaoAtual() || memoria.proprias !== proprias || memoria.vistos !== versaoVistos || memoria.dia !== hoje()) {
-    const autos = naRegiao(comVistos(proprias.length ? [...lidos.ofertas, ...proprias] : lidos.ofertas), lidos.regioes, regiaoAtual(), hoje(), "ofertas");
+    const autos = naRegiao(comVistos(proprias.length ? [...lidos.ofertas, ...semRepetir(proprias)] : lidos.ofertas), lidos.regioes, regiaoAtual(), hoje(), "ofertas");
     memoria = { db: estado.db, lidas: lidos.ofertas, regioes: lidos.regioes, regiao: regiaoAtual(), proprias, autos, vistos: versaoVistos, dia: hoje(), lista: juntarOfertas(estado.db, autos) };
   }
   return memoria.lista;
@@ -206,16 +212,23 @@ export const automaticas = () => { ofertas(); return memoria.autos; };
 // Produtos criados pela pessoa: os artigos encontram-se pelo nome, neste aparelho. O leitor dos sites não sabe quais são.
 const NADA = [];
 const nome = { db: null, prontos: null, chave: "", lista: NADA, aPreparar: false, tentou: 0 };
-const assinatura = (ps) => JSON.stringify(ps.map((p) => [p.id, p.nome, p.variantes, p.metrica, p.categoria, p.artigos_fora, p.artigos_juntos]));
+const assinatura = (ps, marcas) => JSON.stringify([ps.map((p) => [p.id, p.nome, p.variantes, p.metrica, p.categoria, p.artigos_fora, p.artigos_juntos, p.so_juntos]), marcas.map((x) => [x.produto.id, x.marca])]);
+/** Produtos do catálogo em que se escolheu uma marca, no produto ou só na lista. */
+function comMarca() {
+  const daLista = estado.lista.flatMap((i) => { const p = estado.db.produtos.find((x) => x.id === i.produto_id); return p && i.so_marca ? [{ produto: p, marca: i.so_marca }] : []; });
+  return [...estado.db.produtos.filter((p) => p.so_marca).map((p) => ({ produto: p, marca: p.so_marca })), ...daLista].filter((x) => !eProprio(x.produto));
+}
 function ofertasProprias() {
   if (!estado) return NADA;
   const ps = estado.db.produtos.filter((p) => eProprio(p) && p.nome);
-  if (!ps.length) return NADA;
+  const marcas = comMarca();
+  if (!ps.length && !marcas.length) return NADA;
   if (!nome.prontos || nome.gerado !== lidos.gerado) prepararProprias();
   if (nome.prontos && nome.db !== estado.db) {
     nome.db = estado.db;
-    const chave = assinatura(ps);
-    if (chave !== nome.chave) Object.assign(nome, { chave, lista: ofertasPorNome(ps, nome.prontos, lidos.artigos.gerado.slice(0, 10)) });
+    const chave = assinatura(ps, marcas);
+    if (chave !== nome.chave) Object.assign(nome, { chave, lista: [...ofertasPorNome(ps, nome.prontos, lidos.artigos.gerado.slice(0, 10)),
+      ...(marcas.length ? ofertasDaMarca(marcas, nome.prontos, new Map(estado.db.produtos.map((p) => [p.id, p])), lidos.artigos.gerado.slice(0, 10)).map((o) => ({ ...o, automatico: true, da_marca: true })) : [])] });
   }
   return nome.lista;
 }

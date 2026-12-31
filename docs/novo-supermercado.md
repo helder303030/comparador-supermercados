@@ -77,6 +77,7 @@ Se o site publicar códigos de barras, os ficheiros `ean/` só têm hoje o Aucha
 |---|---|
 | Ovos da marca Pingo Doce não apareciam: estavam em "As nossas marcas", sem corredor no endereço | secções de marca própria e de promoções; aí `motor/regras.js` reconhece só pelo nome |
 | "Vinagre de Vinho Branco" contava como vinho branco nos produtos criados | nomes onde o produto só aparece a seguir a outro: ver `INGREDIENTES` e `PARTES` em `motor/procura.js` |
+| Marca escolhida aparecia "sem preço": só vinham as 12 ofertas mais baratas da loja | `ofertasDaMarca` procura em todos os artigos, por isso os da loja nova têm de vir com endereço reconhecido por `motor/regras.js` |
 | Preço riscado que não era promoção ("PVPR" ou o preço da peça) | só conta como desconto se a loja cobrava mesmo o preço antigo |
 | Artigos ao quilo contados à unidade, ou fora da pesquisa | peixe, carne, fruta e queijo ao kg |
 | Preço por kg errado no site, vírgula fora do sítio, artigos a 0,01 € | comparar com o tamanho escrito no nome |

@@ -112,6 +112,7 @@ export function ofertasPorNome(produtos, artigos, hoje) {
     const servem = artigos.filter((a) => {
       if (fora.has(`${a.loja}|${a.id}`)) return false;
       if (juntos.has(`${a.loja}|${a.id}`)) return (a.preco_imediato ?? a.preco_normal) > 0;
+      if (p.so_juntos) return false; // "Só este artigo": nem outro tamanho nem o refil
       const w = palavrasDe(a);
       return comecaPor(a, w, alvo) && contem(w, alvo) && !oposto(a)
         && (animais || !ANIMAIS.test(a.url ?? ""));

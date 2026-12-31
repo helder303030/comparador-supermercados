@@ -44,9 +44,10 @@ export function parecenca(a, b) {
 
 /**
  * Por cada outra loja: { loja, artigo, mesma_marca, medida, valor }, com o mais barato por medida entre os mais parecidos.
+ * `mesmoTamanho`: quem quer só este artigo quer o do mesmo tamanho, se houver.
  * Um artigo sem nada parecido não aparece: é melhor não comparar do que comparar mal.
  */
-export function equivalentes(artigo, artigos) {
+export function equivalentes(artigo, artigos, { mesmoTamanho = false } = {}) {
   const meu = precosPorMedida(artigo);
   const medida = MEDIDAS.find((m) => meu[m]);
   if (!medida) return [];
@@ -65,7 +66,8 @@ export function equivalentes(artigo, artigos) {
   return Object.values(lojas).map((l) => {
     // Embalagens até ao dobro ou metade; só se não houver é que se olha para as outras.
     const perto = l.filter((x) => { const c = conteudo(x.artigo); return !tamanho || !c || (c / tamanho <= 2.05 && c / tamanho >= 0.48); });
-    const servem = perto.length ? perto : l;
+    const iguais = mesmoTamanho && tamanho ? l.filter((x) => Math.abs(conteudo(x.artigo) / tamanho - 1) <= 0.05) : [];
+    const servem = iguais.length ? iguais : perto.length ? perto : l;
     const melhor = Math.max(...servem.map((x) => x.grau));
     return servem.filter((x) => x.grau >= melhor - 0.12).reduce((a, b) => (b.valor < a.valor ? b : a));
   }).sort((a, b) => a.valor - b.valor);

@@ -88,8 +88,7 @@ export function criarOfertas(artigo, produtos, data) {
   return ofertasDe(artigo, artigo.url ? reconhecer(artigo.url) : reconhecerNome(artigo.nome), produtos, data);
 }
 /** O mesmo, quando já se sabe que produtos são: [{ produto_id, variante }]. */
-export function ofertasDe(artigo, quais, produtos, data) {
-  const c = lerConteudo(artigo);
+export function ofertasDe(artigo, quais, produtos, data, c = lerConteudo(artigo)) {
   if (!c) return [];
   return quais.flatMap(({ produto_id, variante }) => {
     const p = produtos.get(produto_id);
@@ -123,6 +122,24 @@ export function ofertasDe(artigo, quais, produtos, data) {
     return [{ id: `auto-${artigo.loja}-${artigo.id}-${p.id}`, loja: artigo.loja, produto_id: p.id, variante: p.variantes.length ? v : null,
       marca: artigo.marca ?? "", nome: artigo.nome, data, preco_normal: preco_normal ?? preco, preco_imediato: preco_normal ? preco : null, retorno_cartao: 0,
       embalagem, a_peso, ...(preco_kg && { preco_kg }), promocao_quantidade: null, esgotado: Boolean(artigo.esgotado), patrocinado: false, url: artigo.url, imagem: artigo.imagem ?? null }];
+  });
+}
+
+/**
+ * Produtos do catálogo de que a pessoa quer uma marca: só vêm lidas as ofertas mais baratas de cada loja, e a marca pode
+ * não estar entre elas. `pedidos`: [{ produto, marca }]; `artigos`: todos os das lojas.
+ */
+export function ofertasDaMarca(pedidos, artigos, produtos, data) {
+  const marcas = [...new Set(pedidos.map((x) => x.marca))];
+  const quer = new Set(pedidos.map((x) => `${x.produto.id}|${x.marca}`));
+  return artigos.flatMap((a) => {
+    const preco = a.preco_imediato ?? a.preco_normal;
+    if (!a.url || !(preco > 0)) return [];
+    const destas = marcas.filter((m) => marcaServe({ so_marca: m }, {}, a));
+    if (!destas.length) return [];
+    const quais = reconhecer(a.url).filter((r) => destas.some((m) => quer.has(`${r.produto_id}|${m}`)));
+    return quais.length ? ofertasDe({ ...a, preco, preco_normal: a.preco_imediato ? a.preco_normal : null }, quais, produtos, a.lido ?? data,
+      { embalagem: a.embalagem, a_peso: a.a_peso, garrafa: a.embalagem?.volume_l ? a.embalagem.volume_l / (a.embalagem.unidades || 1) : null }) : [];
   });
 }
 

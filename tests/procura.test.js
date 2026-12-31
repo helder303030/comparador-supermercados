@@ -172,3 +172,23 @@ test("produto criado: vinagre de vinho branco não é vinho, e o artigo lido é 
   assert.deepEqual(ids("Vinho branco"), ["2", "3", "5"], "um nome geral continua a comparar todos, sem o vinagre");
   assert.deepEqual(ids("Vinagre"), ["1", "4"]);
 });
+test("só este artigo: nem o refil nem outro tamanho; nas outras lojas, o do mesmo tamanho", async () => {
+  const { equivalentes, ofertasPorNome } = await import("../motor/index.js");
+  const a = (loja, id, nome, volume_l, preco_normal, preco_imediato = null) => ({ loja, id, nome, marca: "Elvive", preco_normal, preco_imediato, embalagem: { volume_l } });
+  const este = a("auchan", "1", "CHAMPÔ ELVIVE HIDRA HIALURÓNICO 400 ML", 0.4, 3.99);
+  const lojas = [este, a("auchan", "2", "CHAMPO ELVIVE REFILL HIDRA HIALURONICO 500ML", 0.5, 3.89), a("pingo-doce", "3", "Champô Elvive Hidra Hialurónico", 0.7, 11.49, 6.89), a("pingo-doce", "4", "Champô Elvive Hidra Hialurónico", 0.4, 6.59, 3.94)];
+  assert.equal(equivalentes(este, lojas)[0].artigo.id, "3", "o mais barato por litro");
+  assert.equal(equivalentes(este, lojas, { mesmoTamanho: true })[0].artigo.id, "4");
+  const p = { id: "p", nome: "Champô Elvive Hidra Hialurónico", metrica: "L", variantes: [], artigos_juntos: ["auchan|1", "pingo-doce|4"] };
+  const ids = (x) => ofertasPorNome([{ ...p, ...x }], lojas, "2026-12-31").map((o) => o.id.split("-").at(-2)).sort();
+  assert.deepEqual(ids({ so_juntos: true }), ["1", "4"]);
+  assert.equal(ids({}).length, 4);
+});
+test("marca escolhida num produto do catálogo: conta mesmo sem estar entre os mais baratos da loja", async () => {
+  const { ofertasDaMarca } = await import("../motor/index.js");
+  const champo = { id: "champo", nome: "Champô", metrica: "L", variantes: [] };
+  const url = "https://www.auchan.pt/pt/beleza-e-higiene/cabelo-e-coloracao/champo-tratamento/";
+  const a = (id, nome, marca, u) => ({ loja: "auchan", id, nome, marca, preco_normal: 3.99, preco_imediato: null, embalagem: { volume_l: 0.4 }, a_peso: false, url: `${url}${u}/${id}.html` });
+  const o = ofertasDaMarca([{ produto: champo, marca: "ELVIVE" }], [a("3427416", "CHAMPÔ ELVIVE HIDRA 400 ML", "ELVIVE", "champo-elvive-hidra-hialuronico-400-ml"), a("5", "CHAMPÔ COSMIA OVOS 400ML", "COSMIA", "champo-cosmia-ovos-400ml")], new Map([["champo", champo]]), "2026-12-31");
+  assert.deepEqual(o.map((x) => [x.id, x.preco_normal, x.embalagem.volume_l]), [["auto-auchan-3427416-champo", 3.99, 0.4]]);
+});
