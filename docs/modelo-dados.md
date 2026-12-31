@@ -59,6 +59,7 @@ Valores em euros nos dados; o motor calcula em cêntimos. Chave de preços: `pro
 
 - `listas`: `{ id, nome, criada, gravada, artigos, riscados }`, com data e hora em ISO/UTC (mostradas na hora de Lisboa). `nome` vazio = mostra-se a data de criação.
 - `definicoes.lista_aberta`: id da lista aberta, comum a todos os aparelhos. O conteúdo da lista aberta está sempre em `lista`; a cópia em `listas` atualiza-se em cada alteração e quando se troca de lista.
+- `definicoes.regiao`: `continente`, `madeira` ou `acores`; escolhe os folhetos que se veem e o aviso dos preços nas ilhas. Vazio até a pessoa escolher.
 - `definicoes.preco_na_hora`: `true` se a app deve confirmar os preços na página da loja ao usar a lista; comum a todos os aparelhos.
 
 ## Definições

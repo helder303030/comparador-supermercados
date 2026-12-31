@@ -32,7 +32,7 @@ async function identificar(codigo) {
 }
 /** "Cereais Corn Flakes Pingo Doce": com a marca, só encontra os desta. */
 const nomeProprio = (a) => [nomeCurto(a.nome), semAcentos(a.nome).includes(semAcentos(a.marca ?? "")) ? "" : nomeCurto(a.marca)].filter(Boolean).join(" ");
-function comArtigo(codigo, a) {
+export function comArtigo(codigo, a) {
   const o = ofertaDoArtigo(a);
   // Marca própria: fica este artigo, do seu supermercado e com a sua imagem, e não o produto geral ("Cereais").
   if (codigo && eMarcaPropria({ loja: a.loja, marca: a.marca })) {

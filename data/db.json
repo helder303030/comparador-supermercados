@@ -263,7 +263,8 @@
       "variantes": [
         "M",
         "L",
-        "XL"
+        "XL",
+        "M/L"
       ],
       "variante_padrao": "M",
       "usa_peso_escorrido": false,
@@ -279,7 +280,11 @@
       "quantidade_padrao": 0.2,
       "variantes": [
         "Flamengo",
-        "Light"
+        "Light",
+        "Gouda",
+        "Mozzarella",
+        "Cheddar",
+        "Edam"
       ],
       "variante_padrao": "Flamengo",
       "usa_peso_escorrido": false,
@@ -312,7 +317,8 @@
       "variantes": [
         "Natural",
         "Aromas",
-        "Grego"
+        "Grego",
+        "Pedaços"
       ],
       "variante_padrao": "Natural",
       "usa_peso_escorrido": false,
@@ -361,7 +367,14 @@
       "variantes": [
         "Laranja",
         "Maçã",
-        "Multifrutos"
+        "Multifrutos",
+        "Pêssego",
+        "Manga",
+        "Ananás",
+        "Pera",
+        "Maracujá",
+        "Tropical",
+        "Frutos vermelhos"
       ],
       "variante_padrao": "Laranja",
       "usa_peso_escorrido": false,
@@ -404,7 +417,8 @@
       "variantes": [
         "Novilho",
         "Mista",
-        "Porco"
+        "Porco",
+        "Peru"
       ],
       "variante_padrao": "Novilho",
       "usa_peso_escorrido": false,
@@ -483,7 +497,11 @@
         "Gala",
         "Golden",
         "Fuji",
-        "Pink Lady"
+        "Pink Lady",
+        "Reineta",
+        "Granny Smith",
+        "Bravo de Esmolfe",
+        "Starking"
       ],
       "variante_padrao": "Gala",
       "usa_peso_escorrido": false,
@@ -648,7 +666,8 @@
       "quantidade_padrao": 0.4,
       "variantes": [
         "Maria",
-        "Água e sal"
+        "Água e sal",
+        "Torrada"
       ],
       "variante_padrao": "Maria",
       "usa_peso_escorrido": false,
@@ -709,7 +728,8 @@
       "quantidade_padrao": 40,
       "variantes": [
         "Pastilhas",
-        "Gel"
+        "Gel",
+        "Pó"
       ],
       "variante_padrao": "Pastilhas",
       "usa_peso_escorrido": false,
@@ -753,7 +773,11 @@
       "variantes": [
         "30L",
         "50L",
-        "100L"
+        "100L",
+        "5L",
+        "10L",
+        "20L",
+        "120L"
       ],
       "variante_padrao": "30L",
       "usa_peso_escorrido": false,
@@ -808,7 +832,9 @@
       "quantidade_padrao": 0.05,
       "variantes": [
         "Roll-on",
-        "Spray"
+        "Spray",
+        "Stick",
+        "Creme"
       ],
       "variante_padrao": "Roll-on",
       "usa_peso_escorrido": false,
@@ -1582,7 +1608,8 @@
         "T3",
         "T4",
         "T5",
-        "T6"
+        "T6",
+        "T7"
       ],
       "variante_padrao": "T2",
       "usa_peso_escorrido": false,
@@ -2628,7 +2655,7 @@
         "teto_rigido": false
       }
     },
-    "catalogo_versao": 4
+    "catalogo_versao": 5
   },
   "cartoes": [],
   "movimentos": [],
@@ -2824,6 +2851,61 @@
         "feijao-verde-congelado": [
           "fruta-legumes",
           "congelados"
+        ]
+      }
+    },
+    {
+      "versao": 5,
+      "produtos": [],
+      "variantes": {
+        "ovos": [
+          "M/L"
+        ],
+        "queijo-fatiado": [
+          "Gouda",
+          "Mozzarella",
+          "Cheddar",
+          "Edam"
+        ],
+        "iogurtes": [
+          "Pedaços"
+        ],
+        "sumos": [
+          "Pêssego",
+          "Manga",
+          "Ananás",
+          "Pera",
+          "Maracujá",
+          "Tropical",
+          "Frutos vermelhos"
+        ],
+        "carne-picada": [
+          "Peru"
+        ],
+        "macas": [
+          "Reineta",
+          "Granny Smith",
+          "Bravo de Esmolfe",
+          "Starking"
+        ],
+        "bolachas": [
+          "Torrada"
+        ],
+        "detergente-maquina-loica": [
+          "Pó"
+        ],
+        "sacos-lixo": [
+          "5L",
+          "10L",
+          "20L",
+          "120L"
+        ],
+        "desodorizante": [
+          "Stick",
+          "Creme"
+        ],
+        "fraldas": [
+          "T7"
         ]
       }
     }

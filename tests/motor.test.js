@@ -529,7 +529,7 @@ test("ovos: a marca da loja reconhece-se sem corredor, M/L serve aos dois, e esc
   const pd = (n) => reconhecer(`https://www.pingodoce.pt/home/produtos/as-nossas-marcas/pingo-doce/${n}.html`).map((r) => `${r.produto_id}:${r.variante}`);
   assert.deepEqual(pd("ovos-de-solo-classe-m-pingo-doce-889028"), ["ovos:M"]);
   assert.deepEqual(pd("ovos-de-solo-classe-xl-pingo-doce-889029"), ["ovos:XL"]);
-  assert.deepEqual(pd("ovos-de-ar-livre-classe-m%2Fl-pingo-doce-889024"), ["ovos:M", "ovos:L"]);
+  assert.deepEqual(pd("ovos-de-ar-livre-classe-m%2Fl-pingo-doce-889024"), ["ovos:M/L", "ovos:M", "ovos:L"]);
   assert.deepEqual([...pd("ovos-de-codorniz-pingo-doce-469590"), ...pd("marmelada-sem-acucar-975486")], []);
   const ovo = (id, loja, nome, preco, unidades) => ({ id, loja, produto_id: "ovos", variante: "M", nome, marca: "", preco_normal: preco, embalagem: { unidades } });
   const db = nova([ovo("a", "auchan", "OVOS GALINHAS SOLO CLASSE M", 2.99, 12), ovo("b", PD, "Ovos Classe M", 6.35, 24)]);

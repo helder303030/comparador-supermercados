@@ -49,6 +49,11 @@ export async function carregarArtigos() {
   lidos.artigos = { gerado: d.gerado, artigos: d.artigos.map((a) => ({ ...a, imagem: imagemSegura(a.imagem) })) };
   lidos.todos = null;
 }
+/** Folhetos em vigor, com a região e os artigos que se conseguem ler. */
+export async function carregarFolhetos() {
+  const d = await pedir("folhetos.json").catch(() => guardado("folhetos.json"));
+  return Array.isArray(d?.folhetos) ? d.folhetos : null;
+}
 const lidosEm = {}; // loja → quando se foram buscar
 const nomes = {}; // loja → artigos da leitura noturna
 const HORAS_NOMES = 12;

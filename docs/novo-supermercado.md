@@ -74,6 +74,11 @@ Se o site publicar códigos de barras, os ficheiros `ean/` só têm hoje o Aucha
 | Congelados que não se encontravam por não o dizerem no nome | o corredor também conta |
 | Só apareciam embalagens grandes | têm de aparecer as pequenas |
 | Panos, esponjas, alumínio e película de fora | comparar o mapa do site com o que se lê, secção a secção |
+| Amaciador de 80 doses contado como 90, sacos de 20 como 22 | o preço por dose/unidade do site vem arredondado aos cêntimos: se bater certo com o número do nome, vale o do nome |
+| "22 + 12 GRÁTIS" lido como 12 gramas; "Nº4 KG" como 4 kg; "800G a 1200G" como 800 g | tirar os acentos antes de ler medidas; calibre não é peso |
+| Polpa de tomate em L de fora, por as outras serem em kg | 1 L conta como 1 kg |
+| Variedades que não se podiam escolher (T7, sacos de 20 L, leite "inteiro") | correr todas as variantes de `motor/regras.js` contra os artigos da loja e ver o que fica sem nenhuma |
+| Folhetos diferentes por região | ler a região do endereço ou do nome (`regiaoDe` em `mcp-server/folhetos.js`); os que são só imagens não dão preços |
 | Artigo sem tamanho escrito que desaparecia | aparece na mesma, sem preço por medida |
 | Página que não abria em iPhones antigos | nada de `(?<!` nem `(?<=`; iOS a partir do 15.4 |
 | Preços que só mudavam num telemóvel | tudo passa por `alterar()` e pelo Firestore |

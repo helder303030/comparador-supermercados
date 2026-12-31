@@ -1,10 +1,11 @@
 // Lê os preços do Pingo Doce e do Auchan e escreve um ficheiro só com preços de prateleira.
-// Uso: node mcp-server/recolher.js pasta  (escreve precos.json, artigos.json e historia.json, partindo dos que lá estiverem)
+// Uso: node mcp-server/recolher.js pasta  (escreve precos.json, artigos.json, historia.json e folhetos.json, partindo dos que lá estiverem)
 // O Continente fica de fora: recusa leituras automáticas, e isso respeita-se.
 import { readFile, writeFile } from "node:fs/promises";
 import { abrirSite } from "./rede.js";
 import { decifrar, lerPagina, lerProduto, REGRA_AUCHAN } from "./sites.js";
 import { eConsumivel, LOJAS as SECCOES } from "./codigos.js";
+import { lerFolhetos } from "./folhetos.js";
 import { reconhecer } from "../motor/regras.js";
 import { anotar, comHistoria } from "../motor/historia.js";
 import { completarEscorrido, criarArtigo, criarOfertas, escolher } from "../motor/ofertas-lidas.js";
@@ -16,6 +17,7 @@ const LOJAS = {
 const MAX_PAGINAS = 260; // por loja e por leitura
 const MAX_CORREDORES = 850; // todos os outros corredores de supermercado, também três vezes por dia
 const DIAS_GUARDADOS = 3; // até quando serve um preço da leitura noturna (codigos.js)
+const MAX_FOLHETO = 150; // artigos de folheto que os corredores não mostraram
 const BASTAM = 3;        // ofertas por produto + variante que já chegam para comparar
 const [pasta] = process.argv.slice(2);
 const saida = `${pasta}/precos.json`;
@@ -74,8 +76,22 @@ async function lerLoja(loja, { base, mapas, marca, barra }) {
   try {
     for (const [u] of outros) for (const a of lerPagina(loja, (await site.ler(u)) ?? "")) if (!artigos.has(a.id)) artigos.set(a.id, a);
   } catch (e) { console.log(`::warning::${loja}, outros corredores: ${e.message}`); }
-  // Os corredores só mostram os primeiros artigos. Os outros do catálogo vêm da leitura noturna.
   const noite = JSON.parse(await readFile(`${pasta}/estado-${loja}.json`, "utf8").catch(() => "{}"));
+  // Folhetos: o que lá está e ainda não se leu agora lê-se já, porque é o que está em promoção.
+  let folhetos = null;
+  try {
+    const f = await lerFolhetos(loja, site, hoje);
+    folhetos = f.folhetos;
+    for (const a of f.artigos) if (!artigos.has(a.id) && eConsumivel(a.url, SECCOES[loja])) artigos.set(a.id, a);
+    const faltam = [...new Set(folhetos.flatMap((x) => x.artigos ?? []))].filter((id) => !artigos.has(id) && noite[id]?.url).slice(0, MAX_FOLHETO);
+    for (const id of faltam) {
+      const html = await site.ler(noite[id].url);
+      const a = html && lerProduto(loja, html, noite[id].url);
+      if (a) artigos.set(a.id, a);
+    }
+    console.log(`${loja}: ${folhetos.length} folhetos, ${faltam.length} artigos lidos à parte`);
+  } catch (e) { console.log(`::warning::${loja}, folhetos: ${e.message}`); }
+  // Os corredores só mostram os primeiros artigos. Os outros do catálogo vêm da leitura noturna.
   const velho = new Date(Date.now() - DIAS_GUARDADOS * 864e5).toISOString().slice(0, 10);
   for (const a of Object.values(noite)) if (a.nome && a.lido > velho && !artigos.has(a.id) && reconhecer(a.url).length) {
     const incerto = loja === "auchan" && a.regra !== REGRA_AUCHAN;
@@ -83,7 +99,7 @@ async function lerLoja(loja, { base, mapas, marca, barra }) {
     artigos.set(a.id, { ...a, loja, ...(incerto && { preco_normal: null }) });
   }
   console.log(`${loja}: ${paginas.size} + ${outros.length} corredores, ${vistas.size} artigos à parte, ${artigos.size} artigos lidos`);
-  return { ofertas: ofertas(), artigos: [...artigos.values()].map(criarArtigo).filter(Boolean) };
+  return { folhetos, ofertas: ofertas(), artigos: [...artigos.values()].map(criarArtigo).filter(Boolean) };
 }
 
 const antes = async (f) => JSON.parse(await readFile(`${pasta}/${f}`, "utf8").catch(() => "null"));
@@ -114,5 +130,9 @@ const historia = anotar(await antes("historia.json"), artigos.filter((a) => loja
 await writeFile(`${pasta}/historia.json`, JSON.stringify(historia));
 await writeFile(saida, JSON.stringify({ versao: 1, gerado, lojas, ofertas: comHistoria(ofertas, historia, hoje) }));
 await writeFile(`${pasta}/artigos.json`, JSON.stringify({ versao: 1, gerado, artigos }));
-console.log(`${ofertas.length} ofertas, ${artigos.length} artigos`);
+// Se os folhetos de uma loja não se conseguiram ler, ficam os últimos que ainda estão em vigor.
+const folhetosAntes = (await antes("folhetos.json"))?.folhetos ?? [];
+const folhetos = Object.keys(LOJAS).flatMap((loja, i) => partes[i].folhetos ?? folhetosAntes.filter((f) => f.loja === loja && f.fim >= hoje));
+await writeFile(`${pasta}/folhetos.json`, JSON.stringify({ versao: 1, gerado, folhetos }));
+console.log(`${ofertas.length} ofertas, ${artigos.length} artigos, ${folhetos.length} folhetos`);
 if (!Object.values(lojas).some((l) => l.ok)) process.exitCode = 1;

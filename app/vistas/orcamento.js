@@ -7,6 +7,7 @@ import { toast } from "../dialogos.js";
 import { formPreco } from "./catalogo.js";
 import { colarContinente } from "./continente.js";
 import { etiquetaOnde } from "./onde.js";
+import { avisoDaRegiao } from "./folhetos.js";
 import { planoPagamento } from "./cartoes.js";
 
 export const titulo = "Orçamento";
@@ -118,7 +119,7 @@ export function desenhar(ui) {
   const vazio = semResultado();
   if (vazio) return vazio;
   const r = calculo.resultado;
-  return html`${faixaNaHora()}${lidosEm()}${recomendacao(r, ui)}${melhorPoupanca(r, ui)}
+  return html`${faixaNaHora()}${lidosEm()}${avisoDaRegiao()}${recomendacao(r, ui)}${melhorPoupanca(r, ui)}
     ${r.lojas.map((l) => html`<section class="cartao ${r.melhor_loja_unica === l.loja ? "melhor" : ""}">
       <h2 class="loja ${l.loja}">${loja(l.loja).nome}${r.melhor_loja_unica === l.loja && !l.fora.length ? html` <span class="selo">Mais barato</span>` : ""}</h2>
       ${l.linhas.length ? valores(l, ui, l.loja) : ""}

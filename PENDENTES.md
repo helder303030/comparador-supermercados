@@ -159,3 +159,11 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 ## Ideias para mais tarde
 
 - [ ] Cartão presente ACP também na Wells (por agora, só no Pingo Doce)
+
+## Medidas, variedades e folhetos (31/12/2026)
+
+- [x] Medidas conferidas em todas as embalagens lidas: arredondamentos, "GRÁTIS", calibres, sacos do lixo e polpa de tomate
+- [x] Variedades novas: ovos M/L, fraldas T7, sacos do lixo de 5 a 120 L, maçãs, queijos, sumos, iogurtes com pedaços…
+- [x] Folhetos do Pingo Doce e do Auchan por região (continente, Madeira, Açores), com os artigos e preços quando dá para ler
+- [ ] Folhetos da Madeira e dos Açores: são só imagens. Se passarem a trazer texto, os artigos entram sozinhos; os preços de lá não aparecem no site
+- [ ] O utilizador escolher a região em Descontos

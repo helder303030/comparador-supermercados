@@ -68,3 +68,18 @@ test("indisponíveis: de 2 em 2 dias, e as marcas próprias todos os dias", () =
   const fila = (horas) => porLer([`${m}/molho-marca/1.html`, `${m}/molho-auchan/2.html`], { 1: { lido: h(horas) }, 2: { lido: h(horas) } }, LOJAS.auchan).fila.map((x) => x.n);
   assert.deepEqual([fila(10), fila(24), fila(47)], [[], ["2"], ["1", "2"]]);
 });
+test("medidas: preços arredondados, GRÁTIS, sacos do lixo, calibres e polpa de tomate", async () => {
+  const { lerConteudo, ofertasDe, completarEscorrido } = await import("../motor/ofertas-lidas.js");
+  const e = (nome, preco, valor, por, medida) => lerConteudo({ nome, medida, preco, por_medida: valor && { valor, por } });
+  assert.equal(e("AMACIADOR COMFORT ESSÊNCIA PURE 105D", 4.49, 0.04, "dose").embalagem.doses, 105);
+  assert.equal(e("Toalhitas Bebé", 0.99, 0.01, "un", "72 Un").embalagem.unidades, 72);
+  assert.equal(e("PAPEL HIGIÉNICO SUAVE E RESISTENTE 2F 32R", 6.29, 0.2, "un").embalagem.rolos, 32);
+  assert.equal(e("DETERGENTE X 40 DOSES", 9.6, 0.48, "dose").embalagem.doses, 20, "muito diferente: vale o preço por dose do site");
+  assert.deepEqual(e("PENSO AUSONIA 34UN: 22 + 12 GRÁTIS", 6.65).embalagem, { unidades: 34 });
+  assert.deepEqual(e("SACO DE LIXO AUCHAN 30L 15UN", 1.25).embalagem, { unidades: 15 });
+  assert.ok(e("PESCADA CONGELADA CHILE:POSTA COZER Nº4 KG", 12.99, 4.29, "un").a_peso);
+  assert.ok(e("PESCADA CHILE 800G A 1200G", 11.99, 11.99, "un").a_peso);
+  const p = { id: "tomate-conserva", metrica: "kg", categoria: "mercearia", usa_peso_escorrido: true, variantes: ["Polpa"] };
+  const o = ofertasDe({ loja: "pingo-doce", id: "1", nome: "Polpa de Tomate", medida: "1 L", preco: 1.5 }, [{ produto_id: p.id, variante: "Polpa" }], new Map([[p.id, p]]), "2026-12-31");
+  assert.equal(completarEscorrido(o, [p])[0].embalagem.peso_escorrido_kg, 1);
+});

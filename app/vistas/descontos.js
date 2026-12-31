@@ -6,6 +6,7 @@ import { alvoDoCupao, lerCupao } from "../leitura.js";
 import { lerFicheiros } from "../ficheiro.js";
 import { carregarArtigos, carregarNomes, todosArtigos } from "../precos.js";
 import { aplicarForma } from "../pagamento.js";
+import { seccaoFolhetos, depois as depoisFolhetos, acoes as acoesFolhetos, mudancas as mudancasFolhetos } from "./folhetos.js";
 import { seccaoCartoes, formaPagamento, acoes as acoesCartoes, mudancas as mudancasCartoes } from "./cartoes.js";
 
 export const titulo = "Descontos";
@@ -64,7 +65,7 @@ function quantoGastar(l, p, x) {
 
 export function desenhar(ui) {
   const def = estado.db.definicoes;
-  return html`${estado.db.lojas.map((l) => {
+  return html`${seccaoFolhetos(ui)}${estado.db.lojas.map((l) => {
     const p = perfilDe(l.id);
     const promocoes = camadas(p).filter((c) => !c.d.modalidades && (c.k !== "a" || c.d.reduz_elegivel || c.d.modo === "valor"));
     const guardados = estado.db.perfis.filter((y) => y.loja === l.id);
@@ -299,6 +300,8 @@ function formCupao(c, lojaId, print = null, depois = () => {}) {
 
 const mudarCarregamento = (el, f) => alterar((e) => f(e.db.perfis.find((p) => p.id === el.dataset.perfil).camada_c.percentagens[el.dataset.i]));
 
+export const depois = depoisFolhetos;
+
 export const acoes = {
   carregar: (el) => mudarCarregamento(el, (d) => {
     const m = d.modalidades.find((x) => x.carregamento === Number(el.dataset.v));
@@ -309,6 +312,7 @@ export const acoes = {
   }),
   "usar-sugestao": (el) => alterar((e) => { e.db.definicoes.lojas[el.dataset.loja].teto_compras = Number(el.dataset.v); }),
   ...acoesCartoes,
+  ...acoesFolhetos,
   "editar-perfil": (el) => { const p = estado.db.perfis.find((x) => x.id === el.dataset.id); formPerfil(p, p.loja); },
   "novo-cupao": (el) => formCupao(null, el.dataset.loja),
   "editar-cupao": (el) => { const c = estado.db.cupoes.find((x) => x.id === el.dataset.id); formCupao(c, c.loja); },
@@ -344,6 +348,7 @@ export const mudancas = {
   },
   excesso: (el) => alterar((e) => { e.db.definicoes.lojas[el.dataset.loja].teto_rigido = !!el.value; }),
   ...mudancasCartoes,
+  ...mudancasFolhetos,
   perfil: (el) => alterar((e) => { e.db.definicoes.perfis_ativos[el.dataset.loja] = el.value; }),
   camada: (el) => alterar((e) => {
     listaDe(e.db.perfis.find((p) => p.id === el.dataset.perfil), el.dataset.c)[el.dataset.i].ativo = el.checked;
