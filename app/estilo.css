@@ -226,6 +226,7 @@ a.linha { color: inherit; text-decoration: none; }
 .contas-loja > div:first-child b { font-size: 1.3rem; }
 .contas-loja p { color: var(--suave); font-size: .92rem; }
 .contas-loja.certas { background: var(--tom); border-color: transparent; } .contas-loja.certas p { color: var(--acento); font-weight: 650; }
+.quantos:not([hidden]) { display: flex; align-items: end; gap: 8px; } .quantos .campo { flex: 1; min-width: 0; } .quantos .btn { flex: none; }
 .modos { width: 100%; margin: 0; padding: 0; border: 0; } .modos legend { padding: 0; font-weight: 650; }
 input[type=radio] { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--acento); }
 .total b { font-size: 1.3rem; } .total small { margin-left: 6px; }
