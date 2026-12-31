@@ -276,7 +276,7 @@ const LOJA = [["Cápsulas de Café Dolce Gusto Buondi", "Nescafé Dolce Gusto"],
 test("lerCupao lê o print de um cupão específico, com loja, datas, marca e 1.ª compra", () => {
   const { categorias } = semente();
   assert.deepEqual(lerCupao(PRINT, categorias, "2026-12-31"),
-    { loja: "pingo-doce", valor: 10, tipo: "percentagem_imediato", validade: "2027-01-04", desde: "2026-12-29", acumula: true, uma_vez: true });
+    { loja: "pingo-doce", valor: 10, tipo: "percentagem_cartao", tipo_suposto: true, validade: "2027-01-04", desde: "2026-12-29", acumula: true, uma_vez: true });
   assert.deepEqual(alvoDoCupao(PRINT, LOJA), { marca: "Nescafé Dolce Gusto" });
 });
 test("lerCupao: outros feitios de cupão", () => {
@@ -286,7 +286,8 @@ test("lerCupao: outros feitios de cupão", () => {
   assert.equal(ler("5% até 28/12").validade, "2026-12-28");
   assert.deepEqual([ler("25% em cartão. Não acumulável com outras promoções").acumula, ler("25% em cartão").tipo], [false, "percentagem_cartao"]);
   assert.equal(ler("Desconto de 2€ em Iogurtes. Limitado a 3 unidades por cartão").limite, "Limitado a 3 unidades por cartão");
-  assert.equal(ler("Apresente o cartão. 15% de desconto em champôs").tipo, "percentagem_imediato");
+  assert.equal(ler("15% de desconto direto em champôs").tipo, "percentagem_imediato");
+  assert.equal(ler("Apresente o cartão. 15% de desconto em champôs").tipo_suposto, true);
   assert.deepEqual(alvoDoCupao("20% em Iogurtes Danone", LOJA), { marca: "Danone", nome: "iogurtes" });
   assert.deepEqual(alvoDoCupao("20% em queijo flamengo", LOJA), { nome: "queijo flamengo" });
   assert.equal(alvoDoCupao("5€ em compras de 30€", LOJA), null);

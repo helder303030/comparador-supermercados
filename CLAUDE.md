@@ -54,7 +54,7 @@ PWA mobile-first (GitHub Pages) + Servidor MCP local (Node.js + Playwright) para
    - Poupa Mais 3€/30€: 3€ em combustível por cada 30€ elegíveis completos, por talão.
    - Só contam blocos completos. `repetir_a_cada_patamar` define se o bónus se repete e `max_por_cartao` limita-o por talão.
 7. **Cupões:** cupões com `acumula: false` não se somam; testar automaticamente e aplicar apenas o melhor. Cada cupão é usado num só talão.
-   - **Print de um cupão** (pedido em 31/12/2026): em Descontos, "Ler print do cupão" lê a imagem no próprio telemóvel (`lerCupao` e `alvoDoCupao`, em `app/leitura.js`): loja, desconto, datas, mínimo, se acumula, "1.ª compra" e a marca ou o artigo certo. Mostra os artigos que apanha e a pessoa confirma sempre. "Até 25%" é a promoção que já está no preço; o cupão é só o "10% extra".
+   - **Print de um cupão** (pedido em 31/12/2026): em Descontos, "Ler print do cupão" lê a imagem no próprio telemóvel (`lerCupao` e `alvoDoCupao`, em `app/leitura.js`): loja, desconto, datas, mínimo, se acumula, "1.ª compra" e a marca ou o artigo certo. Mostra os artigos que apanha e a pessoa confirma sempre. "Até 25%" é a promoção que já está no preço; o cupão é só o "10% extra". Por norma o desconto é **em cartão** (31/12/2026): só fica imediato se o cupão o disser.
 8. **Preços sempre atualizados:** é a regra que dá utilidade à app (30/12/2026). Tudo o que se usa na lista atualiza-se sozinho todos os dias, e um preço com mais de um dia nunca passa por atual: aparece a data e "confirma na prateleira".
    - **Nada hardcoded:** todos os descontos, perfis, cupões ativos e tetos por loja são dinâmicos.
 9. **Regras anti-artimanhas:**

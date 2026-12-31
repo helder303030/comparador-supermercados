@@ -221,12 +221,13 @@ async function lerPrints(ficheiros, lojaDaqui) {
 function formCupao(c, lojaId, print = null, depois = () => {}) {
   const lido = print?.lido;
   const falta = lido && [!lido.valor && "o valor do desconto", !lido.ambito && "a que artigos se aplica", !lido.validade && "até quando vale"].filter(Boolean);
-  const x = c ?? { ambito: "loja_inteira", tipo: lido ? "percentagem_imediato" : "percentagem_cartao", acumula: false, ...lido };
+  const x = c ?? { ambito: "loja_inteira", tipo: "percentagem_cartao", acumula: false, ...lido };
   const alvo = x.ambito === "produto_especifico" ? x.alvo : {};
   abrirDialogo({
     titulo: `${c ? "Editar" : "Novo"} cupão · ${loja(lojaId).nome}`,
     corpo: html`${print ? html`<p class="${falta.length ? "alerta" : "nota"}">${falta.length ? `Não percebi ${falta.join(" nem ")}. Confirma no cupão.` : "Foi isto que li. Compara com o cupão antes de guardar."}</p>
         ${lido.loja ? "" : html`<p class="alerta">Não vi de que supermercado é. Fica no ${loja(lojaId).nome}; se não for, fecha e lê-o no outro.</p>`}
+        ${lido.tipo_suposto ? html`<p class="nota">O cupão não diz como recebes o desconto. Pus em cartão, que é o habitual; se for logo na caixa, muda em “Tipo”.</p>` : ""}
         ${lido.limite ? html`<p class="alerta">O cupão tem um limite que a app não consegue contar: “${lido.limite}”.</p>` : ""}` : c ? "" : html`<label class="campo"><span>Colar o texto do cupão <small>(opcional)</small></span><textarea name="texto" rows="2" placeholder="Ex.: 5€ em cartão em compras ≥ 30€, até 15/01"></textarea>
         <small>Preenche os campos abaixo. Confirma sempre antes de guardar.</small></label>`}
       <div class="lado">${campo("Valor", "valor", x.valor, { tipo: "numero" })}${escolha("Tipo", "tipo", TIPOS, x.tipo)}</div>

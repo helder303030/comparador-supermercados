@@ -239,7 +239,11 @@ export function lerCupao(texto, categorias, hoje) {
   const fixo = semMin.match(/(\d+(?:[.,]\d+)?)\s*(?:€|eur)/i);
   if (perc || fixo) {
     c.valor = lerNumero((perc ?? fixo)[1]);
-    c.tipo = `${perc ? "percentagem" : "valor_fixo"}_${/em cart[aã]o|no cart[aã]o|em saldo|acumul\w* (em|no) (saldo|cart)/i.test(diz) ? "cartao" : "imediato"}`;
+// Por norma o desconto vai para o cartão: só é imediato se o cupão o disser.
+    const cartao = /(em|no|para o|de) cart[aã]o|em saldo|acumul\w* (em|no) (saldo|cart)/i.test(diz);
+    const imediato = !cartao && /imediat|diret[oa]|(na|em) caixa|no ato|no tal[aã]o/i.test(diz);
+    c.tipo = `${perc ? "percentagem" : "valor_fixo"}_${imediato ? "imediato" : "cartao"}`;
+    if (!cartao && !imediato) c.tipo_suposto = true;
   }
   const entre = t.match(new RegExp(`${DIA} ?(?:a|at[eé]|e|-|–) ?${DIA}`, "i"));
   if (entre) {
