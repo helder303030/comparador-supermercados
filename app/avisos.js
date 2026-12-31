@@ -8,7 +8,7 @@ const PODE = "serviceWorker" in navigator && "Notification" in window && "period
 export const avisos = { fase: PODE ? "desligados" : "sem_suporte" };
 let relogio;
 
-export const registarSw = () => (PODE ? navigator.serviceWorker.register("sw-avisos.js", { type: "module" }) : navigator.serviceWorker?.register("sw.js"));
+export const registarSw = () => (PODE ? navigator.serviceWorker.register("sw-avisos.js", { type: "module", updateViaCache: "none" }) : navigator.serviceWorker?.register("sw.js", { updateViaCache: "none" }));
 
 /** Deixa ao service worker o que há para vigiar. O que a app já mostrou não volta a ser avisado. */
 async function guardarVigia() {

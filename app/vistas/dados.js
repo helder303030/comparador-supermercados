@@ -1,3 +1,4 @@
+import { versao } from "../versao.js";
 import { html, euro, dataPt, hoje, numero, uid, novoId, nomeCompleto } from "../util.js";
 import { estado, alterar, substituir, normalizar, juntar, categorias, produto, gravarOferta } from "../estado.js";
 import { abrirDialogo, campo, escolha, valorNumero, toast } from "../dialogos.js";
@@ -162,11 +163,12 @@ export const acoes = {
         <h3>Cópia de segurança</h3><p class="nota">Guarda um ficheiro com tudo. Exporta de vez em quando.</p>
         <div class="acoes"><button type="button" class="btn" data-op="exportar">Exportar</button>
           <label class="btn">Importar<input type="file" accept="application/json,.json" class="escondido" data-importar></label></div>
-        <p class="nota">${estado.db.produtos.length} produtos · ${estado.db.ofertas.length} preços · ${estado.db.historico.length} registos no histórico</p>`,
+        <p class="nota">${estado.db.produtos.length} produtos · ${estado.db.ofertas.length} preços · ${estado.db.historico.length} registos no histórico<span data-versao></span></p>`,
       aoAbrir: (form, { erro, fechar }) => {
         const redesenhar = () => { form.querySelector("[data-conta]").innerHTML = conta(); };
         const parar = aoMudarNuvem(redesenhar);
         progressoDaLeitura().catch(() => []).then((l) => { form.querySelector("[data-leitura]").innerHTML = mostrarLeitura(l); });
+        versao().then((v) => { if (v) form.querySelector("[data-versao]").textContent = ` · versão ${v} da app`; }).catch(() => {});
         form.closest("dialog").addEventListener("close", parar);
         form.addEventListener("click", async (ev) => {
           const op = ev.target.closest("[data-op]")?.dataset.op;

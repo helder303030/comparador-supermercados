@@ -29,7 +29,7 @@ export function confirmarCodigo({ codigo, artigo = {}, p = null, variante = null
   const guardado = estado.db.codigos.find((x) => x.id === codigo);
   const propria0 = daLoja ?? (artigo.loja && eMarcaPropria({ loja: artigo.loja, marca: artigo.marca }) ? artigo.loja : "");
   const partes = partesDaEmbalagem(artigo.embalagem, artigo.a_peso);
-  if (partes.valor == null && !artigo.a_peso) partes.unidade = adivinharProduto(artigo.nome ?? "", categorias()).metrica;
+  if (partes.valor == null && !artigo.a_peso) partes.unidade = { kg: "g" }[adivinharProduto(artigo.nome ?? "", categorias()).metrica] ?? adivinharProduto(artigo.nome, categorias()).metrica;
   const palpites = reconhecerNome(artigo.nome ?? "").filter((x) => produto(x.produto_id));
   const p0 = p ?? (propria0 ? comNome(nomeProprio(artigo)) : palpites[0] && produto(palpites[0].produto_id)) ?? null;
   const primeiros = [...new Set([p0?.id, ...palpites.map((x) => x.produto_id)].filter(Boolean))];

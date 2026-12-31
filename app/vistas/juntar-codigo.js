@@ -34,6 +34,9 @@ async function identificar(codigo, so) {
   const f = await nomeDoCodigo(codigo);
   const propria = marcaPropriaDoCodigo(codigo, f);
   if (so && f?.nome) return confirmar({ codigo, artigo: { nome: f.nome, marca: f.marca, ...lerTamanho(f.tamanho) }, daLoja: propria?.loja ?? "", nota: "Dados da lista pública Open Food Facts, escrita por qualquer pessoa: confirma tudo." });
+  // Ninguém conhece este código: fica logo o ecrã para dizer o que é, de que marca, tamanho e supermercado.
+  if (so) return confirmar({ codigo, artigo: { nome: c?.nome ?? "", marca: f?.marca || (propria && loja(propria.loja).nome) || "" }, daLoja: propria?.loja ?? "",
+    nota: propria ? `Ainda não conheço este código, mas é de marca própria do ${loja(propria.loja).nome}. Escreve o que diz na embalagem.` : "Ainda não conheço este código. Escreve o que diz na embalagem, ou procura-o nas lojas." });
   const nota = f?.nome ? `Segundo a Open Food Facts, este código é de “${[f.nome, f.marca, f.tamanho].filter(Boolean).join(" · ")}”. Confirma o produto uma vez e fica guardado para as próximas.`
     : propria ? `É de marca própria do ${loja(propria.loja).nome}, mas não sei que produto é. Escolhe-o uma vez e fica guardado para as próximas.`
       : `Li o código ${codigo}, mas ainda não o conheço. Escolhe o produto uma vez e fica guardado para as próximas.`;

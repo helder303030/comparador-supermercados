@@ -19,6 +19,7 @@ import * as procurar from "./vistas/procurar.js";
 import { iniciarPrecos, refrescarPrecos } from "./precos.js";
 import { iniciarAvisos, registarSw } from "./avisos.js";
 import { vigiarImagens } from "./imagem.js";
+import { vigiarVersao, vistaAnterior } from "./versao.js";
 import * as dados from "./vistas/dados.js";
 
 const VISTAS = { lista, listas, catalogo, descontos, orcamento, lojas, faturas, procurar };
@@ -34,7 +35,8 @@ const raiz = document.getElementById("vista");
 const nav = document.getElementById("nav");
 const acoes = Object.assign({}, ...Object.values(VISTAS).map((v) => v.acoes), dados.acoes);
 const mudancas = Object.assign({}, ...Object.values(VISTAS).map((v) => v.mudancas));
-const ui = { vista: "lista", produto: null, plano: "recomendado", abertos: new Set(), corredor: "", pesquisa: "",
+const anterior = vistaAnterior();
+const ui = { vista: VISTAS[anterior] ? anterior : "lista", produto: null, plano: "recomendado", abertos: new Set(), corredor: "", pesquisa: "",
   redesenhar: () => desenhar(), ir };
 
 const identidade = (el) => el && el !== document.body && raiz.contains(el) ? JSON.stringify({ ...el.dataset, id2: el.id }) : null;
@@ -165,5 +167,7 @@ try {
 const botaoDados = document.querySelector("[data-acao=dados]");
 aoMudarNuvem(() => { botaoDados.dataset.fase = nuvem.fase; document.getElementById("ligacao").innerHTML = dados.faixaLigacao(); quandoPronta(); });
 if (estado) { iniciarNuvem(); vigiarImagens(raiz); iniciarPrecos(); iniciarNaHora(); }
-registarSw()?.catch(() => {});
+const registo = registarSw();
+registo?.catch(() => {});
+if (registo) vigiarVersao(registo, () => ui.vista);
 if (estado) iniciarAvisos(() => desenhar(true)).catch(() => {});

@@ -306,3 +306,9 @@ test("confirmar um código: o tamanho escrito volta a dar a mesma embalagem", as
   assert.deepEqual(lerTamanho("6 x 330 ml").embalagem, { unidades: 6, volume_l: 1.98 });
   assert.deepEqual(lerTamanho(""), {});
 });
+
+test("os dois ficheiros do service worker têm a mesma versão", async () => {
+  const { readFileSync } = await import("node:fs");
+  const ler = (f, r) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8").match(r)[1];
+  assert.equal(ler("sw.js", /comparador-v(\d+)/), ler("sw-avisos.js", /sw\.js\?v=(\d+)/));
+});
