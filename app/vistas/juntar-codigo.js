@@ -2,9 +2,9 @@
 import { html, euro, hoje, nomeCompleto, NOME_UNIDADE, nomeUnidade, novoId, numero, semAcentos, tamanho } from "../util.js";
 import { estado, alterar, categorias, chaveItem, loja, novoItem, produto } from "../estado.js";
 import { abrirDialogo, campo, escolha, visto, valorNumero, toast } from "../dialogos.js";
-import { artigoDoCodigo, carregarArtigos, carregarNomes, todosArtigos, unidades } from "../precos.js";
+import { artigoDoCodigo, nomeDoCodigo, carregarArtigos, carregarNomes, todosArtigos, unidades } from "../precos.js";
 import { vigiarImagens } from "../imagem.js";
-import { adivinharProduto, nomeCurto } from "../leitura.js";
+import { adivinharProduto, encurtarAte, nomeCurto } from "../leitura.js";
 import { filtrarProdutos } from "./corredores.js";
 import { lerCodigoDeBarras } from "./leitor.js";
 import { foto, ofertaDoArtigo } from "./compra.js";
@@ -22,6 +22,8 @@ async function identificar(codigo) {
   const a = await artigoDoCodigo(codigo).catch(() => null);
   if (a) return comArtigo(codigo, a);
   if (c?.nome) return formJuntar({ codigo, artigo: Object.values(c.em ?? {})[0] ?? { nome: c.nome } });
+  const f = await nomeDoCodigo(codigo);
+  if (f) return escolher(codigo, `Segundo a Open Food Facts, este código é de “${[f.nome, f.marca, f.tamanho].filter(Boolean).join(" · ")}”. Confirma o produto uma vez e fica guardado para as próximas.`, f.nome);
   escolher(codigo, `Li o código ${codigo}, mas ainda não o conheço. Escolhe o produto uma vez e fica guardado para as próximas.`);
 }
 function comArtigo(codigo, a) {
@@ -30,21 +32,26 @@ function comArtigo(codigo, a) {
 }
 
 /** Escolher pelo nome, entre os produtos da app e os artigos das lojas. */
-function escolher(codigo, nota) {
+function escolher(codigo, nota, palpite = "") {
   let mostrados = [];
+  const daApp = (t) => {
+    const alvo = semAcentos(t).split(/\s+/);
+    return estado.db.produtos.filter((p) => alvo.every((x) => semAcentos(`${p.nome} ${p.variantes.join(" ")}`).includes(x)))
+      .sort((a, b) => semAcentos(b.nome).startsWith(alvo[0]) - semAcentos(a.nome).startsWith(alvo[0])).slice(0, 6);
+  };
+  const dasLojas = (t) => sugerir(todosArtigos(), t, 12);
   abrirDialogo({
     titulo: "Que produto é este?",
     corpo: html`<p class="nota">${nota}</p>
-      <label class="campo"><span>Nome do produto</span><input type="search" name="termo" autocomplete="off" placeholder="Ex.: iogurte grego"></label>
+      <label class="campo"><span>Nome do produto</span><input type="search" name="termo" autocomplete="off" placeholder="Ex.: iogurte grego" value="${palpite}"></label>
       <div data-lista></div><button type="button" class="btn largo" data-novo>Não está aqui: criar produto</button>`,
     aoAbrir: (form, d) => {
       vigiarImagens(form);
       const mostrar = () => {
         const t = form.elements.termo.value.trim();
-        const alvo = semAcentos(t).split(/\s+/);
-        const meus = t.length > 1 ? estado.db.produtos.filter((p) => alvo.every((x) => semAcentos(`${p.nome} ${p.variantes.join(" ")}`).includes(x)))
-          .sort((a, b) => semAcentos(b.nome).startsWith(alvo[0]) - semAcentos(a.nome).startsWith(alvo[0])).slice(0, 6) : [];
-        mostrados = [...meus.map((p) => ({ p })), ...(t.length > 1 ? sugerir(todosArtigos(), t, 12).map((a) => ({ a })) : [])];
+        // O nome que veio de fora raramente é igual: encurta-se até haver o que mostrar.
+        const ver = (f) => (t.length < 2 ? [] : t === palpite ? encurtarAte(t, f) : f(t));
+        mostrados = [...ver(daApp).map((p) => ({ p })), ...ver(dasLojas).map((a) => ({ a }))];
         form.querySelector("[data-lista]").innerHTML = mostrados.length ? html`<ul class="ladrilhos">${mostrados.map(({ p, a }, i) => html`<li><button type="button" class="ladrilho sugestao" data-i="${i}">${p ? "" : foto(a)}<span class="nome">${p ? p.nome : a.nome}</span>
           <small>${p ? "Já está na app" : [loja(a.loja).nome, tamanho(a.embalagem, a.a_peso)].filter(Boolean).join(" · ")}</small>${a ? html`<b>${euro(a.preco_imediato ?? a.preco_normal)}</b>` : ""}</button></li>`)}</ul>` : t.length > 1 ? html`<p class="nota">Não encontrei esse nome. Escreve o que é (água, arroz, leite), sem a marca.</p>` : "";
       };

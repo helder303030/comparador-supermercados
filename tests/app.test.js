@@ -237,3 +237,12 @@ test("nome curto de um artigo lido pelo código", () => {
   assert.equal(nomeCurto("Leite Achocolatado Pack 4"), "Leite Achocolatado");
   assert.equal(nomeCurto("Iogurte Grego Natural"), "Iogurte Grego Natural");
 });
+
+test("Open Food Facts: nome em português primeiro, só texto, e null sem nome", async () => {
+  const { lerOpenFoodFacts, encurtarAte } = await import("../app/leitura.js");
+  assert.deepEqual(lerOpenFoodFacts({ product: { product_name: "Water", product_name_pt: " Água  mineral ", brands: "Naturis,Lidl", quantity: "1,5 l" } }), { nome: "Água mineral", marca: "Naturis", tamanho: "1,5 l" });
+  assert.equal(lerOpenFoodFacts({ status: 0 }), null);
+  assert.equal(lerOpenFoodFacts({ product: { product_name: { x: 1 } } }), null);
+  assert.deepEqual(encurtarAte("Água mineral natural", (t) => (t === "Água" ? ["lisa"] : [])), ["lisa"]);
+  assert.deepEqual(encurtarAte("Xpto", () => []), []);
+});

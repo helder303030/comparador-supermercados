@@ -3,7 +3,7 @@ import { ofertaNaHora } from "../na-hora.js";
 import { html, euro, numero, hoje, lerNumero, nomeCompleto, tamanho, uid } from "../util.js";
 import { estado, alterar, loja, produto, chaveItem, gravarOferta } from "../estado.js";
 import { abrirDialogo, campo, visto, valorNumero, toast } from "../dialogos.js";
-import { automaticas, ofertas, ofertaPorId, lidos, artigoDoCodigo, carregarArtigos, carregarNomes, todosArtigos } from "../precos.js";
+import { automaticas, ofertas, ofertaPorId, lidos, artigoDoCodigo, nomeDoCodigo, carregarArtigos, carregarNomes, todosArtigos } from "../precos.js";
 import { calculo, comComprados } from "../calculo.js";
 import { chaveOrigem, vigiarImagens } from "../imagem.js";
 import { lerCodigoDeBarras } from "./leitor.js";
@@ -285,7 +285,8 @@ async function identificar(codigo, lojaId) {
   if (c?.em?.[lojaId]) return formArtigo({ lojaId, oferta: await ofertaNaHora(await atualizada(c.em[lojaId], codigo, lojaId)), codigo, etiqueta, tipo });
   const a = etiqueta ? null : await artigoDoCodigo(codigo);
   if (a && lojaId === "auchan") return formArtigo({ lojaId, oferta: await ofertaNaHora(ofertaDoArtigo(a)), codigo, etiqueta, tipo });
-  escolherArtigo(lojaId, { codigo, etiqueta, tipo, conhecido: a?.nome ?? c?.nome ?? null, produto_id: c?.produto_id ?? (a && ofertaDoArtigo(a).produto_id) ?? null, falhou });
+  const f = etiqueta || a?.nome || c?.nome ? null : await nomeDoCodigo(codigo);
+  escolherArtigo(lojaId, { codigo, etiqueta, tipo, conhecido: a?.nome ?? c?.nome ?? (f && [f.nome, f.marca].filter(Boolean).join(" · ")), produto_id: c?.produto_id ?? (a && ofertaDoArtigo(a).produto_id) ?? null, falhou });
 }
 
 /** Escolher o artigo pelo nome: para juntar um fora do plano, ou para ensinar um código novo. */

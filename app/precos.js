@@ -3,6 +3,7 @@
 import { estado, recalcular } from "./estado.js";
 import { hoje } from "./util.js";
 import { chaveArtigo, comPrecoVisto, eProprio, escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, ofertasPorNome, packsDe, podeNaLoja, prepararNomes, tamanhoDoItem, unidadeValida } from "../motor/index.js";
+import { lerOpenFoodFacts } from "./leitura.js";
 
 const BASE = "https://raw.githubusercontent.com/helder303030/comparador-supermercados/precos/";
 const BASE_ARTIGOS = "https://raw.githubusercontent.com/helder303030/comparador-supermercados/codigos/"; // todos os artigos, lidos de noite
@@ -126,6 +127,22 @@ export async function artigoDoCodigo(codigo) {
   if (!a) return null;
   // Se também veio nos corredores, esse preço é o de hoje.
   return lidos.artigos?.artigos.find((x) => x.loja === "auchan" && x.id === a.id) ?? { ...a, loja: "auchan", esgotado: false, imagem: imagemSegura(a.imagem) };
+}
+
+/**
+ * Nome de um código que a app não conhece, na lista pública Open Food Facts, ou null.
+ * Só vai o número do código: nem conta, nem lista, nem a página de onde se pede.
+ */
+export async function nomeDoCodigo(codigo) {
+  // Os que começam por 2 (ou 02) são internos de cada loja.
+  if (!/^(\d{8}|\d{13})$/.test(codigo) || /^0?2/.test(codigo)) return null;
+  const parar = new AbortController();
+  const relogio = setTimeout(() => parar.abort(), 5000);
+  try {
+    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${codigo}.json?fields=product_name,product_name_pt,brands,quantity`,
+      { signal: parar.signal, credentials: "omit", referrerPolicy: "no-referrer" });
+    return r.ok ? lerOpenFoodFacts(await r.json()) : null;
+  } catch { return null; } finally { clearTimeout(relogio); }
 }
 
 /** Ofertas para as contas: as escritas ou corrigidas à mão e as lidas dos sites. */

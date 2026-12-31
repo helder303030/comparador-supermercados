@@ -273,3 +273,21 @@ export function nomeCurto(nome) {
   if (t !== t.toUpperCase()) return t || nome;
   return t.charAt(0) + t.slice(1).toLowerCase();
 }
+
+/** Resposta da Open Food Facts → { nome, marca, tamanho }, ou null se não tiver nome. É escrita por qualquer pessoa: só texto curto. */
+export function lerOpenFoodFacts(d) {
+  const texto = (x) => (typeof x === "string" ? x.replace(/\s+/g, " ").trim().slice(0, 80) : "");
+  const p = d?.product;
+  const nome = texto(p?.product_name_pt) || texto(p?.product_name);
+  return nome ? { nome, marca: texto(texto(p.brands).split(",")[0]), tamanho: texto(p.quantity) } : null;
+}
+/** Do nome completo para o mais curto, palavra a palavra, até `procurar` encontrar alguma coisa. */
+export function encurtarAte(nome, procurar) {
+  const p = nome.split(/\s+/).filter(Boolean);
+  for (let n = p.length; n > 0; n--) {
+    const t = p.slice(0, n).join(" ");
+    const r = t.length > 2 ? procurar(t) : [];
+    if (r.length) return r;
+  }
+  return [];
+}
