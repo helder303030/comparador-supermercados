@@ -6,6 +6,7 @@ import { lidos, ofertaPorId } from "../precos.js";
 import { toast } from "../dialogos.js";
 import { formPreco } from "./catalogo.js";
 import { colarContinente } from "./continente.js";
+import { atualizarContinente, quantosFaltam } from "./atualizar-continente.js";
 import { etiquetaOnde } from "./onde.js";
 import { avisoDaRegiao } from "./folhetos.js";
 import { planoPagamento } from "./cartoes.js";
@@ -58,7 +59,7 @@ function lidosEm() {
   const sem = estado.db.lojas.filter((l) => !com.includes(l));
   const velhas = com.filter((l) => Date.now() - Date.parse(lidos.lojas[l.id].lido) > 36 * 36e5);
   return html`${velhas.length ? html`<p class="alerta">Os preços do ${velhas.map((l) => l.nome).join(" e do ")} não são de hoje: a leitura falhou. Confirma na prateleira.</p>` : ""}<p class="nota">Preços das lojas online: ${com.map((l) => `${l.nome}, ${dataHora(lidos.lojas[l.id].lido)}`).join("; ")}.</p>
-    ${sem.length ? html`<p class="nota">O ${sem.map((l) => l.nome).join(" e o ")} não deixa ler os preços automaticamente: carrega em “Trazer preços do Continente”.</p>` : ""}`;
+    ${sem.length ? html`<p class="nota">O ${sem.map((l) => l.nome).join(" e o ")} não deixa ler os preços automaticamente: carrega em “Atualizar Continente”.</p>` : ""}`;
 }
 const artigo = (x) => {
   const o = ofertaPorId(x.oferta_id);
@@ -115,6 +116,10 @@ export function oportunidades(l, ui) {
     ${dicas.length ? html`<details class="dicas" data-det="${k}" ${ui.abertos.has(k) ? html`open` : ""}><summary>💡 Ver dicas (${dicas.length})</summary>${dicas.map(aviso)}</details>` : ""}`;
 }
 
+function botaoContinente() {
+  const n = quantosFaltam();
+  return n ? html`<button class="btn principal" data-acao="atualizar-continente">Atualizar Continente (${n})</button>` : html`<p class="nota">✓ Preços do Continente vistos hoje</p><button class="btn" data-acao="colar-continente">Trazer mais preços</button>`;
+}
 export function desenhar(ui) {
   const vazio = semResultado();
   if (vazio) return vazio;
@@ -123,7 +128,7 @@ export function desenhar(ui) {
     ${r.lojas.map((l) => html`<section class="cartao ${r.melhor_loja_unica === l.loja ? "melhor" : ""}">
       <h2 class="loja ${l.loja}">${loja(l.loja).nome}${r.melhor_loja_unica === l.loja && !l.fora.length ? html` <span class="selo">Mais barato</span>` : ""}</h2>
       ${l.linhas.length ? valores(l, ui, l.loja) : ""}
-      ${l.loja === "continente" ? html`<button class="btn" data-acao="colar-continente">Trazer preços do Continente</button>` : ""}
+      ${l.loja === "continente" ? botaoContinente() : ""}
       ${l.em_falta.length ? html`<p class="alerta">${l.linhas.length ? "Total parcial: f" : "F"}alta o preço de ${l.em_falta.length} ${l.em_falta.length === 1 ? "artigo" : "artigos"}.</p>
         <details data-det="falta-${l.loja}" ${l.em_falta.length <= 6 || ui.abertos.has(`falta-${l.loja}`) ? html`open` : ""}><summary>Ver quais</summary><div class="chips">${l.em_falta.map((i) => html`<button class="chip" data-acao="preco-em-falta" data-id="${i.produto_id}" data-v="${i.variante ?? ""}" data-loja="${l.loja}">+ ${nomeItem(i)}</button>`)}</div></details>` : ""}
       ${l.fora.some((x) => !x.comprado) ? html`<p class="nota">Faltam aqui artigos que só compras noutra loja: ${l.fora.filter((x) => !x.comprado).map((x) => `${nomeItem(x)} (${loja(x.loja).nome}, ${x.valor == null ? "sem preço" : euro(x.valor)})`).join(", ")}.</p>` : ""}
@@ -138,6 +143,7 @@ export function desenhar(ui) {
 }
 
 export const acoes = {
+  "atualizar-continente": () => atualizarContinente(),
   "colar-continente": () => colarContinente(calculo.resultado?.lojas.find((l) => l.loja === "continente")?.em_falta ?? []),
   aproveitar: (el) => {
     alterar((e) => {

@@ -2,6 +2,7 @@ import "./compat.js";
 import { iniciarNaHora } from "./na-hora.js";
 import { MARCA, lerAtalho } from "./atalho-continente.js";
 import { colarContinente } from "./vistas/continente.js";
+import { atualizarContinente, esperado, haSeguinte } from "./vistas/atualizar-continente.js";
 import { carregar, aoMudar, estado, alterar, juntarEm, atualizarCatalogo } from "./estado.js";
 import { lerLigacao, abrirLista } from "./listas.js";
 import { garantirCalculo } from "./calculo.js";
@@ -130,7 +131,8 @@ function receberLigacao() {
 /** Preços que o atalho trouxe da página do Continente que a pessoa tinha aberta. */
 const doContinente = (hash) => {
   const r = lerAtalho(hash);
-  if (r) colarContinente([], () => desenhar(), r); else toast("Não foi possível ler o que veio do Continente");
+  const seguinte = () => setTimeout(() => atualizarContinente(() => desenhar()), 300);
+  if (r) colarContinente([], () => { desenhar(); if (haSeguinte()) seguinte(); }, r, false, { alvo: esperado(), seguinte: haSeguinte() ? seguinte : null }); else toast("Não foi possível ler o que veio do Continente");
 };
 // O catálogo só é atualizado depois de chegarem os dados dos outros aparelhos.
 let espera;

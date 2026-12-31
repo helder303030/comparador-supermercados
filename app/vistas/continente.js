@@ -40,6 +40,8 @@ function reconhecidos(artigos) {
     let ofertas = criarOfertas(a, produtos, hoje());
     const pronto = !ofertas.length && proprios.length && criarArtigo(a);
     if (pronto) ofertas = ofertasPorNome(proprios, [pronto], hoje()).map(({ automatico, por_nome, ...o }) => o);
+    // Um artigo que a pessoa já disse o que é não se volta a perguntar.
+    if (!ofertas.length) ofertas = ofertasDe(a, estado.db.ofertas.filter((o) => o.id.startsWith(`auto-continente-${a.id}-`)), produtos, hoje());
     return { a, ofertas: ofertas.map((o) => ({ ...o, url: a.endereco ?? o.url ?? null })) };
   });
 }
@@ -48,13 +50,13 @@ const noAndroid = () => /Android/i.test(navigator.userAgent);
 export const noChrome = (url) => (noAndroid() && /^https:\/\/www\.continente\.pt\//.test(url)
   ? `intent://${url.slice(8)}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url)};end` : url);
 
-const instalar = () => html`<details><summary>Pôr o atalho no Chrome (só uma vez)</summary>
+const instalar = (aberto) => html`<details ${aberto ? html`open` : ""}><summary>Pôr o atalho no Chrome (só uma vez)</summary>
   <ol class="passos"><li>Toca em <b>Copiar atalho</b>.</li><li>No Chrome, abre uma página qualquer, toca nos três pontinhos e na estrela ☆.</li>
     <li>Toca em <b>Editar</b>. No nome escreve <b>precos</b>. Em URL apaga tudo e cola o atalho. Volta atrás para guardar.</li></ol>
   <button type="button" class="btn principal" data-copiar-atalho>Copiar atalho</button></details>`;
 
 /** `aoGuardar`: chamado depois de guardar, para quem abriu a janela se atualizar. `recebido`: o que o atalho trouxe. */
-export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = null) {
+export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = null, semAtalho = false, { alvo = null, seguinte = null } = {}) {
   let lidos = []; // [{ a, ofertas }]
   let ofertas = [];
   let porDizer = [];
@@ -65,29 +67,33 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
     corpo: html`${recebido ? "" : html`<h3>Com o atalho</h3><ol class="passos"><li>Abre o Continente no Chrome, numa página com produtos: uma pesquisa, um corredor ou os teus favoritos.</li>
         <li>Desce até veres os produtos que queres.</li><li>Toca no endereço, em cima, escreve <b>precos</b> e toca no atalho com a estrela. A app abre com os preços.</li></ol>
       <div class="acoes"><a class="btn principal" href="${noChrome("https://www.continente.pt/")}" target="_blank" rel="noopener noreferrer">Abrir o Continente</a></div>
-      ${instalar()}
+      ${instalar(semAtalho)}
       ${faltam.length ? html`<details open><summary>Procurar ${faltam.length === 1 ? "o artigo" : `os ${faltam.length} artigos`} sem preço</summary><div class="chips">${faltam.map((i) => html`<a class="chip" href="${noChrome(endereco(produto(i.produto_id), i.variante))}" target="_blank" rel="noopener noreferrer">${nomeCompleto(produto(i.produto_id), i.variante)}</a>`)}</div></details>` : ""}
       <details><summary>Sem atalho: copiar e colar</summary><p class="nota">Na página do Continente carrega no texto, “Selecionar tudo” e “Copiar”. Depois volta aqui.</p>
         <button type="button" class="btn" data-colar>Colar</button>
         <label class="campo"><span>Ou cola aqui o texto</span><textarea name="texto" rows="3"></textarea></label></details>`}
       <div data-lidos aria-live="polite"></div>`,
-    aoAbrir: (form, { erro }) => {
+    aoAbrir: (form, { erro, fechar }) => {
+      form.querySelector("[data-seguinte]")?.addEventListener("click", () => { fechar(); seguinte(); });
       const mostrar = (artigos) => {
         erro("");
         lidos = reconhecidos(artigos);
         ofertas = lidos.flatMap((x) => x.ofertas);
         porDizer = lidos.filter((x) => !x.ofertas.length && lerConteudo(x.a)).map((x) => x.a);
         opcoes = escolhas();
+        const eAlvo = (x) => !!alvo && x.produto_id === alvo.item.produto_id && (x.variante ?? null) === (alvo.item.variante ?? null);
+        opcoes.sort((a, b) => eAlvo(b) - eAlvo(a));
+        const faltaAlvo = !!alvo && !ofertas.some(eAlvo);
         const naLista = (o) => estado.lista.some((i) => i.produto_id === o.produto_id && (i.variante ?? null) === o.variante);
-        ofertas.sort((a, b) => naLista(b) - naLista(a));
+        ofertas.sort((a, b) => eAlvo(b) - eAlvo(a) || naLista(b) - naLista(a));
         const mini = (x) => (imagemSegura(x.imagem) ? html`<img class="mini" src="${x.imagem}" alt="" referrerpolicy="no-referrer">` : "");
-        form.querySelector("[data-lidos]").innerHTML = html`${artigos.length ? html`<p class="nota">Li ${artigos.length} ${artigos.length === 1 ? "produto" : "produtos"} e reconheci ${lidos.length - lidos.filter((x) => !x.ofertas.length).length}. Tira o visto aos que não estiverem certos.</p>` : html`<p class="alerta">Não encontrei produtos com preço. Experimenta numa pesquisa ou num corredor do Continente.</p>`}
+        form.querySelector("[data-lidos]").innerHTML = html`${artigos.length ? html`<p class="nota">Li ${artigos.length} ${artigos.length === 1 ? "produto" : "produtos"} e reconheci ${lidos.length - lidos.filter((x) => !x.ofertas.length).length}. Tira o visto aos que não estiverem certos.</p>${faltaAlvo ? html`<p class="alerta">${porDizer.length ? html`Não reconheci <b>${alvo.nome}</b>. Se estiver em baixo, diz que é ele.` : html`<b>${alvo.nome}</b> não está nesta página.`}</p>` : ""}` : html`<p class="alerta">Não encontrei produtos com preço. Experimenta numa pesquisa ou num corredor do Continente.</p>`}
           ${ofertas.map((o, i) => {
             const p = produto(o.produto_id);
             const u = precoUnitario(o, p);
             return html`<label class="visto"><input type="checkbox" name="o${i}" checked>${mini(o)}<span>${o.nome}<small>→ ${nomeCompleto(p, o.variante)}${naLista(o) ? " · na lista" : ""} · ${euro(o.preco_normal)}${u ? ` · ${euro(u.valor)}/${MEDIDA[u.medida]}` : ""}</small></span></label>`;
           })}
-          ${porDizer.length && opcoes.length ? html`<details ${ofertas.length ? "" : html`open`}><summary>${porDizer.length === 1 ? "Um que não reconheci" : `${porDizer.length} que não reconheci`}</summary>
+          ${porDizer.length && opcoes.length ? html`<details ${ofertas.length && !faltaAlvo ? "" : html`open`}><summary>${porDizer.length === 1 ? "Um que não reconheci" : `${porDizer.length} que não reconheci`}</summary>
             ${porDizer.map((a, i) => html`<div class="foto">${mini(a)}<label class="campo"><span>${a.nome} · ${euro(a.preco)}${a.por_kg ? "/kg" : ""}</span><select name="m${i}"><option value="">Não guardar</option>${opcoes.map((x, k) => html`<option value="${k}">É ${x.nome}</option>`)}</select></label></div>`)}</details>` : ""}`;
       };
       const ler = (texto) => mostrar(lerTextoContinente(texto).map((a) => ({ ...a, imagem: a.imagem ?? imagens.get(a.nome) ?? null })));
@@ -113,6 +119,7 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
         } catch { erro("O telemóvel não deixou ler o que copiaste. Cola o texto na caixa."); form.elements.texto.focus(); }
       });
     },
+    extra: seguinte && html`<button type="button" class="btn" data-seguinte>Passar ao seguinte</button>`,
     guardar: (f) => {
       const novas = ofertas.filter((_, i) => f.elements[`o${i}`]?.checked);
       const produtos = new Map(estado.db.produtos.map((p) => [p.id, p]));

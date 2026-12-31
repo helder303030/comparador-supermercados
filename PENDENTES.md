@@ -114,6 +114,8 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Progresso da leitura dos artigos em Dados (sem gastar mensagens do Claude)
 - [ ] Confirmar que a leitura noturna chegou ao fim (só consumíveis: cerca de 30 000 artigos do Auchan, cerca de um dia)
 - [ ] Confirmar no iPhone real que já abre
+- [x] Botão "Atualizar Continente": os artigos da lista, um a um, com o atalho
+- [ ] Confirmar "Atualizar Continente" num telemóvel real
 - [ ] Experimentar a cópia do Continente num telemóvel real e na página de favoritos ou do carrinho
 - [ ] Ler promoções "Leve X Pague Y" e saldo em cartão nas páginas das lojas
 - [ ] Acertar as ligações produto ↔ artigo que se revelem erradas no uso
