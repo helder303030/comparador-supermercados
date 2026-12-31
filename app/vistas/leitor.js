@@ -3,10 +3,12 @@ import { html } from "../util.js";
 import { abrirDialogo, campo } from "../dialogos.js";
 import { codigoValido } from "../../motor/index.js";
 
+/** Em alguns telemóveis o leitor próprio nunca chega a responder: não se fica à espera dele. */
+const noMaximo = (promessa, ms) => Promise.race([promessa, new Promise((_, falha) => setTimeout(() => falha(new Error("demorou")), ms))]);
 /** O leitor do próprio telemóvel (Android), ou null. */
 async function doTelemovel() {
   try {
-    if ("BarcodeDetector" in window && (await BarcodeDetector.getSupportedFormats()).includes("ean_13")) {
+    if ("BarcodeDetector" in window && (await noMaximo(BarcodeDetector.getSupportedFormats(), 1500)).includes("ean_13")) {
       const d = new BarcodeDetector({ formats: ["ean_13", "ean_8"] });
       return async (fonte) => (await d.detect(fonte)).map((x) => x.rawValue).find(codigoValido) ?? null;
     }
@@ -37,11 +39,11 @@ async function daBiblioteca() {
 }
 /** Lê um fotograma. O leitor de alguns telemóveis falha em garrafas e etiquetas curvas: tenta-se sempre também a biblioteca. */
 async function criarLeitor() {
-  const nativo = await doTelemovel();
+  let nativo = await doTelemovel();
   const biblioteca = await daBiblioteca().catch((e) => { if (!nativo) throw e; return null; });
   let vez = 0;
   return async (video) => {
-    const c = nativo && await nativo(video).catch(() => null);
+    const c = nativo && await noMaximo(nativo(video), 1500).catch((e) => { if (biblioteca && e.message === "demorou") nativo = null; return null; });
     if (c || !biblioteca) return c;
     // Sobretudo a faixa do meio, onde a pessoa aponta; de vez em quando a imagem toda e o código de lado.
     vez = (vez + 1) % 4;
@@ -54,7 +56,7 @@ export async function lerNaFoto(ficheiro) {
   const img = await createImageBitmap(ficheiro);
   try {
     const nativo = await doTelemovel();
-    const c = nativo && await nativo(img).catch(() => null);
+    const c = nativo && await noMaximo(nativo(img), 3000).catch(() => null);
     if (c) return c;
     const biblioteca = await daBiblioteca();
     for (const maximo of [1000, 1800]) for (const parte of [[1, 1], [0.6, 0.6], [0.35, 0.35]]) for (const deitado of [false, true]) {

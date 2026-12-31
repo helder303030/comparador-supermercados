@@ -42,10 +42,11 @@ function escolher(codigo, nota) {
       const mostrar = () => {
         const t = form.elements.termo.value.trim();
         const alvo = semAcentos(t).split(/\s+/);
-        const meus = t.length > 1 ? estado.db.produtos.filter((p) => alvo.every((x) => semAcentos(`${p.nome} ${p.variantes.join(" ")}`).includes(x))).slice(0, 6) : [];
+        const meus = t.length > 1 ? estado.db.produtos.filter((p) => alvo.every((x) => semAcentos(`${p.nome} ${p.variantes.join(" ")}`).includes(x)))
+          .sort((a, b) => semAcentos(b.nome).startsWith(alvo[0]) - semAcentos(a.nome).startsWith(alvo[0])).slice(0, 6) : [];
         mostrados = [...meus.map((p) => ({ p })), ...(t.length > 1 ? sugerir(todosArtigos(), t, 12).map((a) => ({ a })) : [])];
         form.querySelector("[data-lista]").innerHTML = mostrados.length ? html`<ul class="ladrilhos">${mostrados.map(({ p, a }, i) => html`<li><button type="button" class="ladrilho sugestao" data-i="${i}">${p ? "" : foto(a)}<span class="nome">${p ? p.nome : a.nome}</span>
-          <small>${p ? "Já está na app" : [loja(a.loja).nome, tamanho(a.embalagem, a.a_peso)].filter(Boolean).join(" · ")}</small>${a ? html`<b>${euro(a.preco_imediato ?? a.preco_normal)}</b>` : ""}</button></li>`)}</ul>` : t.length > 1 ? html`<p class="nota">Não encontrei esse nome.</p>` : "";
+          <small>${p ? "Já está na app" : [loja(a.loja).nome, tamanho(a.embalagem, a.a_peso)].filter(Boolean).join(" · ")}</small>${a ? html`<b>${euro(a.preco_imediato ?? a.preco_normal)}</b>` : ""}</button></li>`)}</ul>` : t.length > 1 ? html`<p class="nota">Não encontrei esse nome. Escreve o que é (água, arroz, leite), sem a marca.</p>` : "";
       };
       form.elements.termo.addEventListener("input", mostrar);
       form.addEventListener("click", (ev) => {
