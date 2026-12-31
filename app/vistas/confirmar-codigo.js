@@ -21,7 +21,7 @@ export function novoProduto(e, nome, dados) {
   e.db.produtos.push(p);
   return p;
 }
-const UNIDADES = [["g", "g"], ["kg", "kg"], ["cl", "cl"], ["L", "L"], ["un", "unidades"], ["dose", "doses"], ["rolo", "rolos"], ["peso", "vendido a peso"]];
+const UNIDADES = [["g", "g"], ["kg", "kg"], ["ml", "ml"], ["cl", "cl"], ["L", "L"], ["un", "unidades"], ["dose", "doses"], ["rolo", "rolos"], ["peso", "vendido a peso"]];
 export const resumoDoCodigo = (c) => [c.nome, c.marca, tamanho(c.embalagem, c.a_peso), c.propria && `marca própria do ${loja(c.propria).nome}`].filter(Boolean).join(" · ");
 
 /** `artigo`: o que se sabe deste código; `daLoja`: de que loja é a marca própria. `procurar` e `lerOutro` voltam aos ecrãs anteriores. */
@@ -29,6 +29,8 @@ export function confirmarCodigo({ codigo, artigo = {}, p = null, variante = null
   const guardado = estado.db.codigos.find((x) => x.id === codigo);
   const propria0 = daLoja ?? (artigo.loja && eMarcaPropria({ loja: artigo.loja, marca: artigo.marca }) ? artigo.loja : "");
   const partes = partesDaEmbalagem(artigo.embalagem, artigo.a_peso);
+  // Como vem escrito na embalagem: "400 ml" e não "40 cl".
+  if (partes.unidade === "cl" && (/\d\s*ml\b/i.test(artigo.nome ?? "") || !Number.isInteger(partes.valor))) Object.assign(partes, { valor: Math.round(partes.valor * 100) / 10, unidade: "ml" });
   if (partes.valor == null && !artigo.a_peso) partes.unidade = { kg: "g" }[adivinharProduto(artigo.nome ?? "", categorias()).metrica] ?? adivinharProduto(artigo.nome, categorias()).metrica;
   const palpites = reconhecerNome(artigo.nome ?? "").filter((x) => produto(x.produto_id));
   const p0 = p ?? (propria0 ? comNome(nomeProprio(artigo)) : palpites[0] && produto(palpites[0].produto_id)) ?? null;

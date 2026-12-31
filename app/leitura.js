@@ -375,7 +375,7 @@ export function partesDaEmbalagem(e, a_peso = false) {
 }
 export function embalagemDe({ n = 1, valor, unidade }) {
   if (unidade === "peso") return { peso_kg: 1 };
-  const [chave, por] = { g: ["peso_kg", 1000], kg: ["peso_kg", 1], cl: ["volume_l", 100], L: ["volume_l", 1], un: ["unidades", 1], dose: ["doses", 1], rolo: ["rolos", 1] }[unidade];
+  const [chave, por] = { g: ["peso_kg", 1000], kg: ["peso_kg", 1], cl: ["volume_l", 100], ml: ["volume_l", 1000], L: ["volume_l", 1], un: ["unidades", 1], dose: ["doses", 1], rolo: ["rolos", 1] }[unidade];
   const total = Math.round((n * valor * 1e5) / por) / 1e5;
   return { ...(n > 1 && /kg|volume/.test(chave) && { unidades: n }), [chave]: total };
 }

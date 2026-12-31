@@ -37,6 +37,12 @@ export function novoId(nome, existentes) {
 }
 export const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 export const medidaCurta = (n, grande, pequena, fator) => (n < 1 ? `${numero(Math.round(n * fator * 10) / 10)} ${pequena}` : `${numero(Math.round(n * 1000) / 1000)} ${grande}`);
+const PEQUENAS = { g: ["kg", 1000], ml: ["L", 1000], cl: ["L", 100] };
+/** Escreve-se como vem na embalagem ("400 ml"), guarda-se em kg ou litros: { valor: 0.4, unidade: "L" }. */
+export function emGrande(valor, unidade) {
+  const [u, por] = PEQUENAS[unidade] ?? [unidade, 1];
+  return { valor: valor == null ? valor : Math.round((valor / por) * 1e5) / 1e5, unidade: u };
+}
 /** "6 × 25 cl", "300 g", "1,5 L" ou "" se não se souber. */
 export function tamanho(e, a_peso) {
   const total = e?.volume_l ?? e?.peso_kg;

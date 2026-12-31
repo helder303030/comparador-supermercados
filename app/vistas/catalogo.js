@@ -1,4 +1,4 @@
-import { html, euro, numero, dataPt, hoje, novoId, uid, urlSegura, semAcentos } from "../util.js";
+import { html, emGrande, euro, numero, dataPt, hoje, novoId, uid, urlSegura, semAcentos } from "../util.js";
 import { estado, alterar, categorias, produto, loja, novoItem, gravarOferta, apagarProduto, mudarVariantes } from "../estado.js";
 import { abrirDialogo, campo, escolha, visto, valorNumero, toast } from "../dialogos.js";
 import { imagem, reduzirFoto } from "../imagem.js";
@@ -86,7 +86,7 @@ export function formProduto(p, { nome = "", juntarALista = false } = {}) {
     corpo: html`
       ${campo("Nome", "nome", x.nome, { ajuda: p ? "" : "Só precisas do nome: o resto fica preenchido e podes corrigir" })}
       <div class="lado">${campo("Costumas comprar", "quantidade", x.quantidade_padrao, { tipo: "numero" })}
-        ${escolha("Em", "metrica", [["kg", "kg"], ["L", "litros"], ["dose", "doses"], ["rolo", "rolos"], ["un", "unidades"]], x.metrica)}</div>
+        ${escolha("Em", "metrica", [["kg", "kg"], ["g", "g"], ["L", "litros"], ["ml", "ml"], ["dose", "doses"], ["rolo", "rolos"], ["un", "unidades"]], x.metrica)}</div>
       ${escolha("Corredor", "categoria", categorias().map((c) => [c.id, c.nome]), x.categoria)}
       <div class="foto"><span data-foto>${imagem(x)}</span><label class="btn">Escolher imagem<input class="escondido" type="file" accept="image/*" data-ficheiro></label>
         <button type="button" class="btn" data-sem-foto ${x.foto ? "" : html`hidden`}>Retirar</button></div>
@@ -94,7 +94,7 @@ export function formProduto(p, { nome = "", juntarALista = false } = {}) {
       <details><summary>Mais opções</summary><div class="corpo-extra">
       ${campo("Variantes", "variantes", x.variantes.join(", "), { ajuda: "Separadas por vírgulas, ex.: M, L, XL" })}
       ${campo("Doses por litro", "doses_por_litro", x.doses_por_litro, { tipo: "numero", se: "metrica=dose", ajuda: "Usado quando a embalagem não indica as doses" })}
-      ${visto("Usar peso escorrido", "usa_peso_escorrido", x.usa_peso_escorrido, { se: "metrica=kg", ajuda: "Conservas e congelados" })}
+      ${visto("Usar peso escorrido", "usa_peso_escorrido", x.usa_peso_escorrido, { se: "metrica=kg|g", ajuda: "Conservas e congelados" })}
       ${visto("Excluído das campanhas", "excluido_campanha", x.excluido_campanha, { ajuda: "Paga-se, mas não conta para os mínimos do talão" })}
       ${visto("Bom para completar um patamar", "enchimento_patamar", x.enchimento_patamar, { ajuda: "Ex.: papel higiénico, arroz, detergente" })}
       ${visto("Dá para congelar", "permite_congelar", x.permite_congelar)}
@@ -144,9 +144,10 @@ export function formProduto(p, { nome = "", juntarALista = false } = {}) {
         for (const u of Object.values(par)) if (u && !urlSegura(u)) return "Os links têm de começar por https://";
         if (par.favorito || par.pesquisa) links[l.id] = par;
       }
-      const dados = { nome: g("nome"), categoria: g("categoria"), metrica: g("metrica"),
-        quantidade_padrao: valorNumero(f, "quantidade", "Costumas comprar", { obrigatorio: true, min: 0.001 }),
-        usa_peso_escorrido: g("metrica") === "kg" && f.elements.usa_peso_escorrido.checked,
+      const compra = emGrande(valorNumero(f, "quantidade", "Costumas comprar", { obrigatorio: true, min: 0.001 }), g("metrica"));
+      const dados = { nome: g("nome"), categoria: g("categoria"), metrica: compra.unidade,
+        quantidade_padrao: compra.valor,
+        usa_peso_escorrido: compra.unidade === "kg" && f.elements.usa_peso_escorrido.checked,
         excluido_campanha: f.elements.excluido_campanha.checked, enchimento_patamar: f.elements.enchimento_patamar.checked,
         permite_congelar: f.elements.permite_congelar.checked, links, foto };
       if (dados.metrica === "dose") dados.doses_por_litro = valorNumero(f, "doses_por_litro", "Doses por litro", { min: 0.1 });
@@ -174,7 +175,14 @@ export function formProduto(p, { nome = "", juntarALista = false } = {}) {
 export function formPreco(p, lojaId, o = null) {
   const x = o ?? { variante: p.variante_padrao, retorno_cartao: 0, embalagem: {}, data: hoje() };
   const promo = x.promocao_quantidade;
-  const medida = (k) => campo(ROTULO[k][0], k, x.embalagem?.[k], { tipo: "numero", sufixo: ROTULO[k][1] });
+  // Peso e volume escrevem-se como vêm na embalagem: 400 ml, 250 g.
+  const medida = (k) => {
+    const pequena = { kg: ["g"], L: ["ml", "cl"] }[ROTULO[k][1]];
+    if (!pequena) return campo(ROTULO[k][0], k, x.embalagem?.[k], { tipo: "numero", sufixo: ROTULO[k][1] });
+    const v = x.embalagem?.[k];
+    const u = v < 1 ? pequena[0] : ROTULO[k][1];
+    return html`${campo(ROTULO[k][0], k, v < 1 ? Math.round(v * 1e4) / 10 : v, { tipo: "numero" })}${escolha("Em", `em-${k}`, [ROTULO[k][1], ...pequena].map((y) => [y, y]), u)}`;
+  };
   abrirDialogo({
     titulo: `${p.nome} · ${loja(lojaId).nome}`,
     corpo: html`
@@ -205,7 +213,7 @@ export function formPreco(p, lojaId, o = null) {
       if (imediato != null && imediato > normal) return "O preço com desconto é maior do que o preço normal.";
       const embalagem = a_peso ? { peso_kg: 1 } : {};
       if (!a_peso) for (const k of Object.keys(ROTULO)) {
-        const v = valorNumero(f, k, ROTULO[k][0], { min: 0.001 });
+        const { valor: v } = emGrande(valorNumero(f, k, ROTULO[k][0], { min: 0.001 }), f.elements[`em-${k}`]?.value);
         if (v) embalagem[k] = v;
       }
       if (embalagem.peso_escorrido_kg > embalagem.peso_kg) return "O peso escorrido é maior do que o peso total.";

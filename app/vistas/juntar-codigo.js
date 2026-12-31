@@ -1,5 +1,5 @@
 // Em casa, quando um produto está a acabar: ler o código de barras e pô-lo na lista ou à espera de promoção.
-import { html, euro, hoje, nomeCompleto, NOME_UNIDADE, nomeUnidade, numero, semAcentos, tamanho } from "../util.js";
+import { html, emGrande, euro, hoje, nomeCompleto, NOME_UNIDADE, nomeUnidade, numero, semAcentos, tamanho } from "../util.js";
 import { estado, alterar, categorias, chaveItem, loja, novoItem, produto } from "../estado.js";
 import { abrirDialogo, campo, escolha, visto, valorNumero, toast } from "../dialogos.js";
 import { artigoDoCodigo, nomeDoCodigo, marcaPropriaDoCodigo, carregarArtigos, carregarNomes, todosArtigos, unidades } from "../precos.js";
@@ -147,7 +147,7 @@ function formJuntar({ codigo, p = null, variante = null, artigo = null, proprio 
       ${p?.variantes.length ? escolha("Qual", "variante", p.variantes.map((v) => [v, v]), v0) : ""}
       ${atual ? html`<p class="nota">Já tens ${numero(atual.quantidade)} ${nomeUnidade(atual.unidade, atual.quantidade)} na lista. Fica a quantidade que escreveres aqui.</p>` : ""}
       <div class="lado">${campo("Quanto queres comprar", "quantidade", inicial.quantidade, { tipo: "numero" })}
-        ${escolha("Em", "unidade", [...new Set([...(unidadeDoPack ? [unidadeDoPack] : []), ...(p ? unidades(p, v0, atual?.unidade) : ["un", "kg", "L", "dose", "rolo"])])].map((u) => [u, nomeUnidade(u)]), inicial.unidade)}</div>
+        ${escolha("Em", "unidade", [...new Set([...(unidadeDoPack ? [unidadeDoPack] : []), ...(p ? unidades(p, v0, atual?.unidade) : ["un", "kg", "L", "dose", "rolo"])])].flatMap((u) => [[u, nomeUnidade(u)], ...({ kg: [["g", "g"]], L: [["ml", "ml"]] }[u] ?? [])]), inicial.unidade)}</div>
       ${regras}
       ${daLoja && !p ? html`<p class="nota">É de marca própria do ${loja(daLoja).nome}, por isso vem escolhido “Só ${loja(daLoja).nome}”. Se te serve a de outra loja, escolhe “Qualquer: o mais barato”.</p>` : ""}
       ${visto("Esperar promoção", "esperar", false, { ajuda: "Fica fora da lista e do total até haver uma promoção" })}
@@ -165,8 +165,9 @@ function formJuntar({ codigo, p = null, variante = null, artigo = null, proprio 
     guardar: (f) => {
       const ler2 = outro;
       outro = false;
-      const quantidade = valorNumero(f, "quantidade", "Quanto queres comprar", { obrigatorio: true, min: 0.001 });
-      const g = (n) => f.elements[n]?.value ?? "";
+      const escrita = emGrande(valorNumero(f, "quantidade", "Quanto queres comprar", { obrigatorio: true, min: 0.001 }), f.elements.unidade.value);
+      const quantidade = escrita.valor;
+      const g = (n) => (n === "unidade" ? escrita.unidade : f.elements[n]?.value ?? "");
       const nome = p ? p.nome : g("nome").trim();
       if (!nome) return "Dá um nome ao produto.";
       const v = p?.variantes.length ? g("variante") : null;
