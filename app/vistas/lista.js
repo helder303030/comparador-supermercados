@@ -11,7 +11,7 @@ import { verSites } from "./sites.js";
 import { favoritos, juntarFavoritos, porFavorito } from "../listas.js";
 import { botoesOnde, seccaoEspera, acoes as acoesOnde, mudancas as mudancasOnde } from "./onde.js";
 import { ondeMaisBarato, precosNasLojas } from "./nas-lojas.js";
-import { corredores, filtroLista, acoes as acoesCorredores } from "./corredores.js";
+import { botaoEncolher, corredores, filtroLista, acoes as acoesCorredores } from "./corredores.js";
 
 export const titulo = "Lista de compras";
 const PASSO = { kg: 0.25, L: 0.5, dose: 10, rolo: 2, un: 1, emb: 1 };
@@ -63,6 +63,7 @@ export function desenhar(ui) {
       <button class="btn" data-ir="procurar">🔍 Comparar preços</button></div>
     <div id="fora-da-pesquisa">${faixaLista()}${seccaoEspera(ui)}</div>
     ${filtroLista(ui, n, estado.db.produtos.filter((p) => p.favorito?.length).length)}
+    ${ui.pesquisa.trim() ? "" : botaoEncolher(ui)}
     ${atalhos(ui)}
     ${corredores(ui, { classe: "ladrilhos", linha, nota: (ps) => {
       const na = ps.filter((p) => estado.lista.some((i) => i.produto_id === p.id)).length;

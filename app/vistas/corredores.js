@@ -3,6 +3,23 @@
 import { html, semAcentos } from "../util.js";
 import { estado, categorias } from "../estado.js";
 
+/** "Na lista" e "Favoritos" vêm sempre com as categorias abertas ao abrir a app; a pessoa fecha e abre as que quer (pedido em 31/12/2026). */
+const SO = { lista: "ativo", favoritos: "favorito" };
+const encolhidas = new Set();
+/** Categorias que aparecem em "Na lista" ou em "Favoritos". */
+function categoriasDe(ui) {
+  const naLista = new Set(estado.lista.map((i) => i.produto_id));
+  const servem = new Set(estado.db.produtos.filter((p) => (ui.corredor === "lista" ? naLista.has(p.id) : p.favorito?.length)).map((p) => p.categoria));
+  return categorias().map((c) => c.id).filter((c) => servem.has(c));
+}
+/** Botão que encolhe ou abre todas as categorias de uma vez. */
+export function botaoEncolher(ui) {
+  const cs = SO[ui.corredor] ? categoriasDe(ui) : [];
+  if (cs.length < 2) return "";
+  const abrir = cs.every((c) => encolhidas.has(c));
+  return html`<button class="btn largo" data-acao="encolher-tudo" data-abrir="${abrir ? "1" : ""}">${abrir ? "Abrir todas as categorias" : "Encolher todas as categorias"}</button>`;
+}
+
 /** Atalho entre os corredores, os favoritos e só o que está na lista. */
 export function filtroLista(ui, n, favoritos) {
   if ((!n && ui.corredor === "lista") || (!favoritos && ui.corredor === "favoritos")) ui.corredor = "";
@@ -17,16 +34,16 @@ export function corredores(ui, { classe = "", linha, nota }) {
   return categorias().map((c) => {
     const produtos = estado.db.produtos.filter((p) => p.categoria === c.id);
     return produtos.length ? html`<section class="grupo seccao" data-cat="${c.id}">
-      <h2><button data-acao="abrir-corredor" data-v="${c.id}" aria-expanded="false" aria-controls="corredor-${c.id}"><span>${c.nome}</span><small>${nota(produtos)}</small></button></h2>
+      <h2><button data-acao="abrir-corredor" data-v="${c.id}" aria-expanded="false" aria-controls="corredor-${c.id}"><span>${c.nome}</span><small>${nota(ui.corredor === "favoritos" && !ui.pesquisa.trim() ? produtos.filter((p) => p.favorito?.length) : produtos)}</small></button></h2>
       <ul class="${classe}" id="corredor-${c.id}">${produtos.map(linha)}</ul></section>` : "";
   });
 }
 
-/** Mostra o corredor aberto; a pesquisa e "Na lista" procuram em todos. */
+/** Mostra o corredor aberto; a pesquisa procura em todos, e "Na lista" e "Favoritos" abrem os que a pessoa não encolheu. */
 export function filtrarProdutos(raiz, ui) {
   const filtrar = () => {
     const alvo = semAcentos(ui.pesquisa.trim());
-    const so = !alvo && { lista: "ativo", favoritos: "favorito" }[ui.corredor];
+    const so = !alvo && SO[ui.corredor];
     let algum = false;
     for (const g of raiz.querySelectorAll(".seccao")) {
       let visiveis = 0;
@@ -34,12 +51,12 @@ export function filtrarProdutos(raiz, ui) {
         li.hidden = alvo ? !li.dataset.nome.includes(alvo) : !!so && !li.classList.contains(so);
         if (!li.hidden) visiveis++;
       }
-      const aberto = !!alvo || !!so || ui.corredor === g.dataset.cat;
+      const aberto = !!alvo || (so ? !encolhidas.has(g.dataset.cat) : ui.corredor === g.dataset.cat);
       g.hidden = !visiveis;
       g.querySelector("ul").hidden = !aberto;
       const botao = g.querySelector("h2 button");
       botao.setAttribute("aria-expanded", String(aberto));
-      botao.disabled = !!alvo || !!so;
+      botao.disabled = !!alvo;
       algum ||= visiveis > 0;
     }
     const faixa = raiz.querySelector(".corredores");
@@ -55,9 +72,19 @@ export function filtrarProdutos(raiz, ui) {
 }
 export const acoes = {
   corredor: (el, ui) => { ui.corredor = el.dataset.v; ui.redesenhar(); },
+  "encolher-tudo": (el, ui) => {
+    for (const c of categoriasDe(ui)) if (el.dataset.abrir) encolhidas.delete(c); else encolhidas.add(c);
+    ui.redesenhar();
+  },
   "abrir-corredor": (el, ui) => {
     const { v } = el.dataset;
     const antes = el.getBoundingClientRect().top;
+    if (SO[ui.corredor]) {
+      if (!encolhidas.delete(v)) encolhidas.add(v);
+        ui.redesenhar();
+      const agora = document.querySelector(`.seccao[data-cat="${CSS.escape(v)}"]`);
+      return scrollBy(0, agora.getBoundingClientRect().top - antes);
+    }
     ui.corredor = ui.corredor === v ? "" : v;
     ui.redesenhar();
     // Ao recolher o corredor de cima, o que se tocou não pode fugir do ecrã.
