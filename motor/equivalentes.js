@@ -1,5 +1,5 @@
 // O artigo igual ou mais parecido em cada uma das outras lojas, e o mais barato deles por medida.
-import { palavras, precosPorMedida, raiz, semAnimais } from "./procura.js";
+import { aguaLisa, palavras, precosPorMedida, raiz, semAnimais } from "./procura.js";
 import { MARCAS_PROPRIAS } from "./escolhas.js";
 
 const DAS_LOJAS = /^(pingo doce( .*)?|auchan( .*)?|continente( .*)?|gama|home 7|origens bio)$/;
@@ -18,7 +18,7 @@ const MEDIDAS = ["dose", "rolo", "kg", "L", "m", "un"];
 const memoria = new WeakMap();
 function perfil(a) {
   if (memoria.has(a)) return memoria.get(a);
-  const nome = limpo(a.nome);
+  const nome = aguaLisa(a.nome) ?? limpo(a.nome);
   const marca = limpo(a.marca);
   const daMarca = new Set(palavras(marca));
   const nucleo = [...new Set(palavras(nome).filter((p) => !/\d/.test(p) && p.length > 1 && !RUIDO.has(p) && !daMarca.has(p)).map(raiz))];

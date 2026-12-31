@@ -15,6 +15,14 @@ const MEDIDAS = [["dose", ["doses"]], ["rolo", ["rolos"]], ["kg", ["peso_escorri
 export const palavras = (t) => semAcentos(t).split(/[^a-z0-9%]+/).filter((x) => x && !["de", "do", "da", "com", "e", "em", "para"].includes(x));
 export const raiz = (p) => (p.length > 4 ? p.replace(/(oes|aes|aos|ao)$/, "a").replace(/e?s$/, "") : p);
 
+const AGUA = /\b(de |da )?nascente\b|\bmineral\b|\bnatural\b|\blisa\b|\bsem gas\b|\bs\/ ?gas\b/g;
+const OUTRA_AGUA = /(com|c\/?) ?gas\b|gaseif|gasoc|pedras|frize|tonica|coco|sabor|limao|frut|micelar|aroma|destil|oxigen|ferro|toucador|colonia|rosas|perfum|termal/;
+/** Cada loja chama à mesma água "sem gás", "de nascente", "mineral natural" ou "lisa". Fica sempre "agua … lisa"; os outros nomes não mudam (null). */
+export function aguaLisa(nome) {
+  const t = semAcentos(nome).trim();
+  return /^agua\b/.test(t) && t.search(AGUA) > 0 && !OUTRA_AGUA.test(t) ? `${t.replace(AGUA, " ").replace(/\s+/g, " ").trim()} lisa` : null;
+}
+
 /** Preços do artigo por todas as medidas que a embalagem indica: { kg: 2.5, un: 0.3 }. */
 export function precosPorMedida(a) {
   const preco = a.preco_imediato ?? a.preco_normal;
@@ -57,7 +65,7 @@ export function taxaDaLoja(db, loja, hoje, { excluido = false } = {}) {
 const CONGELADO = /[/-]congelad[oa]s?\//;
 const memoria = new WeakMap(); // as palavras de cada artigo só se partem uma vez: a procura corre a cada letra
 function palavrasDe(a) {
-  if (!memoria.has(a)) memoria.set(a, palavras(`${a.nome} ${a.marca ?? ""}${CONGELADO.test(a.url ?? "") || /ultra ?congelad/i.test(a.nome) ? " congelados congeladas" : ""}`));
+  if (!memoria.has(a)) memoria.set(a, palavras(`${a.nome} ${a.marca ?? ""}${CONGELADO.test(a.url ?? "") || /ultra ?congelad/i.test(a.nome) ? " congelados congeladas" : ""}${aguaLisa(a.nome) ? " sem gas nascente mineral natural lisa" : ""}`));
   return memoria.get(a);
 }
 const contem = (p, alvo) => alvo.every((x) => p.some((y) => (/^\d+$/.test(x) ? y === x : y.startsWith(x))));

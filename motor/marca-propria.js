@@ -1,6 +1,6 @@
 // Um código de barras que a app não conhece: se for de marca própria, de que supermercado é e que artigo dessa loja será.
 import { eMarcaPropria } from "./escolhas.js";
-import { palavras, raiz } from "./procura.js";
+import { aguaLisa, palavras, raiz } from "./procura.js";
 
 /** Começo dos códigos de marca própria. Vistos nos códigos do Auchan (31/12/2026) e em produtos das outras duas lojas na Open Food Facts. */
 const COMECOS = { 3596710: "auchan", 3245678: "auchan", 3245677: "auchan", 3665257: "auchan", 5601002: "auchan", 5601009: "pingo-doce", 5601312: "continente" };
@@ -23,7 +23,7 @@ function mesmoTamanho(texto, e) {
   const [x, y] = [pesosNoTexto(texto), pesos(e)];
   return x.length && y.length ? x.some((a) => y.some((b) => Math.abs(a / b - 1) <= 0.05)) : null;
 }
-const nucleo = (nome) => [...new Set(palavras(String(nome).replace(/\bmulti[- ]/gi, "multi").replace(/\b(pingo doce|continente|auchan|embalad[oa]s?)\b/gi, " ")).filter((p) => !/\d/.test(p)).map(raiz))];
+const nucleo = (nome) => [...new Set(palavras(String(aguaLisa(nome) ?? nome).replace(/\bmulti[- ]/gi, "multi").replace(/\b(pingo doce|continente|auchan|embalad[oa]s?)\b/gi, " ")).filter((p) => !/\d/.test(p)).map(raiz))];
 const igual = (a, b) => a === b || (a.length > 2 && b.startsWith(a)) || (b.length > 2 && a.startsWith(b));
 /** Parte das palavras que os dois nomes têm em comum, entre 0 e 1. */
 function semelhanca(x, y) {
@@ -34,7 +34,7 @@ function semelhanca(x, y) {
  * Artigos de marca própria da loja que podem ser este, do mais para o menos provável.
  * Com outro tamanho não é o mesmo artigo: a imagem e o preço seriam errados. `f`: { nome, tamanho }.
  */
-export function artigosDoCodigo(f, loja, artigos, max = 4) {
+export function artigosDoCodigo(f, loja, artigos, max = 6) {
   if (!f?.nome) return [];
   const este = nucleo(f.nome);
   const servem = artigos.filter((a) => a.loja === loja && eMarcaPropria(a) && mesmoTamanho(f.tamanho, a.embalagem) !== false)

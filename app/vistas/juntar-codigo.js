@@ -9,7 +9,7 @@ import { ondeMaisBarato } from "./nas-lojas.js";
 import { filtrarProdutos } from "./corredores.js";
 import { lerCodigoDeBarras } from "./leitor.js";
 import { foto, ofertaDoArtigo } from "./compra.js";
-import { eMarcaPropria, emMetrica, equivalentes, lerPack, lojasDoItem, marcaDoItem, packDaOferta, precosPorMedida, unidadePack, semCompra, sugerir } from "../../motor/index.js";
+import { eMarcaPropria, emMetrica, equivalentes, lerPack, lojasDoItem, marcaDoItem, packDaOferta, precosPorMedida, reconhecerNome, unidadePack, semCompra, sugerir } from "../../motor/index.js";
 
 /** `so`: só guardar na app (Catálogo), sem tocar na lista de compras. */
 const ler = (so = false) => { carregarArtigos().catch(() => {}); lerCodigoDeBarras((c) => identificar(c, so)); };
@@ -49,7 +49,9 @@ function escolher(codigo, nota, palpite = "", propria = null, so = false) {
   let mostrados = [];
   const daApp = (t) => {
     const alvo = semAcentos(t).split(/\s+/);
-    return estado.db.produtos.filter((p) => alvo.every((x) => semAcentos(`${p.nome} ${p.variantes.join(" ")}`).includes(x)))
+    // "Água de Nascente" é a "Água lisa" da app: as regras do catálogo conhecem os outros nomes.
+    const outros = new Set(reconhecerNome(t).map((x) => x.id ?? x.produto_id));
+    return estado.db.produtos.filter((p) => outros.has(p.id) || alvo.every((x) => semAcentos(`${p.nome} ${p.variantes.join(" ")}`).includes(x)))
       .sort((a, b) => semAcentos(b.nome).startsWith(alvo[0]) - semAcentos(a.nome).startsWith(alvo[0])).slice(0, 6);
   };
   // Sabendo de que loja é a marca, os artigos dela aparecem primeiro.
@@ -117,8 +119,8 @@ function formJuntar({ codigo, p = null, variante = null, artigo = null, proprio 
   const iguais = artigo?.loja ? equivalentes(artigo, todosArtigos()) : [];
   const medida = iguais[0]?.medida;
   const comparar = iguais.length ? [{ loja: artigo.loja, artigo, medida, valor: porMedida[medida], este: true }, ...iguais].sort((a, b) => a.valor - b.valor) : [];
-  const regras = html`${escolha("Supermercado", "loja", [[QUALQUER, "Qualquer: o mais barato"], ...(loja0 === "manter" ? [["manter", `Só ${lojas0.map((l) => loja(l).nome).join(" ou ")}`]] : []), ...estado.db.lojas.map((l) => [l.id, `Só ${l.nome}`])], loja0)}
-      ${escolha("Marca", "marca", marcas, marca0 ?? QUALQUER)}`;
+  const regras = html`${escolha("Onde queres comprar", "loja", [[QUALQUER, "Qualquer: o mais barato"], ...(loja0 === "manter" ? [["manter", `Só ${lojas0.map((l) => loja(l).nome).join(" ou ")}`]] : []), ...estado.db.lojas.map((l) => [l.id, `Só ${l.nome}`])], loja0, { ajuda: loja0 === QUALQUER ? "" : "“Só” quer dizer que vais sempre comprá-lo aí, mesmo que seja mais caro" })}
+      ${escolha("Que marca aceitas", "marca", marcas, marca0 ?? QUALQUER, { ajuda: "Na dúvida, deixa “Qualquer marca”" })}`;
   const d = abrirDialogo({
     titulo: p ? p.nome : "Produto novo", botao: "Guardar",
     corpo: html`${artigo?.nome ? html`<div class="topo-espera">${foto(artigo)}<div><b>${artigo.nome}</b><small>${[artigo.embalagem && tamanho(artigo.embalagem, artigo.a_peso), artigo.loja && artigo.preco_normal ? `${euro(artigo.preco_imediato ?? artigo.preco_normal)} no ${loja(artigo.loja).nome}` : ""].filter(Boolean).join(" · ")}</small></div></div>` : ""}
@@ -137,7 +139,7 @@ function formJuntar({ codigo, p = null, variante = null, artigo = null, proprio 
         <p class="nota">Se não mexeres aqui, a app procura sempre o mais barato.</p>${regras}</details>` : html`<div class="lado">${campo("Quanto queres comprar", "quantidade", inicial.quantidade, { tipo: "numero" })}
         ${escolha("Em", "unidade", [...new Set([...(unidadeDoPack ? [unidadeDoPack] : []), ...(p ? unidades(p, v0, atual?.unidade) : ["un", "kg", "L", "dose", "rolo"])])].map((u) => [u, nomeUnidade(u)]), inicial.unidade)}</div>
       ${regras}
-      ${daLoja && !p && artigo?.loja ? html`<p class="nota">É de marca própria: fica só no ${loja(daLoja).nome}. Para comprar o mais barato entre os iguais, escolhe “Qualquer”.</p>` : ""}
+      ${daLoja && !p ? html`<p class="nota">É de marca própria do ${loja(daLoja).nome}, por isso vem escolhido “Só ${loja(daLoja).nome}”. Se te serve a de outra loja, escolhe “Qualquer: o mais barato”.</p>` : ""}
       ${visto("Esperar promoção", "esperar", false, { ajuda: "Fica fora da lista e do total até haver uma promoção" })}
       ${campo("O que tens dura até", "ate", "", { tipo: "date", se: "esperar=true", ajuda: "Opcional. A app avisa uns dias antes" })}`}`,
     extra: codigo ? html`<button type="button" class="btn" data-outro>Guardar e ler outro</button>` : "",
@@ -207,7 +209,7 @@ function formJuntar({ codigo, p = null, variante = null, artigo = null, proprio 
       });
       const completo = nomeCompleto({ nome }, v);
       const posto = posto_id && estado.lista.find((i) => i.produto_id === posto_id && (i.variante ?? null) === v);
-      toast(so ? `${completo} ficou guardado na app` : esperar ? `${completo} ficou à espera de promoção` : `${completo} está na lista. ${posto ? ondeMaisBarato(posto) : ""}`);
+      toast(so ? `${completo} ficou guardado na app` : esperar ? `${completo} ficou à espera de promoção` : `${completo} está na lista. ${p ? (posto ? ondeMaisBarato(posto) : "") : "O preço em cada loja aparece já a seguir."}`);
       if (ler2) setTimeout(() => ler(so), 300);
     },
   });

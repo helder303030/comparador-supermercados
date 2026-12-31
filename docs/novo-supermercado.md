@@ -93,6 +93,7 @@ Se o site publicar códigos de barras, os ficheiros `ean/` só têm hoje o Aucha
 | Preço do folheto trocado com o do artigo ao lado | o círculo do preço procura-se do lado a que o texto está encostado, serve a um só artigo, e a conta com a percentagem tem de bater certo |
 | Nos Açores os preços estão em quadrados vermelhos com números brancos, e não em círculos amarelos | `circulos` procura os dois; um círculo vermelho com percentagem não é preço |
 | Preço por kg riscado junto do preço da embalagem | compara-se a unidade (kg ou embalagem) do preço novo com a do antigo; se for diferente, fica de fora |
+| A garrafa diz "Água de Nascente" e o site diz "Água sem Gás" | `aguaLisa` em `motor/procura.js` trata os nomes como iguais. Se a loja nova usar outro nome para um produto corrente, juntá-lo aí |
 | "Batatas Pringles" contadas como batatas | do folheto, só os frescos ao kg entram pelo nome; o resto só ligado a um artigo do site com a mesma marca e tamanho |
 | Artigo sem tamanho escrito que desaparecia | aparece na mesma, sem preço por medida |
 | Página que não abria em iPhones antigos | nada de `(?<!` nem `(?<=`; iOS a partir do 15.4 |

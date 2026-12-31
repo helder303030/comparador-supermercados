@@ -27,3 +27,16 @@ test("o artigo da loja: mesmo nome escrito de outra forma, só marca própria e 
   assert.deepEqual(de("Detergente", "1 l"), []);
   assert.deepEqual(artigosDoCodigo(null, "pingo-doce", artigos), []);
 });
+
+test("água de nascente, mineral ou lisa é a água sem gás de cada loja", async () => {
+  const { equivalentes, sugerir, artigosDoCodigo: doCodigo } = await import("../motor/index.js");
+  const { aguaLisa } = await import("../motor/procura.js");
+  const a = (loja, id, nome, marca, volume_l, preco) => ({ loja, id, nome, marca, embalagem: { volume_l }, a_peso: false, preco_normal: preco, preco_imediato: null });
+  const todos = [a("pingo-doce", "1", "Água Tónica", "Pingo Doce", 1.5, 1.52), a("pingo-doce", "2", "Água sem Gás", "Pingo Doce", 1.5, 0.32), a("pingo-doce", "3", "Água de Rosas", "Pingo Doce", 0.25, 0.89),
+    a("pingo-doce", "4", "Água com Gás", "Pingo Doce", 1.5, 0.5), a("auchan", "5", "ÁGUA DE NASCENTE AUCHAN 1.5L", "AUCHAN", 1.5, 0.3)];
+  assert.deepEqual(doCodigo({ nome: "Água de Nascente", tamanho: "" }, "pingo-doce", todos).map((x) => x.id), ["2"]);
+  assert.deepEqual(sugerir(todos, "água de nascente").map((x) => x.id).sort(), ["2", "5"]);
+  assert.deepEqual(equivalentes(todos[1], todos).map((x) => x.artigo.id), ["5"]);
+  assert.equal(aguaLisa("Água Mineral Natural Gaseificada"), null);
+  assert.equal(aguaLisa("Atum ao Natural em Água"), null);
+});
