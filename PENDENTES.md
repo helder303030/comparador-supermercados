@@ -175,4 +175,5 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 ## Alimentar a app (31/12/2026)
 
 - [x] Confirmar códigos de barras no Catálogo (produto, marca, tamanho, marca própria e loja), sem nada de compras
+- [x] Etiquetas da balança: ensinar uma vez que artigo é, com o peso lido do código
 - [ ] Experimentar com a despensa, num telemóvel real

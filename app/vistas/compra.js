@@ -8,7 +8,7 @@ import { calculo, comComprados } from "../calculo.js";
 import { chaveOrigem, vigiarImagens } from "../imagem.js";
 import { lerCodigoDeBarras } from "./leitor.js";
 import { marcarComprado } from "./onde.js";
-import { calcularLoja, comExtras, corrigirPreco, emMetrica, lerCodigo, maisBaratos, perfilAtivo, pesar, pesavel, precoDe, precoPorKg, semCompra, sugerir } from "../../motor/index.js";
+import { calcularLoja, comExtras, codigoSemPeso, tipoDaEtiqueta, corrigirPreco, emMetrica, lerCodigo, maisBaratos, perfilAtivo, pesar, pesavel, precoDe, precoPorKg, semCompra, sugerir } from "../../motor/index.js";
 import { reconhecer } from "../../motor/regras.js";
 
 const CAMPO = { kg: "peso_kg", L: "volume_l", dose: "doses", rolo: "rolos", un: "unidades" };
@@ -281,9 +281,9 @@ async function identificar(codigo, lojaId) {
   const falhou = await carregarArtigos().then(() => false, () => true);
   const c = estado.db.codigos.find((x) => x.id === id);
   // Se noutro artigo desta loja a etiqueta traz o valor (ou o peso), nesta também.
-  const tipo = c?.tipo ?? (etiqueta && estado.db.codigos.find((x) => x.tipo && x.id.startsWith(`${id.slice(0, lojaId.length + 3)}`))?.tipo) ?? null;
+  const tipo = c?.tipo ?? (etiqueta && estado.db.codigos.find((x) => x.tipo && x.id.startsWith(`${id.slice(0, lojaId.length + 3)}`))?.tipo) ?? (etiqueta && tipoDaEtiqueta(codigo, lojaId)) ?? null;
   if (c?.em?.[lojaId]) return formArtigo({ lojaId, oferta: await ofertaNaHora(await atualizada(c.em[lojaId], codigo, lojaId)), codigo, etiqueta, tipo });
-  const a = etiqueta ? null : await artigoDoCodigo(codigo);
+  const a = !etiqueta ? await artigoDoCodigo(codigo) : lojaId === "auchan" ? await artigoDoCodigo(codigoSemPeso(codigo)).catch(() => null) : null;
   if (a && lojaId === "auchan") return formArtigo({ lojaId, oferta: await ofertaNaHora(ofertaDoArtigo(a)), codigo, etiqueta, tipo });
   const f = etiqueta || a?.nome || c?.nome ? null : await nomeDoCodigo(codigo);
   escolherArtigo(lojaId, { codigo, etiqueta, tipo, conhecido: a?.nome ?? c?.nome ?? ([f?.nome, f?.marca].filter(Boolean).join(" · ") || null), propria: a || c?.nome || etiqueta ? null : marcaPropriaDoCodigo(codigo, f), produto_id: c?.produto_id ?? (a && ofertaDoArtigo(a).produto_id) ?? null, falhou });

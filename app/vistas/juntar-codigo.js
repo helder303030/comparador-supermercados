@@ -9,6 +9,7 @@ import { ondeMaisBarato } from "./nas-lojas.js";
 import { filtrarProdutos } from "./corredores.js";
 import { lerCodigoDeBarras } from "./leitor.js";
 import { foto, ofertaDoArtigo } from "./compra.js";
+import { confirmarEtiqueta, etiquetasDe } from "./confirmar-etiqueta.js";
 import { confirmarCodigo, nomeProprio, novoProduto, numeroDe } from "./confirmar-codigo.js";
 import { eMarcaPropria, emMetrica, equivalentes, lerPack, lojasDoItem, marcaDoItem, packDaOferta, precosPorMedida, reconhecerNome, unidadePack, semCompra, sugerir } from "../../motor/index.js";
 
@@ -17,7 +18,9 @@ const ler = (so = false) => { carregarArtigos().catch(() => {}); lerCodigoDeBarr
 
 async function identificar(codigo, so) {
   // Os que começam por 2 são da balança de cada loja: não dizem que artigo é.
-  if (so && /^2\d{12}$/.test(codigo)) return toast("Este código é da balança da loja e muda a cada compra: não dá para confirmar.");
+  if (so && /^2\d{12}$/.test(codigo)) return confirmarEtiqueta(codigo, () => ler(true));
+  const daBalanca = /^2\d{12}$/.test(codigo) && etiquetasDe(codigo).find((x) => produto(x.produto_id));
+  if (daBalanca) return formJuntar({ codigo: null, p: produto(daBalanca.produto_id), variante: daBalanca.variante, artigo: Object.values(daBalanca.em ?? {})[0] ?? { nome: daBalanca.nome } });
   if (/^2\d{12}$/.test(codigo)) return escolher(null, "Este código é da balança da loja, não do produto. Escolhe-o pelo nome.");
   toast("A procurar o artigo…");
   const c = estado.db.codigos.find((x) => x.id === codigo);

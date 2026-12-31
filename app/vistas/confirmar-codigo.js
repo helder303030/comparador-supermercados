@@ -100,5 +100,5 @@ export function confirmarCodigo({ codigo, artigo = {}, p = null, variante = null
 /** Na página do produto: os códigos já confirmados. */
 export function codigosDoProduto(p) {
   const cs = estado.db.codigos.filter((c) => c.produto_id === p.id && c.confirmado);
-  return cs.length ? html`<section class="cartao"><h3>Códigos confirmados</h3><ul>${cs.map((c) => html`<li class="linha"><span>✓ ${resumoDoCodigo(c)}<small>${[c.variante && nomeCompleto(p, c.variante), c.id].filter(Boolean).join(" · ")}</small></span></li>`)}</ul></section>` : "";
+  return cs.length ? html`<section class="cartao"><h3>Códigos confirmados</h3><ul>${cs.map((c) => html`<li class="linha"><span>✓ ${resumoDoCodigo(c)}<small>${[c.variante && nomeCompleto(p, c.variante), /^\d+$/.test(c.id) ? c.id : `Etiqueta da balança do ${loja(c.id.slice(0, -8))?.nome}`].filter(Boolean).join(" · ")}</small></span></li>`)}</ul></section>` : "";
 }

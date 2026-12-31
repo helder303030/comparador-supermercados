@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { calcularCarrinho, calcularLoja, calcularOrcamento, codigoValido, comExtras, corrigirPreco, juntarPrecos, lerCodigo, maisBaratos, pesar, pesavel } from "../motor/index.js";
+import { codigoSemPeso, tipoDaEtiqueta, calcularCarrinho, calcularLoja, calcularOrcamento, codigoValido, comExtras, corrigirPreco, juntarPrecos, lerCodigo, maisBaratos, pesar, pesavel } from "../motor/index.js";
 
 const semente = JSON.parse(readFileSync(new URL("../data/db.json", import.meta.url)));
 const PD = "pingo-doce";
@@ -89,4 +89,12 @@ test("códigos de barras: controlo e etiquetas da balança", () => {
   assert.deepEqual(lerCodigo("5601260047108", PD), { id: "5601260047108", etiqueta: null });
   assert.deepEqual(lerCodigo("2612345001790", PD), { id: "pingo-doce-2612345", etiqueta: { valor: 1.79, kg: 0.179 } });
   assert.equal(lerCodigo("2612345000002", PD).etiqueta, null);
+});
+
+test("etiqueta da balança: o artigo é sempre o mesmo e só muda o peso", () => {
+  assert.deepEqual(lerCodigo("2855537005664", "pingo-doce"), { id: "pingo-doce-2855537", etiqueta: { valor: 5.66, kg: 0.566 } });
+  assert.equal(tipoDaEtiqueta("2855537005664", "pingo-doce"), "kg");
+  assert.equal(tipoDaEtiqueta("2855537005664", "auchan"), null);
+  assert.equal(codigoSemPeso("2830506012345"), "2830506000000");
+  assert.equal(codigoSemPeso("2120119012345"), "2120119000000");
 });

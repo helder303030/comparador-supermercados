@@ -82,6 +82,14 @@ export function codigoValido(c) {
  * Os códigos começados por 2 são da própria loja. Nas etiquetas da balança trazem o artigo e cinco algarismos com o
  * valor em cêntimos ou o peso em gramas, conforme a loja.
  */
+/** O que cada loja escreve no código da balança, quando já se sabe (Pingo Doce: o peso, visto numa etiqueta em 31/12/2026). A pessoa pode mudar. */
+export const tipoDaEtiqueta = (codigo, loja) => (loja === "pingo-doce" && /^28/.test(codigo) ? "kg" : null);
+/** Código da balança sem o peso, como o Auchan o publica: "2830506012345" → "2830506000000". */
+export function codigoSemPeso(codigo) {
+  const base = `${codigo.slice(0, 7)}00000`;
+  const soma = [...base].reduce((t, d, i) => t + Number(d) * (i % 2 ? 3 : 1), 0);
+  return `${base}${(10 - (soma % 10)) % 10}`;
+}
 export function lerCodigo(codigo, loja) {
   if (!/^2\d{12}$/.test(codigo)) return { id: codigo, etiqueta: null };
   const n = Number(codigo.slice(7, 12));
