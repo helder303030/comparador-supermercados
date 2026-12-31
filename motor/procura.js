@@ -12,14 +12,15 @@ export const eProprio = (p) => !REGRAS[p.id];
 const semAcentos = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 // Por ordem de preferência: doses e rolos dizem mais do que litros ou unidades.
 const MEDIDAS = [["dose", ["doses"]], ["rolo", ["rolos"]], ["kg", ["peso_escorrido_kg", "peso_kg"]], ["L", ["volume_l"]], ["m", ["metros"]], ["un", ["unidades"]]];
-const palavras = (t) => semAcentos(t).split(/[^a-z0-9%]+/).filter((x) => x && !["de", "do", "da", "com", "e", "em", "para"].includes(x));
-const raiz = (p) => (p.length > 4 ? p.replace(/(oes|aes|aos|ao)$/, "a").replace(/e?s$/, "") : p);
+export const palavras = (t) => semAcentos(t).split(/[^a-z0-9%]+/).filter((x) => x && !["de", "do", "da", "com", "e", "em", "para"].includes(x));
+export const raiz = (p) => (p.length > 4 ? p.replace(/(oes|aes|aos|ao)$/, "a").replace(/e?s$/, "") : p);
 
 /** Preços do artigo por todas as medidas que a embalagem indica: { kg: 2.5, un: 0.3 }. */
 export function precosPorMedida(a) {
   const preco = a.preco_imediato ?? a.preco_normal;
   return Object.fromEntries(MEDIDAS.flatMap(([m, campos]) => {
-    const c = campos.map((k) => a.embalagem?.[k]).find((v) => v > 0);
+    // Mais de 30 kg ou litros é engano da página (300 g lidos como 300 kg) ou a capacidade de um saco.
+    const c = campos.map((k) => a.embalagem?.[k]).find((v) => v > 0 && !(["kg", "L"].includes(m) && v > 30));
     return c ? [[m, preco / c]] : [];
   }));
 }
@@ -52,9 +53,11 @@ export function taxaDaLoja(db, loja, hoje, { excluido = false } = {}) {
   return [...qualquer, ...valores.map((v) => ({ taxa: taxaPara(v), compras: v }))].reduce((a, b) => (b.taxa < a.taxa - 1e-9 ? b : a));
 }
 
+// Muitos congelados não o dizem no nome ("ERVILHAS AUCHAN 1KG"): sabe-se pelo corredor. "Descongelado" não conta.
+const CONGELADO = /[/-]congelad[oa]s?\//;
 const memoria = new WeakMap(); // as palavras de cada artigo só se partem uma vez: a procura corre a cada letra
 function palavrasDe(a) {
-  if (!memoria.has(a)) memoria.set(a, palavras(`${a.nome} ${a.marca ?? ""}`));
+  if (!memoria.has(a)) memoria.set(a, palavras(`${a.nome} ${a.marca ?? ""}${CONGELADO.test(a.url ?? "") || /ultra ?congelad/i.test(a.nome) ? " congelados congeladas" : ""}`));
   return memoria.get(a);
 }
 const contem = (p, alvo) => alvo.every((x) => p.some((y) => (/^\d+$/.test(x) ? y === x : y.startsWith(x))));
@@ -69,6 +72,7 @@ export async function prepararNomes(artigos) {
 const ANIMAIS = /\/animais\/|\/activpet\//;
 /**
  * Preços para produtos sem regra (os criados pela pessoa): artigos com todas as palavras do nome, a primeira logo no início.
+ * `artigos_juntos` são os que a pessoa escolheu como iguais, mesmo com outro nome.
  * `artigos_fora` do produto tira os que a pessoa disse que não são ("loja|número").
  */
 export function ofertasPorNome(produtos, artigos, hoje) {
@@ -77,10 +81,13 @@ export function ofertasPorNome(produtos, artigos, hoje) {
     if (!alvo.length || alvo.join("").length < 3) return [];
     const oposto = contrario(p.nome);
     const fora = new Set(p.artigos_fora ?? []);
+    const juntos = new Set(p.artigos_juntos ?? []);
     const animais = /animal|animais/.test(p.categoria ?? "") || /\b(gatos?|cao|caes|ca[ce]horros?)\b/.test(semAcentos(p.nome));
     return artigos.filter((a) => {
+      if (fora.has(`${a.loja}|${a.id}`)) return false;
+      if (juntos.has(`${a.loja}|${a.id}`)) return (a.preco_imediato ?? a.preco_normal) > 0;
       const w = palavrasDe(a);
-      return (w[0]?.startsWith(alvo[0]) || w[1]?.startsWith(alvo[0])) && contem(w, alvo) && !fora.has(`${a.loja}|${a.id}`) && !oposto(a)
+      return (w[0]?.startsWith(alvo[0]) || w[1]?.startsWith(alvo[0])) && contem(w, alvo) && !oposto(a)
         && (animais || !ANIMAIS.test(a.url ?? "")) && (a.preco_imediato ?? a.preco_normal) > 0;
     }).flatMap((a) => {
       const variante = p.variantes?.length ? p.variantes.find((v) => contem(palavrasDe(a), palavras(v).map(raiz))) : null;
@@ -93,6 +100,12 @@ export function ofertasPorNome(produtos, artigos, hoje) {
   });
   return escolher(ofertas, new Map(produtos.map((p) => [p.id, p]))).ofertas;
 }
+/** Comida de animais só aparece se for pedida ("arroz para cão") ou se não houver mais nada com esse nome ("whiskas"). */
+export function semAnimais(artigos, termo) {
+  if (/\b(gatos?|cao|caes|ca[ce]horros?|animal|animais|passaros?)\b/.test(semAcentos(termo))) return artigos;
+  const pessoas = artigos.filter((a) => !ANIMAIS.test(`${a.url ?? ""}-${/activpet/i.test(a.marca ?? "") ? "/animais/" : ""}`));
+  return pessoas.length ? pessoas : artigos;
+}
 /** "com gás" não é "sem gás", nem o contrário. */
 function contrario(termo) {
   const m = semAcentos(termo).match(/\b(com|sem) ([a-z]{3,})/);
@@ -104,7 +117,7 @@ export function sugerir(artigos, termo, max = 24) {
   const alvo = palavras(termo);
   if (!alvo.length || alvo.join("").length < 2) return [];
   const oposto = contrario(termo);
-  const servem = artigos.filter((a) => !a.esgotado && contem(palavrasDe(a), alvo) && !oposto(a));
+  const servem = semAnimais(artigos.filter((a) => !a.esgotado && contem(palavrasDe(a), alvo) && !oposto(a)), termo);
   const lojas = {};
   return servem.map((a) => ({ a, fora: palavrasDe(a)[0].startsWith(alvo[0]) ? 0 : 1 }))
     .map((x) => ({ ...x, vez: (lojas[`${x.a.loja}${x.fora}`] = (lojas[`${x.a.loja}${x.fora}`] ?? 0) + 1) }))
@@ -119,7 +132,7 @@ export function procurar(db, artigos, termo, { hoje }) {
   if (!alvo.length) return null;
   const oposto = contrario(termo);
   const serve = (a) => contem(palavrasDe(a), alvo) && !oposto(a);
-  const linhas = artigos.filter((a) => !a.esgotado && (a.preco_imediato ?? a.preco_normal) > 0 && serve(a))
+  const linhas = semAnimais(artigos.filter((a) => !a.esgotado && (a.preco_imediato ?? a.preco_normal) > 0 && serve(a)), termo)
     .map((a) => ({ artigo: a, precos: precosPorMedida(a) })).filter((l) => Object.keys(l.precos).length);
   if (!linhas.length) return { medida: null, linhas: [], semMedida: 0, taxas: {}, melhor: null, melhorComDescontos: null };
   // Basta metade indicar doses ou rolos para se comparar por aí; senão, a medida que mais artigos têm.

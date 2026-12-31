@@ -126,3 +126,38 @@ test("produtos criados pela pessoa recebem preços pelos artigos com o mesmo nom
   const [v] = ofertasPorNome([{ ...p, variantes: ["Picante"] }], artigos, "2026-12-30");
   assert.deepEqual([v.id, v.variante, v.data], ["auto-auchan-5-humus", "Picante", "2026-12-30"]);
 });
+
+test("congelados: o corredor conta como nome, e os números com barra não partem o endereço", () => {
+  const a = (nome, url) => ({ loja: "auchan", id: nome, nome, marca: "", preco_normal: 1, preco_imediato: null, embalagem: { peso_kg: 1 }, url: `https://www.auchan.pt/pt/${url}/1.html` });
+  const artigos = [a("ERVILHAS AUCHAN 1KG", "congelados/legumes-e-fruta/legumes/ervilhas-auchan-1kg"), a("ERVILHAS EM LATA", "alimentacao/mercearia/conservas/ervilhas-em-lata"),
+    a("SAPATEIRA", "produtos-frescos/peixaria/marisco/sapateira-descongelada")];
+  assert.deepEqual(sugerir(artigos, "ervilhas congeladas").map((x) => x.nome), ["ERVILHAS AUCHAN 1KG"]);
+  assert.deepEqual(sugerir(artigos, "congelados").map((x) => x.nome), ["ERVILHAS AUCHAN 1KG"]);
+  assert.deepEqual(reconhecer("https://www.pingodoce.pt/home/produtos/peixaria/marisco/marisco-congelado/miolo-de-camarao-40%2F60-congelado-pingo-doce-970146.html").map((x) => x.produto_id), ["camarao-congelado"]);
+});
+
+test("pesos impossíveis e comida de animais não ganham a comparação", () => {
+  assert.deepEqual(lerConteudo({ nome: "LASANHA IGLO BOLONHESA 300G", preco: 3.99, por_medida: { valor: 0.01, por: "kg" } }).embalagem, { peso_kg: 0.3 });
+  assert.equal(lerConteudo({ nome: "DOURADA FRESCA INTEIRA 400/600 KG", medida: "2 un", preco: 8.99, por_medida: { valor: 4.5, por: "un" } }).a_peso, true);
+  assert.deepEqual(lerConteudo({ nome: "FRALDAS DODOT T8 23-43KG 9UN", preco: 9.99 }).embalagem, { unidades: 9 });
+  assert.deepEqual(lerConteudo({ nome: "SACO DE LIXO 50L 15UN", preco: 1.49 }).embalagem, { unidades: 15 });
+  const a = (nome, marca, url) => ({ loja: "pingo-doce", id: nome, nome, marca, preco_normal: 1, preco_imediato: null, embalagem: { peso_kg: 1 }, url });
+  const artigos = [a("Trinca de Arroz", "Activpet", "https://x/animais/caes/a"), a("Arroz Agulha", "Pingo Doce", "https://x/mercearia/a"), a("Ração Whiskas", "Whiskas", "https://x/animais/gatos/b")];
+  assert.deepEqual(sugerir(artigos, "arroz").map((x) => x.nome), ["Arroz Agulha"]);
+  assert.equal(sugerir(artigos, "arroz cao").length, 0);
+  assert.equal(sugerir(artigos, "whiskas").length, 1);
+});
+
+test("igual ou parecido nas outras lojas: a mesma coisa com outro nome, nunca outro sabor ou tipo", async () => {
+  const { equivalentes, ofertasPorNome } = await import("../motor/index.js");
+  const a = (loja, id, nome, marca, preco, embalagem) => ({ loja, id, nome, marca, preco_normal: preco, preco_imediato: null, embalagem, url: "https://x/laticinios/a" });
+  const pd = a("pingo-doce", "1", "Iogurte Líquido Magro Morango Pack 4", "Pingo Doce", 1.2, { volume_l: 0.6 });
+  const lojas = [pd, a("auchan", "2", "IOGURTE LÍQUIDO MAGRO AUCHAN MORANGO 4X160G", "AUCHAN", 1.1, { volume_l: 0.64 }), a("auchan", "3", "IOGURTE LÍQUIDO MAGRO AUCHAN BANANA 4X160G", "AUCHAN", 0.5, { volume_l: 0.64 }),
+    a("auchan", "4", "IOGURTE LÍQUIDO MAGRO MORANGO SEM LACTOSE 4X160G", "MIMOSA", 0.4, { volume_l: 0.64 }), a("auchan", "5", "IOGURTE LÍQUIDO MORANGO 4X160G", "AUCHAN", 0.3, { volume_l: 0.64 })];
+  assert.deepEqual(equivalentes(pd, lojas).map((x) => x.artigo.id), ["2"]);
+  assert.deepEqual(equivalentes(a("pingo-doce", "9", "Farinha com Fermento", "Pingo Doce", 1, { peso_kg: 1 }), [a("auchan", "8", "FARINHA SEM FERMENTO", "AUCHAN", 1, { peso_kg: 1 })]), []);
+  // O escolhido à mão conta mesmo com outro nome; o recusado não conta mesmo com o mesmo nome.
+  const p = { id: "novo", nome: "Coisa boa", metrica: "L", variantes: [], artigos_juntos: ["pingo-doce|1", "auchan|2"] };
+  assert.deepEqual(ofertasPorNome([p], lojas, "2026-12-31").map((o) => o.loja).sort(), ["auchan", "pingo-doce"]);
+  assert.deepEqual(ofertasPorNome([{ ...p, artigos_fora: ["auchan|2"] }], lojas, "2026-12-31").map((o) => o.loja), ["pingo-doce"]);
+});

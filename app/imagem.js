@@ -7,7 +7,7 @@ const DESENHOS = [[/arroz/, "🍚"], [/massa|esparguete/, "🍝"], [/farinha/, "
   [/bife|carne|porco|vaca|hamburguer/, "🥩"], [/fiambre|presunto|salsicha|bacon/, "🥓"], [/camarao/, "🦐"], [/atum|salmao|pescada|bacalhau|peixe|dourada|robalo|sardinha/, "🐟"],
   [/banana/, "🍌"], [/\bmacas?\b/, "🍎"], [/\bperas?\b/, "🍐"], [/laranja|tangerina/, "🍊"], [/limao/, "🍋"], [/uva/, "🍇"], [/morango/, "🍓"], [/kiwi/, "🥝"], [/melancia/, "🍉"], [/melao|meloa/, "🍈"],
   [/manga/, "🥭"], [/abacate/, "🥑"], [/ananas/, "🍍"], [/pessego/, "🍑"], [/batata/, "🥔"], [/cebola/, "🧅"], [/alho/, "🧄"], [/tomate/, "🍅"], [/cenoura/, "🥕"], [/brocolo|couve/, "🥦"],
-  [/alface|espinafre/, "🥬"], [/pepino|courgette/, "🥒"], [/pimento/, "🫑"], [/cogumelo/, "🍄"], [/pao de forma|tosta/, "🍞"], [/pao|broa/, "🥖"], [/croissant/, "🥐"], [/bolacha/, "🍪"], [/chocolate/, "🍫"], [/bolo/, "🍰"],
+  [/lasanha/, "🍝"], [/pizza/, "🍕"], [/^gelado/, "🍨"], [/ervilha/, "🟢"], [/batatas pre-fritas/, "🍟"], [/hamburguer/, "🍔"], [/camarao/, "🦐"], [/lula/, "🦑"], [/alface|espinafre/, "🥬"], [/pepino|courgette/, "🥒"], [/pimento/, "🫑"], [/cogumelo/, "🍄"], [/pao de forma|tosta/, "🍞"], [/pao|broa/, "🥖"], [/croissant/, "🥐"], [/bolacha/, "🍪"], [/chocolate/, "🍫"], [/bolo/, "🍰"],
   [/azeite|azeitona/, "🫒"], [/oleo/, "🌻"], [/com gas/, "🫧"], [/agua/, "💧"], [/sumo|nectar|refrigerante/, "🧃"], [/cerveja/, "🍺"], [/vinho/, "🍷"],
   [/maquina.*loica|loica/, "🍽️"], [/amaciador/, "🌸"], [/roupa/, "🧺"], [/papel|toalhita|guardanapo/, "🧻"], [/saco/, "🗑️"], [/pasta de dentes/, "🪥"], [/gel de banho|sabonete/, "🧼"], [/champo|desodorizante|creme|detergente|lixivia/, "🧴"]];
 const POR_CORREDOR = { "fruta-legumes": "🥗", "talho-peixaria": "🥩", "laticinios-ovos": "🥛", padaria: "🥖", mercearia: "🥫", bebidas: "🧃", "limpeza-casa": "🧽", "higiene-pessoal": "🧴" };

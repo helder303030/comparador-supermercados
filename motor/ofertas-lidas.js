@@ -43,19 +43,26 @@ export function lerConteudo({ nome, medida, preco, por_medida, por_kg }) {
   const por = por_medida;
   if (por?.valor > 0) {
     const calculado = preco / por.valor;
+    // Alguns preços por kg do site estão errados (uma lasanha de 300 g a "0,01 €/kg"): aí vale o que diz o nome.
+    const disparate = calculado > 30;
     const bate = (x) => x && Math.abs(x / calculado - 1) < 0.06;
-    if (por.por === "kg" && !bate(e.peso_kg) && !bate(e.peso_escorrido_kg)) {
+    if (por.por === "kg" && !(disparate && e.peso_kg) && !bate(e.peso_kg) && !bate(e.peso_escorrido_kg)) {
       // O site indica o preço por kg: vale mais do que um número apanhado no nome.
       a_peso = Math.abs(calculado - 1) < 0.005 && !/\d\s*k?g\b/i.test(`${medida ?? ""} ${nome}`);
       delete e.peso_escorrido_kg;
       e.peso_kg = a_peso ? 1 : arred(calculado);
     }
-    if (por.por === "l" && !bate(e.volume_l)) { e.volume_l = arred(calculado); garrafa = e.volume_l; }
+    if (por.por === "l" && !(disparate && e.volume_l) && !bate(e.volume_l)) { e.volume_l = arred(calculado); garrafa = e.volume_l; }
     if (por.por === "m") e.metros = arred(calculado);
     if (por.por === "dose") e.doses = Math.round(calculado);
     if (por.por === "rolo") e.rolos ??= Math.round(calculado);
     if (por.por === "un" && !bate(e.unidades) && calculado > 0.9) e.unidades = Math.round(calculado);
   }
+  // Calibre do peixe em gramas, com o preço por kg: "DOURADA 400/600 KG".
+  if (e.peso_kg > 30 && /\d{3,}\s*\/\s*\d{3,}\s*kg\s*$/i.test(nome)) return { embalagem: { peso_kg: 1 }, a_peso: true, garrafa: null, peca: null };
+  // O peso do bebé nas fraldas e a capacidade dos sacos não são o que a embalagem traz.
+  if (e.peso_kg > 30 || /^fraldas?\b/i.test(nome)) delete e.peso_kg;
+  if (e.volume_l > 30) delete e.volume_l;
   return Object.keys(e).length ? { embalagem: e, a_peso, garrafa } : null;
 }
 

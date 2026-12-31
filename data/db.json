@@ -40,6 +40,11 @@
       "id": "higiene-pessoal",
       "nome": "Higiene Pessoal",
       "corredor": 8
+    },
+    {
+      "id": "congelados",
+      "nome": "Congelados",
+      "corredor": 9
     }
   ],
   "lojas": [
@@ -1191,7 +1196,7 @@
     {
       "id": "paloco-desfiado-congelado",
       "nome": "Paloco desfiado congelado",
-      "categoria": "talho-peixaria",
+      "categoria": "congelados",
       "metrica": "kg",
       "quantidade_padrao": 0.5,
       "variantes": [],
@@ -1204,7 +1209,7 @@
     {
       "id": "douradinhos",
       "nome": "Douradinhos",
-      "categoria": "talho-peixaria",
+      "categoria": "congelados",
       "metrica": "kg",
       "quantidade_padrao": 0.45,
       "variantes": [],
@@ -1490,7 +1495,7 @@
     {
       "id": "pao-de-alho-congelado",
       "nome": "Pão de alho congelado",
-      "categoria": "padaria",
+      "categoria": "congelados",
       "metrica": "kg",
       "quantidade_padrao": 0.35,
       "variantes": [],
@@ -1848,7 +1853,7 @@
     {
       "id": "cebola-congelada",
       "nome": "Cebola congelada",
-      "categoria": "fruta-legumes",
+      "categoria": "congelados",
       "metrica": "kg",
       "quantidade_padrao": 0.4,
       "variantes": [],
@@ -1861,7 +1866,7 @@
     {
       "id": "feijao-verde-congelado",
       "nome": "Feijão verde congelado",
-      "categoria": "fruta-legumes",
+      "categoria": "congelados",
       "metrica": "kg",
       "quantidade_padrao": 0.4,
       "variantes": [],
@@ -2260,6 +2265,204 @@
       "excluido_campanha": false,
       "enchimento_patamar": false,
       "permite_congelar": false
+    },
+    {
+      "id": "ervilhas-congeladas",
+      "nome": "Ervilhas congeladas",
+      "categoria": "congelados",
+      "metrica": "kg",
+      "quantidade_padrao": 0.7,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "brocolos-congelados",
+      "nome": "Brócolos congelados",
+      "categoria": "congelados",
+      "metrica": "kg",
+      "quantidade_padrao": 0.6,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "espinafres-congelados",
+      "nome": "Espinafres congelados",
+      "categoria": "congelados",
+      "metrica": "kg",
+      "quantidade_padrao": 0.6,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "couve-flor-congelada",
+      "nome": "Couve-flor congelada",
+      "categoria": "congelados",
+      "metrica": "kg",
+      "quantidade_padrao": 0.8,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "legumes-congelados",
+      "nome": "Mistura de legumes congelados",
+      "categoria": "congelados",
+      "metrica": "kg",
+      "quantidade_padrao": 0.6,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "cogumelos-congelados",
+      "nome": "Cogumelos congelados",
+      "categoria": "congelados",
+      "metrica": "kg",
+      "quantidade_padrao": 0.6,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "batatas-pre-fritas",
+      "nome": "Batatas pré-fritas congeladas",
+      "categoria": "congelados",
+      "metrica": "kg",
+      "quantidade_padrao": 1,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "frutos-vermelhos-congelados",
+      "nome": "Frutos vermelhos congelados",
+      "categoria": "congelados",
+      "metrica": "kg",
+      "quantidade_padrao": 0.4,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "camarao-congelado",
+      "nome": "Camarão congelado",
+      "categoria": "congelados",
+      "metrica": "kg",
+      "quantidade_padrao": 0.5,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": true,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "lulas-congeladas",
+      "nome": "Lulas congeladas",
+      "categoria": "congelados",
+      "metrica": "kg",
+      "quantidade_padrao": 0.8,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": true,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "nuggets-de-frango",
+      "nome": "Nuggets de frango congelados",
+      "categoria": "congelados",
+      "metrica": "kg",
+      "quantidade_padrao": 0.4,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "hamburgueres-congelados",
+      "nome": "Hambúrgueres congelados",
+      "categoria": "congelados",
+      "metrica": "kg",
+      "quantidade_padrao": 0.4,
+      "variantes": [
+        "Vaca",
+        "Frango"
+      ],
+      "variante_padrao": "Vaca",
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "rissois-congelados",
+      "nome": "Rissóis e croquetes congelados",
+      "categoria": "congelados",
+      "metrica": "kg",
+      "quantidade_padrao": 0.4,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "lasanha-congelada",
+      "nome": "Lasanha à bolonhesa congelada",
+      "categoria": "congelados",
+      "metrica": "kg",
+      "quantidade_padrao": 0.5,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "gelados",
+      "nome": "Gelados",
+      "categoria": "congelados",
+      "metrica": "L",
+      "quantidade_padrao": 0.9,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
     }
   ],
   "perfis": [
@@ -2425,7 +2628,7 @@
         "teto_rigido": false
       }
     },
-    "catalogo_versao": 3
+    "catalogo_versao": 4
   },
   "cartoes": [],
   "movimentos": [],
@@ -2572,6 +2775,55 @@
         "entrecosto-cozinhado-lento": [
           "Entrecosto cozinhado lento",
           "Entrecosto barbecue para o forno"
+        ]
+      }
+    },
+    {
+      "versao": 4,
+      "produtos": [
+        "ervilhas-congeladas",
+        "brocolos-congelados",
+        "espinafres-congelados",
+        "couve-flor-congelada",
+        "legumes-congelados",
+        "cogumelos-congelados",
+        "batatas-pre-fritas",
+        "frutos-vermelhos-congelados",
+        "camarao-congelado",
+        "lulas-congeladas",
+        "nuggets-de-frango",
+        "hamburgueres-congelados",
+        "rissois-congelados",
+        "lasanha-congelada",
+        "gelados"
+      ],
+      "categorias": [
+        {
+          "id": "congelados",
+          "nome": "Congelados",
+          "corredor": 9
+        }
+      ],
+      "mudam": {
+        "paloco-desfiado-congelado": [
+          "talho-peixaria",
+          "congelados"
+        ],
+        "douradinhos": [
+          "talho-peixaria",
+          "congelados"
+        ],
+        "pao-de-alho-congelado": [
+          "padaria",
+          "congelados"
+        ],
+        "cebola-congelada": [
+          "fruta-legumes",
+          "congelados"
+        ],
+        "feijao-verde-congelado": [
+          "fruta-legumes",
+          "congelados"
         ]
       }
     }

@@ -1,3 +1,4 @@
+import { nomeCurto } from "../app/leitura.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
@@ -215,4 +216,23 @@ test("favoritos: nova lista com as quantidades guardadas, sem o que está à esp
   assert.equal(e.db.listas.length, 2, "a lista anterior ficou guardada");
   juntarFavoritos(e);
   assert.equal(e.lista.length, 2);
+});
+
+test("novidades: corredor dos congelados entra e só muda o que a pessoa não mexeu", () => {
+  const inicial = semente();
+  const e = { db: structuredClone(inicial), lista: [] };
+  e.db.definicoes.catalogo_versao = 3;
+  e.db.categorias = e.db.categorias.filter((c) => c.id !== "congelados");
+  e.db.produtos = e.db.produtos.filter((p) => p.id !== "ervilhas-congeladas");
+  e.db.produtos.find((p) => p.id === "douradinhos").categoria = "talho-peixaria";
+  e.db.produtos.find((p) => p.id === "cebola-congelada").categoria = "mercearia";
+  assert.equal(novidades(e, inicial), true);
+  const cat = (id) => e.db.produtos.find((p) => p.id === id).categoria;
+  assert.deepEqual([cat("ervilhas-congeladas"), cat("douradinhos"), cat("cebola-congelada")], ["congelados", "congelados", "mercearia"]);
+  assert.equal(e.db.categorias.at(-1).corredor, 9);
+});
+test("nome curto de um artigo lido pelo código", () => {
+  assert.equal(nomeCurto("LEITE AGROS UHT MEIO GORDO 6X1L"), "Leite agros uht meio gordo");
+  assert.equal(nomeCurto("LICOR BEIRÃO  0.70L"), "Licor beirão");
+  assert.equal(nomeCurto("Iogurte Grego Natural"), "Iogurte Grego Natural");
 });

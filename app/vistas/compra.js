@@ -13,7 +13,7 @@ import { reconhecer } from "../../motor/regras.js";
 
 const CAMPO = { kg: "peso_kg", L: "volume_l", dose: "doses", rolo: "rolos", un: "unidades" };
 const POR = { kg: "kg", L: "L", dose: "dose", rolo: "rolo", un: "un" };
-const foto = (o, desenho = "🛒") => html`<span class="imagem">${o?.imagem ? html`<img src="${o.imagem}" alt="" referrerpolicy="no-referrer" ${chaveOrigem(desenho)}>` : desenho}</span>`;
+export const foto = (o, desenho = "🛒") => html`<span class="imagem">${o?.imagem ? html`<img src="${o.imagem}" alt="" referrerpolicy="no-referrer" ${chaveOrigem(desenho)}>` : desenho}</span>`;
 const texto = (n) => (n == null ? "" : numero(n));
 const riscadoDe = (e, item) => Object.keys(e.riscados).filter((k) => k.endsWith(`|${chaveItem(item)}`));
 
@@ -61,7 +61,7 @@ export function riscar(e, k, ofertaId, n) {
 const limpa = ({ automatico, ...o }) => structuredClone(o);
 
 /** Um artigo da procura (ou lido pelo código) como oferta, ligado ao catálogo quando se reconhece o produto. */
-function ofertaDoArtigo(a) {
+export function ofertaDoArtigo(a) {
   if (a.produto_id) return a;
   const pronta = ofertas().find((o) => o.loja === a.loja && (o.corrige?.id ?? o.id).startsWith(`auto-${a.loja}-${a.id}-`));
   if (pronta) return pronta;

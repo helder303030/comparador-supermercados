@@ -125,6 +125,16 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [ ] `calcular_orcamento`
 - [ ] `adicionar_ao_carrinho`
 
+## Juntar à lista (31/12/2026)
+
+- [x] Ler o código de barras na Lista: quantidade, supermercado, marca e esperar por promoção
+- [x] A pesquisa da Lista e do Catálogo mostra também os artigos das lojas
+- [x] Corredor Congelados, com 15 produtos novos; "congelado" encontra-os mesmo sem estar no nome
+- [x] Igual ou parecido nas outras lojas, com o mais barato por kg, litro ou dose
+- [x] Pesos impossíveis do site (300 kg de lasanha) e comida de animais fora das comparações
+- [ ] Confirmar com o utilizador se os parecidos escolhidos fazem sentido
+- [ ] O Continente só entra nesta comparação com os artigos trazidos pelo atalho: por fazer
+
 ## Ideias para mais tarde
 
 - [ ] Cartão presente ACP também na Wells (por agora, só no Pingo Doce)

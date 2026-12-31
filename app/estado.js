@@ -115,6 +115,12 @@ export function novidades(e, inicial) {
   const novas = (inicial?.novidades ?? []).filter((n) => n.versao > tem);
   if (!novas.length) return false;
   for (const n of novas) {
+    for (const c of n.categorias ?? []) if (!e.db.categorias.some((x) => x.id === c.id)) e.db.categorias.push({ ...c, corredor: Math.max(0, ...e.db.categorias.map((x) => x.corredor)) + 1 });
+    // De corredor só muda o que a pessoa ainda não tiver mudado.
+    for (const [id, [antes, agora]] of Object.entries(n.mudam ?? {})) {
+      const p = e.db.produtos.find((x) => x.id === id);
+      if (p?.categoria === antes) p.categoria = agora;
+    }
     for (const id of n.produtos) if (!e.db.produtos.some((p) => p.id === id)) e.db.produtos.push(structuredClone(inicial.produtos.find((p) => p.id === id)));
     for (const [id, variantes] of Object.entries(n.variantes ?? {})) {
       const p = e.db.produtos.find((x) => x.id === id);

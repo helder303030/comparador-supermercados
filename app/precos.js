@@ -151,7 +151,7 @@ export const automaticas = () => { ofertas(); return memoria.autos; };
 // Produtos criados pela pessoa: os artigos encontram-se pelo nome, neste aparelho. O leitor dos sites não sabe quais são.
 const NADA = [];
 const nome = { db: null, prontos: null, chave: "", lista: NADA, aPreparar: false, tentou: 0 };
-const assinatura = (ps) => JSON.stringify(ps.map((p) => [p.id, p.nome, p.variantes, p.metrica, p.categoria, p.artigos_fora]));
+const assinatura = (ps) => JSON.stringify(ps.map((p) => [p.id, p.nome, p.variantes, p.metrica, p.categoria, p.artigos_fora, p.artigos_juntos]));
 function ofertasProprias() {
   if (!estado) return NADA;
   const ps = estado.db.produtos.filter((p) => eProprio(p) && p.nome);

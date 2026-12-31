@@ -26,6 +26,13 @@ export const REGRAS = {
   "tiras-de-entrecosto": ["talho|carne|suino|porco", "entrecosto|piano", "bbq|barbecue|forno|slow|cozinh"], "entrecosto-cozinhado-lento": ["", "entrecosto.*(bbq|barbecue|slow|cozinhad|forno)|(bbq|slow).*entrecosto", "molho|batata|snack|tempero|aperitivo"],
   "bife-da-vazia": ["talho|carne|bovino", "vazia", "cong|hamb"], "salsicha-fresca": ["talho|carne|suino|porco|enchid", "^salsichas?-.*fresc", "soja"], "lombo-de-porco": ["talho|carne|suino|porco", "^lombo-(de-)?porco|^porco-lombo", "fumad|assad|recheado|fatiad"],
   "paloco-desfiado-congelado": ["peix|cong", "paloco|escamudo", ""], douradinhos: ["congel", "^(douradinhos|crocantes?-(de-)?peix|barrinhas-(de-)?p)", "vegeta"],
+  // Congelados
+  "ervilhas-congeladas": ["congel", "^ervilhas", "cenoura|mistura|" + BIO], "brocolos-congelados": ["congel", "^broc[ou]l", "couve|mistura"], "espinafres-congelados": ["congel", "^espinafres", "creme|natas"],
+  "couve-flor-congelada": ["congel", "^couve-flor", "brocul|mistura|gratin"], "legumes-congelados": ["congel", "^(mistura.*legum|salteado|juliana|macedonia|mix-.*legum|legumes)", "quinoa|camarao|gambas|frango|" + BIO], "cogumelos-congelados": ["congel", "^cogumelos", ""],
+  "batatas-pre-fritas": ["congel|batata", "^batatas?-.*(pre-frit|noisette)", "batatas?-doce|snack"], "frutos-vermelhos-congelados": ["congel", "^(frutos-(vermelh|silvest)|mix-.*(vermelh|silvest)|framboesas?-cong|mirtilos?-cong)", "cobert|gelado|banana|acai|manga"],
+  "camarao-congelado": ["congel", "^(camarao|miolo-(de-)?camarao)", "panad|alho|rissol|gambas"], "lulas-congeladas": ["congel|lula", "^(lulas?|tubos-.*lula|argolas-.*lula)", "rechead|panad|roman|caldeirad|fresc|tiras"],
+  "nuggets-de-frango": ["congel", "^nuggets", "vegeta|vegan|soja"], "hamburgueres-congelados": ["congel", "^hamb", "vegeta|vegan|lentil|grao|feijao|salmao|soja", { Frango: "frango|aves", Vaca: "" }], "rissois-congelados": ["congel", "^(mini-)?(rissois|croquetes)", "vegeta"],
+  "lasanha-congelada": ["congel", "^lasanha-.*(bolonh|carne)", ""], gelados: ["gelad", "^gelados?-", "cone|sandwich|mini|barra|bombom|bombon|pau|majestic|magnum|calippo|multipack|snickers|mars|twix|pastilha|gelatina|maquina"],
   // Laticínios e ovos
   leite: ["leite", "^leite-", "lactose|achoc|chocol|proteic|calcio|cond|coco|evap|infantil|crescim|omega|po-|cabra|kefir|morango|baunilh|aveia|cola|" + BIO, { "Meio-Gordo": "meio-gordo|m-g", Magro: "magro", Gordo: "gordo" }],
   ovos: ["ovos", "^ovos?-", "codorniz|chocolate|pascoa|clara|cozid|liquid", { XL: "xl", L: "(classe|cl)-(m-l|l)\\b", M: "(classe|cl)-m\\b" }],
@@ -73,7 +80,8 @@ export const REGRAS = {
 const semAcentos = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 /** Endereço → "corredor/…" e "nome-do-artigo", sem acentos. */
 export function partirEndereco(url) {
-  const p = semAcentos(decodeURIComponent(new URL(url).pathname)).replace(/\.html$/, "").split("/").filter(Boolean);
+  // "40%2F60" faz parte do nome ("miolo-de-camarao-40/60"): não separa pastas.
+  const p = semAcentos(decodeURIComponent(new URL(url).pathname.replace(/%2F/gi, "-"))).replace(/\.html$/, "").split("/").filter(Boolean);
   if (/^\d+$/.test(p.at(-1))) p.pop(); // no Auchan o número vem à parte
   return { nome: p.pop()?.replace(/-\d{4,}$/, "") ?? "", corredor: p.join("/") + "/" };
 }

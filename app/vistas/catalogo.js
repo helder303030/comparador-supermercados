@@ -6,7 +6,8 @@ import { ofertas, propriasProntas } from "../precos.js";
 import { eProprio } from "../../motor/index.js";
 import { adivinharProduto } from "../leitura.js";
 import { etiquetaOnde } from "./onde.js";
-import { corredores, filtrarProdutos } from "./corredores.js";
+import { corredores } from "./corredores.js";
+import { filtrarComLojas } from "./juntar-codigo.js";
 
 export const titulo = "Catálogo";
 const PRINCIPAIS = { kg: ["peso_kg"], L: ["volume_l"], dose: ["doses", "volume_l"], rolo: ["rolos"], un: ["unidades"] };
@@ -29,9 +30,10 @@ export function desenhar(ui) {
           ${imagem(x)}<span>${x.nome}<small>${precos.length ? `${precos.length} ${precos.length === 1 ? "preço" : "preços"}` : "Sem preços"}</small></span>
           <span class="pontos">${estado.db.lojas.filter((l) => precos.some((o) => o.loja === l.id)).map((l) => html`<i class="loja ${l.id}" title="${l.nome}"></i>`)}</span></button></li>`;
     } })}
-    <div class="vazio" id="sem-resultados" hidden><p>Nenhum produto com esse nome.</p><button class="btn principal" data-acao="criar-produto">+ Criar</button></div>`;
+    <section class="cartao" id="das-lojas" aria-live="polite" hidden></section>
+    <div class="vazio" id="sem-resultados" hidden><p>Ainda não tens nenhum produto com esse nome.</p><button class="btn principal" data-acao="criar-produto">+ Criar</button></div>`;
 }
-export const depois = (raiz, ui) => { if (!ui.produto) filtrarProdutos(raiz, ui); };
+export const depois = (raiz, ui) => { if (!ui.produto) filtrarComLojas(raiz, ui); };
 
 /** Produtos criados pela pessoa: os preços vêm dos artigos com o mesmo nome. */
 function notaProprio(p) {

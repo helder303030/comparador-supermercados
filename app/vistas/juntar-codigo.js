@@ -1,0 +1,204 @@
+// Em casa, quando um produto está a acabar: ler o código de barras e pô-lo na lista ou à espera de promoção.
+import { html, euro, hoje, nomeCompleto, NOME_UNIDADE, novoId, numero, semAcentos, tamanho } from "../util.js";
+import { estado, alterar, categorias, chaveItem, loja, novoItem, produto } from "../estado.js";
+import { abrirDialogo, campo, escolha, visto, valorNumero, toast } from "../dialogos.js";
+import { artigoDoCodigo, carregarArtigos, carregarNomes, todosArtigos } from "../precos.js";
+import { vigiarImagens } from "../imagem.js";
+import { adivinharProduto, nomeCurto } from "../leitura.js";
+import { filtrarProdutos } from "./corredores.js";
+import { lerCodigoDeBarras } from "./leitor.js";
+import { foto, ofertaDoArtigo } from "./compra.js";
+import { equivalentes, lojasDoItem, marcaDoItem, precosPorMedida, semCompra, sugerir } from "../../motor/index.js";
+
+const ler = () => { carregarArtigos().catch(() => {}); lerCodigoDeBarras(identificar); };
+
+async function identificar(codigo) {
+  // Os que começam por 2 são da balança de cada loja: não dizem que artigo é.
+  if (/^2\d{12}$/.test(codigo)) return escolher(null, "Este código é da balança da loja, não do produto. Escolhe-o pelo nome.");
+  toast("A procurar o artigo…");
+  const c = estado.db.codigos.find((x) => x.id === codigo);
+  if (c && produto(c.produto_id)) return formJuntar({ codigo, p: produto(c.produto_id), variante: c.variante, artigo: Object.values(c.em ?? {})[0] ?? { nome: c.nome } });
+  await carregarArtigos().catch(() => {});
+  const a = await artigoDoCodigo(codigo).catch(() => null);
+  if (a) return comArtigo(codigo, a);
+  if (c?.nome) return formJuntar({ codigo, artigo: Object.values(c.em ?? {})[0] ?? { nome: c.nome } });
+  escolher(codigo, "Ainda não conheço este código. Escolhe o produto uma vez e fica guardado para as próximas.");
+}
+function comArtigo(codigo, a) {
+  const o = ofertaDoArtigo(a);
+  formJuntar({ codigo, p: produto(o.produto_id) ?? null, variante: o.variante, artigo: o });
+}
+
+/** Escolher pelo nome, entre os produtos da app e os artigos das lojas. */
+function escolher(codigo, nota) {
+  let mostrados = [];
+  abrirDialogo({
+    titulo: "Que produto é este?",
+    corpo: html`<p class="nota">${nota}</p>
+      <label class="campo"><span>Nome do produto</span><input type="search" name="termo" autocomplete="off" placeholder="Ex.: iogurte grego"></label>
+      <div data-lista></div><button type="button" class="btn largo" data-novo>Não está aqui: criar produto</button>`,
+    aoAbrir: (form, d) => {
+      vigiarImagens(form);
+      const mostrar = () => {
+        const t = form.elements.termo.value.trim();
+        const alvo = semAcentos(t).split(/\s+/);
+        const meus = t.length > 1 ? estado.db.produtos.filter((p) => alvo.every((x) => semAcentos(`${p.nome} ${p.variantes.join(" ")}`).includes(x))).slice(0, 6) : [];
+        mostrados = [...meus.map((p) => ({ p })), ...(t.length > 1 ? sugerir(todosArtigos(), t, 12).map((a) => ({ a })) : [])];
+        form.querySelector("[data-lista]").innerHTML = mostrados.length ? html`<ul class="ladrilhos">${mostrados.map(({ p, a }, i) => html`<li><button type="button" class="ladrilho sugestao" data-i="${i}">${p ? "" : foto(a)}<span class="nome">${p ? p.nome : a.nome}</span>
+          <small>${p ? "Já está na app" : [loja(a.loja).nome, tamanho(a.embalagem, a.a_peso)].filter(Boolean).join(" · ")}</small>${a ? html`<b>${euro(a.preco_imediato ?? a.preco_normal)}</b>` : ""}</button></li>`)}</ul>` : t.length > 1 ? html`<p class="nota">Não encontrei esse nome.</p>` : "";
+      };
+      form.elements.termo.addEventListener("input", mostrar);
+      form.addEventListener("click", (ev) => {
+        const x = mostrados[ev.target.closest("[data-i]")?.dataset.i];
+        if (x) { d.fechar(); if (x.p) formJuntar({ codigo, p: x.p }); else comArtigo(codigo, x.a); }
+        else if (ev.target.closest("[data-novo]")) { const nome = form.elements.termo.value.trim(); d.fechar(); formJuntar({ codigo, artigo: { nome } }); }
+      });
+      Promise.allSettled([carregarArtigos(), carregarNomes()]).then(() => { if (form.isConnected) mostrar(); });
+    },
+  });
+}
+
+/** "loja|número" do artigo. As ofertas trazem o número dentro do seu id ("art-auchan-123", "auto-auchan-123-leite"). */
+const numeroDe = (a) => `${a.loja}|${a.id.match(/^(?:art|auto)-(?:auchan|pingo-doce|continente)-([^-]+)/)?.[1] ?? a.id}`;
+const riscado = (i) => Object.keys(estado.riscados).some((k) => k.endsWith(`|${chaveItem(i)}`));
+const QUALQUER = "";
+/** Quantidade, loja, marca e esperar ou não por promoção. `p`: null se o produto ainda não existe na app. */
+function formJuntar({ codigo, p = null, variante = null, artigo = null, proprio = false }) {
+  const base = p ?? { nome: nomeCurto(artigo?.nome), ...adivinharProduto(artigo?.nome ?? "", categorias()), variantes: [] };
+  base.quantidade_padrao ??= base.quantidade;
+  const porMedida = artigo?.loja ? precosPorMedida(artigo) : {};
+  if (!p) {
+    // A medida e a quantidade de uma embalagem deste artigo.
+    const m = ["dose", "rolo", "kg", "L", "un"].find((x) => porMedida[x]);
+    if (m) Object.assign(base, { metrica: m, quantidade_padrao: artigo.a_peso ? 1 : Math.round(((artigo.preco_imediato ?? artigo.preco_normal) / porMedida[m]) * 1000) / 1000 });
+    if (proprio && artigo.marca) base.nome = `${base.nome} ${nomeCurto(artigo.marca)}`;
+  }
+  const v0 = p?.variantes.includes(variante) ? variante : p ? novoItem(p).variante : null;
+  const naLista = (v) => p && estado.lista.find((i) => i.produto_id === p.id && (i.variante ?? null) === (v ?? null));
+  const atual = naLista(v0);
+  const inicial = atual ?? (p ? novoItem(p, v0) : { quantidade: base.quantidade_padrao || 1, unidade: base.metrica });
+  const escolha0 = atual?.oferta ? semCompra(atual) : atual;
+  const lojas0 = p ? lojasDoItem(escolha0, p) : null;
+  const loja0 = !lojas0 ? QUALQUER : lojas0.length === 1 ? lojas0[0] : "manter";
+  const marca0 = p ? marcaDoItem(escolha0, p) : null;
+  const marcaLida = String(artigo?.marca ?? "").trim();
+  const marcas = [...new Map([[QUALQUER, "Qualquer marca"], ["propria", "Só marca própria da loja"], ...[marcaLida, marca0].filter((m) => m && m !== "propria").map((m) => [m, `Só ${m}`])])];
+  let outro = false;
+  const iguais = artigo?.loja ? equivalentes(artigo, todosArtigos()) : [];
+  const medida = iguais[0]?.medida;
+  const comparar = iguais.length ? [{ loja: artigo.loja, artigo, medida, valor: porMedida[medida], este: true }, ...iguais].sort((a, b) => a.valor - b.valor) : [];
+  const d = abrirDialogo({
+    titulo: p ? p.nome : "Produto novo", botao: "Guardar",
+    corpo: html`${artigo?.nome ? html`<div class="topo-espera">${foto(artigo)}<div><b>${artigo.nome}</b><small>${[artigo.embalagem && tamanho(artigo.embalagem, artigo.a_peso), artigo.loja && artigo.preco_normal ? `${euro(artigo.preco_imediato ?? artigo.preco_normal)} no ${loja(artigo.loja).nome}` : ""].filter(Boolean).join(" · ")}</small></div></div>` : ""}
+      ${comparar.length > 1 ? html`<h3>Igual ou parecido nas outras lojas</h3>
+        <ul class="parecidos">${comparar.map((x, i) => html`<li class="linha">${foto(x.artigo)}<span><b class="loja ${x.loja}">${loja(x.loja).nome}</b> ${x.artigo.nome}<small>${i === 0 ? "O mais barato" : ""}${x.este ? `${i === 0 ? " · " : ""}O que escolheste` : ""}</small></span>
+          <b>${euro(x.valor)}/${NOME_UNIDADE[x.medida].replace(/s$/, "")}<small>${euro(x.artigo.preco_imediato ?? x.artigo.preco_normal)}</small></b>
+          ${p || x.este ? "" : html`<label class="visto"><input type="checkbox" name="igual-${x.loja}" checked><span>Serve: comparar com este</span></label>`}</li>`)}</ul>` : artigo?.loja ? html`<p class="nota">Não encontrei um igual nas outras lojas.</p>` : ""}
+      ${p && artigo?.loja && !atual ? html`<p class="nota">Na lista comparo todos os artigos de “${p.nome}”, não só estes.</p><button type="button" class="btn" data-so-parecidos>Quero só este ou os parecidos</button>` : ""}
+      ${p ? "" : html`${campo("Nome", "nome", base.nome, { ajuda: "Com um nome curto (ex.: iogurte grego) comparo mais lojas" })}
+        ${escolha("Ou é um produto que já tens", "existente", [["", "Não, é novo"], ...[...estado.db.produtos].sort((a, b) => a.nome.localeCompare(b.nome, "pt")).map((x) => [x.id, x.nome])], "")}`}
+      ${p?.variantes.length ? escolha("Qual", "variante", p.variantes.map((v) => [v, v]), v0) : ""}
+      ${atual ? html`<p class="nota">Já tens ${numero(atual.quantidade)} ${NOME_UNIDADE[atual.unidade]} na lista. Fica a quantidade que escreveres aqui.</p>` : ""}
+      <div class="lado">${campo("Quanto queres comprar", "quantidade", inicial.quantidade, { tipo: "numero" })}
+        ${escolha("Em", "unidade", p ? [p.metrica, "emb"].map((u) => [u, NOME_UNIDADE[u]]) : ["un", "kg", "L", "dose", "rolo"].map((u) => [u, NOME_UNIDADE[u]]), inicial.unidade)}</div>
+      ${escolha("Supermercado", "loja", [[QUALQUER, "Qualquer: o mais barato"], ...(loja0 === "manter" ? [["manter", `Só ${lojas0.map((l) => loja(l).nome).join(" ou ")}`]] : []), ...estado.db.lojas.map((l) => [l.id, `Só ${l.nome}`])], loja0)}
+      ${escolha("Marca", "marca", marcas, marca0 ?? QUALQUER)}
+      ${visto("Esperar promoção", "esperar", false, { ajuda: "Fica fora da lista e do total até haver uma promoção" })}
+      ${campo("O que tens dura até", "ate", "", { tipo: "date", se: "esperar=true", ajuda: "Opcional. A app avisa uns dias antes" })}`,
+    extra: codigo ? html`<button type="button" class="btn" data-outro>Guardar e ler outro</button>` : "",
+    aoAbrir: (form, j) => {
+      vigiarImagens(form);
+      form.querySelector("[data-outro]")?.addEventListener("click", () => { outro = true; form.querySelector("[type=submit]").click(); });
+      form.querySelector("[data-so-parecidos]")?.addEventListener("click", () => { j.fechar(); formJuntar({ codigo, artigo, proprio: true }); });
+      form.elements.existente?.addEventListener("change", (ev) => {
+        const x = produto(ev.target.value);
+        if (x) { j.fechar(); formJuntar({ codigo, p: x, artigo }); }
+      });
+    },
+    guardar: (f) => {
+      const ler2 = outro;
+      outro = false;
+      const quantidade = valorNumero(f, "quantidade", "Quanto queres comprar", { obrigatorio: true, min: 0.001 });
+      const g = (n) => f.elements[n]?.value ?? "";
+      const nome = p ? p.nome : g("nome").trim();
+      if (!nome) return "Dá um nome ao produto.";
+      const v = p?.variantes.length ? g("variante") : null;
+      const antigo = naLista(v);
+      const esperar = f.elements.esperar.checked;
+      if (antigo && riscado(antigo)) return "Já está no carrinho desta compra. Junta-o depois de acabares.";
+      const igual = !p && estado.db.produtos.find((x) => semAcentos(x.nome) === semAcentos(nome));
+      if (igual) return `Já tens “${igual.nome}” na app. Escolhe-o em “Ou é um produto que já tens”.`;
+      alterar((e) => {
+        let alvo = p && produto(p.id, e);
+        if (!alvo) {
+          const { quantidade: _, ...palpite } = adivinharProduto(nome, categorias());
+          alvo = { ...palpite, id: novoId(nome, e.db.produtos.map((y) => y.id)), nome, metrica: g("unidade"), quantidade_padrao: quantidade, usa_peso_escorrido: g("unidade") === "kg" && palpite.usa_peso_escorrido,
+            excluido_campanha: false, enchimento_patamar: false, permite_congelar: false, links: {}, foto: null, variantes: [], variante_padrao: null };
+          // Os escolhidos como iguais contam sempre, mesmo com outro nome, e o preço deles atualiza-se todos os dias.
+          const juntos = comparar.filter((x) => x.este || f.elements[`igual-${x.loja}`]?.checked).map((x) => numeroDe(x.artigo));
+          const fora = comparar.filter((x) => !x.este && !f.elements[`igual-${x.loja}`]?.checked).map((x) => numeroDe(x.artigo));
+          if (artigo?.loja && !juntos.length) juntos.push(numeroDe(artigo));
+          Object.assign(alvo, juntos.length && { artigos_juntos: juntos }, fora.length && { artigos_fora: fora });
+          e.db.produtos.push(alvo);
+        }
+        // A escolha de loja e marca fica no produto, como no botão "Qualquer loja" da lista.
+        if (g("loja") !== loja0) alvo.so_lojas = g("loja") ? [g("loja")] : [];
+        if (g("marca") !== (marca0 ?? QUALQUER)) alvo.so_marca = g("marca") || null;
+        const daLista = e.lista.find((i) => i.produto_id === alvo.id && (i.variante ?? null) === v);
+        const item = { produto_id: alvo.id, variante: v, quantidade, unidade: g("unidade") };
+        if (esperar) {
+          alvo.espera = { variante: v, quantidade, unidade: item.unidade, desde: hoje(), ate: g("ate") || null };
+          e.lista = e.lista.filter((i) => i !== daLista);
+        } else if (daLista) {
+          Object.assign(daLista, item);
+          for (const k of ["oferta", "real", "fixo"]) delete daLista[k];
+          if (g("loja") !== loja0) delete daLista.so_lojas;
+          if (g("marca") !== (marca0 ?? QUALQUER)) delete daLista.so_marca;
+        } else e.lista.push(item);
+        if (codigo) {
+          let c = e.db.codigos.find((x) => x.id === codigo);
+          if (!c) e.db.codigos.push(c = { id: codigo, em: {} });
+          Object.assign(c, { nome: artigo?.nome || c.nome || nome, produto_id: alvo.id, variante: v });
+          if (artigo?.loja && artigo.preco_normal && !c.em?.[artigo.loja]) {
+            const { automatico, ...o } = structuredClone(artigo);
+            c.em = { ...c.em, [artigo.loja]: { ...o, produto_id: alvo.id, variante: v } };
+          }
+        }
+      });
+      const completo = nomeCompleto({ nome }, v);
+      toast(esperar ? `${completo} ficou à espera de promoção` : `${completo} está na lista`);
+      if (ler2) setTimeout(ler, 300);
+    },
+  });
+  return d;
+}
+
+let encontrados = [];
+/** A pesquisa da Lista e do Catálogo mostra também os artigos das lojas: o que ainda não está na app não pode parecer que não existe. */
+export function filtrarComLojas(raiz, ui) {
+  filtrarProdutos(raiz, ui);
+  const caixa = raiz.querySelector("#das-lojas");
+  let espera;
+  const mostrar = (aCarregar) => {
+    const t = ui.pesquisa.trim();
+    caixa.hidden = t.length < 2;
+    if (caixa.hidden) return;
+    encontrados = sugerir(todosArtigos(), t, 12);
+    caixa.innerHTML = html`<h3>Nas lojas</h3>${encontrados.length ? html`<p class="nota">Toca num para o juntares à lista.</p>
+      <ul class="ladrilhos">${encontrados.map((a, i) => html`<li><button type="button" class="ladrilho sugestao" data-acao="juntar-da-loja" data-i="${i}">${foto(a)}<span class="nome">${a.nome}</span>
+        <small>${tamanho(a.embalagem, a.a_peso)}</small><small class="loja ${a.loja}">${loja(a.loja).nome}</small><b>${euro(a.preco_imediato ?? a.preco_normal)}${a.a_peso ? "/kg" : ""}</b></button></li>`)}</ul>`
+      : html`<p class="nota">${aCarregar ? "A procurar nas lojas…" : todosArtigos().length ? "Também não encontrei nas lojas. Experimenta uma palavra mais simples." : "Não consegui ir buscar os artigos das lojas. Confirma a internet."}</p>`}`;
+  };
+  const procurar = () => {
+    if (ui.pesquisa.trim().length < 2) return mostrar();
+    mostrar(true);
+    Promise.allSettled([carregarArtigos(), carregarNomes()]).then(() => { if (caixa.isConnected) mostrar(); });
+  };
+  raiz.querySelector("#pesquisa").addEventListener("input", () => { clearTimeout(espera); espera = setTimeout(procurar, 250); });
+  procurar();
+}
+
+export const acoes = {
+  "codigo-lista": ler,
+  "juntar-da-loja": (el) => { const a = encontrados[el.dataset.i]; if (a) comArtigo(null, a); },
+};

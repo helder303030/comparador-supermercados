@@ -4,10 +4,11 @@ import { imagem } from "../imagem.js";
 import { toast } from "../dialogos.js";
 import { formProduto } from "./catalogo.js";
 import { faixaLista } from "./listas.js";
+import { acoes as acoesCodigo, filtrarComLojas } from "./juntar-codigo.js";
 import { verSites } from "./sites.js";
 import { favoritos, juntarFavoritos, porFavorito } from "../listas.js";
 import { botoesOnde, seccaoEspera, acoes as acoesOnde, mudancas as mudancasOnde } from "./onde.js";
-import { corredores, filtroLista, filtrarProdutos, acoes as acoesCorredores } from "./corredores.js";
+import { corredores, filtroLista, acoes as acoesCorredores } from "./corredores.js";
 
 export const titulo = "Lista de compras";
 const PASSO = { kg: 0.25, L: 0.5, dose: 10, rolo: 2, un: 1, emb: 1 };
@@ -56,7 +57,8 @@ export function desenhar(ui) {
   return html`${faixaLista()}${seccaoEspera(ui)}
     <div class="barra"><input type="search" id="pesquisa" placeholder="Procurar produto" aria-label="Procurar produto" value="${ui.pesquisa}">
       <button class="btn" data-acao="novo-produto">+ Novo</button></div>
-    <button class="btn largo" data-ir="procurar">🔍 Procurar preços nos supermercados</button>
+    <div class="barra dois"><button class="btn" data-acao="codigo-lista">📷 Ler código</button>
+      <button class="btn" data-ir="procurar">🔍 Comparar preços</button></div>
     ${filtroLista(ui, n, estado.db.produtos.filter((p) => p.favorito?.length).length)}
     ${atalhos(ui)}
     ${corredores(ui, { classe: "ladrilhos", linha, nota: (ps) => {
@@ -64,11 +66,12 @@ export function desenhar(ui) {
       return na ? html`<b>${na} na lista</b>` : ps.length;
     } })}
     ${["", "lista"].includes(ui.corredor) && extras().length ? html`<section class="cartao"><h3>Fora do plano, só nesta compra</h3><ul>${extras().map((i) => html`<li class="linha"><span>${i.extra.nome}<small>${loja(i.oferta.loja).nome}</small></span><button class="btn" data-acao="tirar-extra" data-id="${i.produto_id}">Retirar</button></li>`)}</ul></section>` : ""}
-    <div class="vazio" id="sem-resultados" hidden><p>Nenhum produto com esse nome.</p><button class="btn principal" data-acao="novo-produto">+ Criar e juntar à lista</button></div>
+    <section class="cartao" id="das-lojas" aria-live="polite" hidden></section>
+    <div class="vazio" id="sem-resultados" hidden><p>Ainda não tens nenhum produto com esse nome.</p><button class="btn principal" data-acao="novo-produto">+ Criar e juntar à lista</button></div>
     ${n ? html`<div class="resumo"><button class="btn" data-acao="guardar-lista">Guardar</button>
       <button class="btn principal" data-ir="orcamento">Comparar ${n} ${n === 1 ? "artigo" : "artigos"}</button></div>` : ""}`;
 }
-export const depois = filtrarProdutos;
+export const depois = filtrarComLojas;
 
 const item = (e, k) => e.lista.find((i) => chaveItem(i) === k);
 /** Nada sai da lista sem perguntar. */
@@ -115,6 +118,7 @@ export const acoes = {
   },
   "juntar-favoritos": () => { alterar(juntarFavoritos); toast("Favoritos juntos à lista"); },
   ...acoesOnde,
+  ...acoesCodigo,
   "novo-produto": (_, ui) => formProduto(null, { nome: ui.pesquisa, juntarALista: true }),
 };
 export const mudancas = {

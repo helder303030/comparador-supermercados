@@ -229,6 +229,8 @@ export function lerCupao(texto, categorias, hoje) {
 
 // Preenchimento automático ao criar um produto: [palavras, corredor, unidade, quantidade, peso escorrido].
 const PALPITES = [
+  [/^gelados?\b/, "congelados", "L", 0.9], [/(camarao|lulas?|pota|polvo|choco|peixe|pescada|salmao|bacalhau) .*congelad/, "congelados", "kg", 0.5, true],
+  [/congelad|^douradinhos|^nuggets|^batatas pre-fritas/, "congelados", "kg", 0.5],
   [/^queijo creme|^quark/, "laticinios-ovos", "kg", 0.2], [/^ameixa seca|^polpa de tomate|^cappuccino/, "mercearia", "kg", 0.3],
   [/^abobora/, "fruta-legumes", "kg", 1],
   [/^tempero|^maionese|^ketchup|^mel$|^polpa|^cappuccino|^chicoria|^caju|^tamaras|^pimentao doce|^alho moido|^noodles|^tapioca|^gelatina|^barras|^cereais|^drageias|^achocolatado/, "mercearia", "kg", 0.3],
@@ -263,4 +265,11 @@ export function adivinharProduto(nome, categorias) {
   const t = semAcentos(nome.trim());
   const [, categoria, metrica, quantidade, escorrido] = PALPITES.find(([r]) => r.test(t)) ?? [null, "mercearia", "kg", 1];
   return { categoria: (categorias.find((c) => c.id === categoria) ?? categorias[0])?.id, metrica, quantidade, usa_peso_escorrido: !!escorrido };
+}
+
+/** "LEITE AGROS UHT MEIO GORDO 6X1L" → "Leite agros uht meio gordo": sem o tamanho, para também servir noutras lojas. */
+export function nomeCurto(nome) {
+  const t = String(nome ?? "").replace(/\s*\b\d+\s*(?:[x*+]\s*\d+(?:[.,]\d+)?)?(?:[.,]\d+)?\s*(?:kg|grs?|g|cl|ml|lts?|l|un|unidades|doses|d|rolos)\b\.?/gi, " ").replace(/\s+/g, " ").trim();
+  if (t !== t.toUpperCase()) return t || nome;
+  return t.charAt(0) + t.slice(1).toLowerCase();
 }
