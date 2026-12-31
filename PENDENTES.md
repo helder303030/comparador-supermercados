@@ -113,7 +113,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Todos os corredores de supermercado lidos três vezes por dia
 - [x] Produtos novos entram sozinhos, com botão em Dados para procurar já e aviso se a leitura parar
 - [x] Progresso da leitura dos artigos em Dados (sem gastar mensagens do Claude)
-- [ ] Confirmar que a leitura noturna chegou ao fim (só consumíveis: cerca de 30 000 artigos do Auchan, cerca de um dia)
+- [x] Leitura de todos os artigos completa e confirmada no Auchan e no Pingo Doce (31/12/2026)
 - [ ] Confirmar no iPhone real que já abre
 - [x] Botão "Atualizar Continente": os artigos da lista, um a um, com o atalho
 - [x] Continente pelo ChatGPT (ligação oficial): copiar pedido e colar resposta, com contas conferidas
