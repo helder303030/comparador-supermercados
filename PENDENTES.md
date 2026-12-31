@@ -115,7 +115,9 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [ ] Confirmar que a leitura noturna chegou ao fim (só consumíveis: cerca de 30 000 artigos do Auchan, cerca de um dia)
 - [ ] Confirmar no iPhone real que já abre
 - [x] Botão "Atualizar Continente": os artigos da lista, um a um, com o atalho
-- [ ] Confirmar "Atualizar Continente" num telemóvel real
+- [x] Continente pelo ChatGPT (ligação oficial): copiar pedido e colar resposta, com contas conferidas
+- [ ] Confirmar no telemóvel real o pedido e a resposta do ChatGPT com a lista verdadeira, e o "Um de cada vez"
+- [ ] Ver se o Continente publica o endereço da ligação oficial para outros assistentes (Claude)
 - [ ] Experimentar a cópia do Continente num telemóvel real e na página de favoritos ou do carrinho
 - [ ] Ler promoções "Leve X Pague Y" e saldo em cartão nas páginas das lojas
 - [ ] Acertar as ligações produto ↔ artigo que se revelem erradas no uso

@@ -1,10 +1,10 @@
-// "Atualizar Continente": um artigo da lista de cada vez. A app abre a pesquisa certa; quem lê a página é a pessoa, com o atalho.
+// "Atualizar Continente": todos de uma vez pelo ChatGPT (ligação oficial do Continente), copiando o pedido e colando a resposta; ou um artigo da lista de cada vez. A app abre a pesquisa certa; quem lê a página é a pessoa, com o atalho.
 import { html, dataPt, euro, hoje, nomeCompleto } from "../util.js";
 import { estado, chaveItem } from "../estado.js";
-import { abrirDialogo } from "../dialogos.js";
+import { abrirDialogo, toast } from "../dialogos.js";
 import { imagemSegura } from "../precos.js";
 import { colarContinente, noChrome } from "./continente.js";
-import { porAtualizar, precoDe } from "../../motor/index.js";
+import { POR_PEDIDO, escreverPedido, lerPedido, porAtualizar, precoDe } from "../../motor/index.js";
 
 // Por onde se vai, só neste telemóvel e só hoje: não é uma escolha. O preço guardado, esse, passa para todos.
 const CHAVE = "continente-abertos";
@@ -29,19 +29,63 @@ export const haSeguinte = () => fila().some((x) => x.visto < 0) && abertos().len
 const endereco = (x) => noChrome(`https://www.continente.pt/pesquisa/?q=${encodeURIComponent(x.oferta?.nome || [x.produto.nome, x.item.variante].filter(Boolean).join(" "))}`);
 const estadoDe = (x) => (x.oferta ? `${euro(precoDe(x.oferta))}, visto em ${dataPt(x.oferta.data)}` : "Ainda sem preço");
 
+/** O último pedido copiado, para os números da resposta dizerem de que produto são. */
+const PEDIDO = "continente-pedido";
+function pedidos() {
+  try { const x = JSON.parse(localStorage.getItem(PEDIDO)); return x?.dia === hoje() && Array.isArray(x.itens) ? x.itens : []; } catch { return []; }
+}
+
 export function atualizarContinente(aoMudar = () => {}) {
   let primeiro = null;
   abrirDialogo({
     titulo: "Atualizar Continente",
-    corpo: html`<div data-fila></div>
-      <div class="acoes"><button type="button" class="btn" data-atalho>Ainda não tenho o atalho</button></div>`,
+    corpo: html`<div data-ia></div>
+      <details data-um><summary>Um de cada vez, com o atalho</summary><div data-fila></div>
+        <div class="acoes"><button type="button" class="btn" data-atalho>Ainda não tenho o atalho</button></div></details>`,
     aoAbrir: (form, d) => {
+      const receber = (texto) => {
+        const quem = pedidos();
+        d.fechar();
+        try { localStorage.removeItem(PEDIDO); } catch { /* fica para a próxima */ }
+        const seguinte = () => setTimeout(() => atualizarContinente(aoMudar), 300);
+        colarContinente([], () => { aoMudar(); if (haSeguinte()) seguinte(); }, { ...lerPedido(texto, quem), pedidos: quem, texto: "" }, false, { seguinte });
+      };
+      const copiar = async () => {
+        const itens = fila().slice(0, POR_PEDIDO);
+        const texto = escreverPedido(itens);
+        try { await navigator.clipboard.writeText(texto); } catch { return d.erro("O telemóvel não deixou copiar o pedido."); }
+        try { localStorage.setItem(PEDIDO, JSON.stringify({ dia: hoje(), itens: itens.map((x) => ({ produto_id: x.produto.id, variante: x.item.variante ?? null })) })); } catch { /* reconhece-se pelo nome */ }
+        itens.forEach((x) => marcar(x.k));
+        toast("Pedido copiado. Agora abre o ChatGPT");
+        form.querySelector("[data-copiar]").classList.remove("principal");
+        form.querySelector("[data-colar-resposta]").classList.add("principal");
+      };
+      const colar = async () => {
+        const caixa = form.elements.resposta;
+        if (caixa.value.trim()) return receber(caixa.value);
+        let t = "";
+        try { t = await navigator.clipboard.readText(); } catch { /* o telemóvel não deixa: cola-se à mão */ }
+        if (lerPedido(t).artigos.length) return receber(t);
+        form.querySelector("[data-caixa]").hidden = false;
+        d.erro(t ? "O que está copiado não tem preços. Copia a resposta do ChatGPT, ou cola-a na caixa." : "Cola a resposta na caixa e toca outra vez em “Colar resposta”.");
+        caixa.focus();
+      };
       const mostrar = () => {
         const f = fila();
         const [x, ...resto] = f;
         primeiro = x;
-        form.querySelector("[data-fila]").innerHTML = !x ? html`<p><b>✓ Está tudo atualizado.</b></p><p class="nota">Os artigos da tua lista já têm preço de hoje no Continente.</p>`
-          : html`<p class="nota">${f.length === 1 ? "Falta 1 artigo" : `Faltam ${f.length} artigos`} da tua lista.${x.visto >= 0 ? " Já os abriste todos hoje: se algum não existe no Continente, podes fechar." : ""}</p>
+        const n = Math.min(f.length, POR_PEDIDO);
+        const pedido = pedidos().length > 0;
+        form.querySelector("[data-um]").hidden = !x;
+        form.querySelector("[data-ia]").innerHTML = !x ? html`<p><b>✓ Está tudo atualizado.</b></p><p class="nota">Os artigos da tua lista já têm preço de hoje no Continente.</p>`
+          : html`<p class="nota">${f.length === 1 ? "Falta 1 artigo" : `Faltam ${f.length} artigos`} da tua lista.${f.length > n ? ` Vão ${n} de cada vez.` : ""}</p>
+          <h3>Todos de uma vez, com o ChatGPT</h3>
+          <button type="button" class="btn largo ${pedido ? "" : "principal"}" data-copiar>1. Copiar pedido (${n})</button>
+          <a class="btn largo" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">2. Abrir o ChatGPT</a>
+          <p class="nota">Escreve <b>@</b>, escolhe <b>Continente</b>, cola o pedido e envia. Quando responder, copia a resposta e volta aqui.</p>
+          <button type="button" class="btn largo ${pedido ? "principal" : ""}" data-colar-resposta>3. Colar resposta</button>
+          <label class="campo" data-caixa hidden><span>Cola aqui o texto</span><textarea name="resposta" rows="4"></textarea></label>`;
+        form.querySelector("[data-fila]").innerHTML = !x ? "" : html`${x.visto >= 0 ? html`<p class="nota">Já os viste todos hoje: se algum não existe no Continente, podes fechar.</p>` : ""}
           <div class="topo-espera">${imagemSegura(x.oferta?.imagem) ? html`<div class="imagem"><img src="${x.oferta.imagem}" alt="" referrerpolicy="no-referrer"></div>` : html`<div class="imagem" aria-hidden="true">🛒</div>`}
             <div><b>${x.nome}</b><small>${x.oferta?.nome ? `${x.oferta.nome} · ` : ""}${estadoDe(x)}</small></div></div>
           <a class="btn principal largo" data-abrir="${x.k}" href="${endereco(x)}" target="_blank" rel="noopener noreferrer">Abrir no Continente</a>
@@ -53,10 +97,12 @@ export function atualizarContinente(aoMudar = () => {}) {
       form.addEventListener("click", (ev) => {
         const a = ev.target.closest("[data-abrir]");
         if (a) marcar(a.dataset.abrir);
+        if (ev.target.closest("[data-copiar]")) copiar();
+        if (ev.target.closest("[data-colar-resposta]")) colar();
         if (ev.target.closest("[data-saltar]")) { marcar(primeiro.k); mostrar(); }
         if (ev.target.closest("[data-atalho]")) { d.fechar(); colarContinente([], aoMudar, null, true); }
       });
-      const aoVoltar = () => { if (!form.isConnected) return document.removeEventListener("visibilitychange", aoVoltar); if (!document.hidden) mostrar(); };
+      const aoVoltar = () => { if (!form.isConnected) return document.removeEventListener("visibilitychange", aoVoltar); if (!document.hidden && !form.elements.resposta?.value) mostrar(); };
       document.addEventListener("visibilitychange", aoVoltar);
       mostrar();
     },

@@ -1,10 +1,10 @@
 // Preços do Continente: a loja não deixa programas lerem o site, por isso é a pessoa que abre a página
 // e toca no atalho (app/atalho-continente.js) ou copia o texto; a app só interpreta o que foi colado e pede confirmação.
-import { html, euro, hoje, nomeCompleto } from "../util.js";
+import { html, euro, hoje, nomeCompleto, semAcentos } from "../util.js";
 import { estado, alterar, gravarOferta, produto } from "../estado.js";
 import { abrirDialogo, toast } from "../dialogos.js";
 import { criarArtigo, criarOfertas, lerConteudo, lerTextoContinente, ofertasDe, precoUnitario } from "../../motor/ofertas-lidas.js";
-import { chaveProduto, eProprio, ofertasPorNome } from "../../motor/index.js";
+import { chaveProduto, eProprio, ofertasPorNome, precoDe } from "../../motor/index.js";
 import { favoritos } from "../listas.js";
 import { imagemSegura } from "../precos.js";
 import { atalho } from "../atalho-continente.js";
@@ -32,17 +32,28 @@ function escolhas() {
   }
   return [...m.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt"));
 }
+/** Sem o número da página, um artigo já guardado com o mesmo nome e tamanho é o mesmo: atualiza-se, não se repete. */
+function mesmoId(o) {
+  if (!o.id.startsWith("auto-continente-ia-")) return o.id;
+  const igual = (x) => `${semAcentos(x.nome ?? "")}|${semAcentos(x.marca ?? "")}|${JSON.stringify(x.embalagem)}`;
+  return estado.db.ofertas.find((x) => x.loja === "continente" && x.produto_id === o.produto_id && (x.variante ?? null) === o.variante && igual(x) === igual(o))?.id ?? o.id;
+}
 /** Artigos da página → ofertas de produtos do catálogo ou criados pela pessoa. */
 function reconhecidos(artigos) {
   const produtos = new Map(estado.db.produtos.map((p) => [p.id, p]));
   const proprios = estado.db.produtos.filter((p) => eProprio(p) && p.nome);
   return artigos.map((a) => {
-    let ofertas = criarOfertas(a, produtos, hoje());
+    // Pedido ao ChatGPT pelo número: já se sabe de que produto se falava.
+    let ofertas = a.quem ? ofertasDe(a, [a.quem], produtos, hoje()) : [];
+    // O nome diz que é outro produto: mostra-se, mas sem o visto.
+    const peloNome = criarOfertas(a, produtos, hoje());
+    const duvida = ofertas.length > 0 && peloNome.length > 0 && !peloNome.some((o) => o.produto_id === a.quem.produto_id && o.variante === ofertas[0].variante);
+    if (!ofertas.length) ofertas = peloNome;
     const pronto = !ofertas.length && proprios.length && criarArtigo(a);
     if (pronto) ofertas = ofertasPorNome(proprios, [pronto], hoje()).map(({ automatico, por_nome, ...o }) => o);
     // Um artigo que a pessoa já disse o que é não se volta a perguntar.
     if (!ofertas.length) ofertas = ofertasDe(a, estado.db.ofertas.filter((o) => o.id.startsWith(`auto-continente-${a.id}-`)), produtos, hoje());
-    return { a, ofertas: ofertas.map((o) => ({ ...o, url: a.endereco ?? o.url ?? null })) };
+    return { a, duvida, ofertas: ofertas.map((o) => ({ ...o, id: mesmoId(o), url: a.endereco ?? o.url ?? null })) };
   });
 }
 const noAndroid = () => /Android/i.test(navigator.userAgent);
@@ -80,24 +91,29 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
         lidos = reconhecidos(artigos);
         ofertas = lidos.flatMap((x) => x.ofertas);
         porDizer = lidos.filter((x) => !x.ofertas.length && lerConteudo(x.a)).map((x) => x.a);
+        const duvidas = new Set(lidos.filter((x) => x.duvida).flatMap((x) => x.ofertas));
         opcoes = escolhas();
         const eAlvo = (x) => !!alvo && x.produto_id === alvo.item.produto_id && (x.variante ?? null) === (alvo.item.variante ?? null);
         opcoes.sort((a, b) => eAlvo(b) - eAlvo(a));
         const faltaAlvo = !!alvo && !ofertas.some(eAlvo);
+        const semResposta = (recebido?.pedidos ?? []).filter((x) => !ofertas.some((o) => o.produto_id === x.produto_id && (o.variante ?? null) === (x.variante ?? null)) && produto(x.produto_id));
         const naLista = (o) => estado.lista.some((i) => i.produto_id === o.produto_id && (i.variante ?? null) === o.variante);
         ofertas.sort((a, b) => eAlvo(b) - eAlvo(a) || naLista(b) - naLista(a));
         const mini = (x) => (imagemSegura(x.imagem) ? html`<img class="mini" src="${x.imagem}" alt="" referrerpolicy="no-referrer">` : "");
-        form.querySelector("[data-lidos]").innerHTML = html`${artigos.length ? html`<p class="nota">Li ${artigos.length} ${artigos.length === 1 ? "produto" : "produtos"} e reconheci ${lidos.length - lidos.filter((x) => !x.ofertas.length).length}. Tira o visto aos que não estiverem certos.</p>${faltaAlvo ? html`<p class="alerta">${porDizer.length ? html`Não reconheci <b>${alvo.nome}</b>. Se estiver em baixo, diz que é ele.` : html`<b>${alvo.nome}</b> não está nesta página.`}</p>` : ""}` : html`<p class="alerta">Não encontrei produtos com preço. Experimenta numa pesquisa ou num corredor do Continente.</p>`}
+        form.querySelector("[data-lidos]").innerHTML = html`${artigos.length ? html`<p class="nota">Li ${artigos.length} ${artigos.length === 1 ? "produto" : "produtos"} e reconheci ${lidos.length - lidos.filter((x) => !x.ofertas.length).length}. Tira o visto aos que não estiverem certos.</p>${faltaAlvo ? html`<p class="alerta">${porDizer.length ? html`Não reconheci <b>${alvo.nome}</b>. Se estiver em baixo, diz que é ele.` : html`<b>${alvo.nome}</b> não está nesta página.`}</p>` : ""}` : html`<p class="alerta">${recebido?.pedidos ? "Não encontrei preços no que copiaste. Copia a resposta toda do ChatGPT e tenta outra vez." : "Não encontrei produtos com preço. Experimenta numa pesquisa ou num corredor do Continente."}</p>`}
+          ${recebido?.pedidos ? html`<p class="nota">O ChatGPT pode enganar-se: compara um ou dois com o site.</p>` : ""}
+          ${recebido?.fora?.length ? html`<p class="alerta">Ficaram de fora por as contas não baterem certo: ${recebido.fora.join(", ")}.</p>` : ""}
+          ${semResposta.length ? html`<p class="alerta">Sem resposta para: ${semResposta.map((x) => nomeCompleto(produto(x.produto_id), x.variante)).join(", ")}.</p>` : ""}
           ${ofertas.map((o, i) => {
             const p = produto(o.produto_id);
             const u = precoUnitario(o, p);
-            return html`<label class="visto"><input type="checkbox" name="o${i}" checked>${mini(o)}<span>${o.nome}<small>→ ${nomeCompleto(p, o.variante)}${naLista(o) ? " · na lista" : ""} · ${euro(o.preco_normal)}${u ? ` · ${euro(u.valor)}/${MEDIDA[u.medida]}` : ""}</small></span></label>`;
+            return html`<label class="visto"><input type="checkbox" name="o${i}" ${duvidas.has(o) ? "" : html`checked`}>${mini(o)}<span>${o.nome}<small>→ ${nomeCompleto(p, o.variante)}${duvidas.has(o) ? " (será este?)" : naLista(o) ? " · na lista" : ""} · ${euro(precoDe(o))}${o.a_peso ? "/kg" : ""}${u && !o.a_peso ? ` · ${euro(u.valor)}/${MEDIDA[u.medida]}` : ""}</small></span></label>`;
           })}
           ${porDizer.length && opcoes.length ? html`<details ${ofertas.length && !faltaAlvo ? "" : html`open`}><summary>${porDizer.length === 1 ? "Um que não reconheci" : `${porDizer.length} que não reconheci`}</summary>
             ${porDizer.map((a, i) => html`<div class="foto">${mini(a)}<label class="campo"><span>${a.nome} · ${euro(a.preco)}${a.por_kg ? "/kg" : ""}</span><select name="m${i}"><option value="">Não guardar</option>${opcoes.map((x, k) => html`<option value="${k}">É ${x.nome}</option>`)}</select></label></div>`)}</details>` : ""}`;
       };
       const ler = (texto) => mostrar(lerTextoContinente(texto).map((a) => ({ ...a, imagem: a.imagem ?? imagens.get(a.nome) ?? null })));
-      if (recebido) { if (recebido.artigos.length) mostrar(recebido.artigos); else ler(recebido.texto); return; }
+      if (recebido) { if (recebido.artigos.length || recebido.pedidos) mostrar(recebido.artigos); else ler(recebido.texto); return; }
       form.querySelector("[data-copiar-atalho]").addEventListener("click", async () => {
         try { await navigator.clipboard.writeText(atalho(location.origin + location.pathname)); toast("Atalho copiado"); } catch { erro("O telemóvel não deixou copiar o atalho."); }
       });
@@ -125,7 +141,7 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
       const produtos = new Map(estado.db.produtos.map((p) => [p.id, p]));
       porDizer.forEach((a, i) => {
         const x = opcoes[f.elements[`m${i}`]?.value || -1];
-        if (x) novas.push(...ofertasDe(a, [x], produtos, hoje()).map((o) => ({ ...o, url: a.endereco ?? null })));
+        if (x) novas.push(...ofertasDe(a, [x], produtos, hoje()).map((o) => ({ ...o, id: mesmoId(o), url: a.endereco ?? null })));
       });
       if (!novas.length) return "Ainda não há preços para guardar. Usa o atalho numa página do Continente.";
       alterar((e) => novas.forEach((o) => gravarOferta(e, o)));

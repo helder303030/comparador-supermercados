@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { escreverPedido, lerPedido } from "../motor/index.js";
+import { ofertasDe } from "../motor/ofertas-lidas.js";
+
+test("pedido ao ChatGPT: numerado, com a marca e o artigo que já se conhece", () => {
+  const t = escreverPedido([{ item: { variante: "Meio-Gordo" }, produto: { nome: "Leite", metrica: "L" }, oferta: null },
+    { item: { variante: null, so_marca: "propria" }, produto: { nome: "Arroz agulha", metrica: "kg" }, oferta: { nome: "Arroz Agulha Continente" } }]);
+  assert.match(t, /1\. Leite Meio-Gordo \(mais baratos por litro\)/);
+  assert.match(t, /2\. Arroz agulha, só marca Continente .*inclui também "Arroz Agulha Continente"/);
+  assert.match(t, /não mexas no carrinho/);
+});
+test("resposta do ChatGPT: a verdadeira de 31/12/2026, sem números nem endereços", () => {
+  const { artigos, fora } = lerPedido(`Leite Meio Gordo Açores com Tampa Rosca Continente | Continente | 1 L | 0,87 € | — | 0,87 €/L | Link
+Leite UHT Meio Gordo | Mimosa | 1 L | 1,00 € | 0,90 € | 0,90 €/L | Link
+Arroz agulha 1 kg
+Massa Esparguete | Milaneza | 500 g | 1,27 € | 0,89 € | 1,78 €/kg | Link`);
+  assert.deepEqual(artigos.map((a) => [a.preco, a.preco_normal, a.por_medida.valor, a.endereco]), [[0.87, null, 0.87, null], [0.9, null, 0.9, null], [0.89, null, 1.78, null]]);
+  assert.deepEqual(fora, []);
+});
+test("resposta do ChatGPT: números, tabela, ao peso, endereço e contas que não batem", () => {
+  const quem = [{ produto_id: "arroz", variante: null }, { produto_id: "banana", variante: null }];
+  const { artigos, fora } = lerPedido(`\`\`\`
+| 1 | Arroz Agulha | Continente | 1 kg | 1,15 € | - | 1,15 €/kg | https://www.continente.pt/produto/arroz-agulha-continente-1234567.html |
+|---|---|---|---|---|---|---|---|
+2 | Banana | - | kg | 1,29 € | 0,99 € | 0,99 €/kg | https://mau.example/produto/x.html
+1 | Arroz Errado | X | 1 kg | 2,00 € | - | 1,00 €/kg | -
+9 | Papel | Renova | 12 rolos | 4,80 € | - | 0,40 €/rolo | -
+1 | Sem preço | X | 1 kg | - | - | - | -
+\`\`\``, quem);
+  assert.deepEqual(fora, ["Arroz Errado"]);
+  assert.deepEqual(artigos.map((a) => [a.id, a.quem?.produto_id ?? null, a.por_kg]), [["1234567", "arroz", false], ["ia-banana-kg", "banana", true], ["ia-papel-renova-12-rolos", null, false]]);
+  assert.equal(artigos[1].endereco, null, "só endereços do Continente");
+  const produtos = new Map([["arroz", { id: "arroz", metrica: "kg", variantes: [] }], ["banana", { id: "banana", metrica: "kg", variantes: [] }]]);
+  const [a] = ofertasDe(artigos[0], [artigos[0].quem], produtos, "2026-12-31");
+  assert.deepEqual([a.id, a.preco_normal, a.preco_imediato, a.embalagem.peso_kg], ["auto-continente-1234567-arroz", 1.15, null, 1]);
+  const [b] = ofertasDe(artigos[1], [artigos[1].quem], produtos, "2026-12-31");
+  assert.deepEqual([b.a_peso, b.preco_normal], [true, 0.99]);
+});
