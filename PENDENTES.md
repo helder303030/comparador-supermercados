@@ -151,6 +151,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Ovos: marca Pingo Doce que não era reconhecida, e tipos (solo, ar livre, biológicos)
 - [x] Cobertura dos sites revista (31/12/2026): panos, esponjas, película e alumínio, sacos, Be Beauty, filtros, lenha
 - [x] Artigos indisponíveis no site: vistos de 2 em 2 dias (marcas próprias e comuns todos os dias) até voltarem
+- [x] Guia para juntar outro supermercado (`docs/novo-supermercado.md`), com teste que diz o que falta
 - [ ] Confirmar com mais prints verdadeiros de cupões (Continente e Auchan incluídos)
 - [x] Loja: dicas num só botão; Lista: pesquisa no topo
 - [x] Menu de baixo com 5 botões; Orçamento com um só valor grande

@@ -1,0 +1,90 @@
+# Juntar outro supermercado
+
+Guia para acrescentar uma loja sem repetir os erros já corrigidos. Ler primeiro o `CLAUDE.md` (regras) e o `docs/modelo-dados.md`.
+As regras de cálculo **não se copiam nem se reescrevem**: vivem em `motor/` e servem para todas as lojas. Uma loja nova só traz dados, leitura e promoções.
+
+O teste `tests/lojas.test.js` diz o que falta em cada ficheiro assim que a loja entra no `data/db.json`. Só se publica com tudo a passar.
+
+## 1. Antes de escrever código
+
+1. Perguntar ao utilizador, uma coisa de cada vez: que supermercado, que cartão tem, que promoções e cupões há, quantos cartões se usam, como se paga lá (o ACP só vale onde ele o disser) e se há bónus em combustível.
+2. Ler o `robots.txt` e experimentar **uma** página com a identificação da app (`AGENTE`, em `mcp-server/rede.js`). Fica-se num destes casos:
+   - **Deixa ler** (como Auchan e Pingo Doce): fazer tudo.
+   - **Recusa** (HTTP 401, 403, 429 ou 503, como o Continente): não se troca de ferramenta nem de identificação para passar. A loja entra só com preços à mão, faturas, códigos aprendidos e, se fizer falta, um atalho como o `app/atalho-continente.js`.
+   - **O `robots.txt` proíbe a pesquisa**: usar só o mapa do site, as páginas de categoria e as de produto.
+   - **Não vende nem mostra preços na internet**, ou só mostra folhetos: dizê-lo ao utilizador antes de começar. Nunca inventar preços.
+3. Ver em páginas reais: onde está o preço, o preço antes, o preço por kg ou litro, o tamanho, a marca, a fotografia, o código de barras e o que aparece quando está esgotado. Guardar pedaços verdadeiros para os testes.
+4. Confirmar se o preço da internet é o da loja física e se muda de zona para zona. Se mudar, dizer ao utilizador.
+
+## 2. Onde se mexe
+
+O `id` da loja é em minúsculas, com hífen (`pingo-doce`), e nunca muda depois de publicado.
+
+| Ficheiro | O que juntar |
+|---|---|
+| `data/db.json` | `lojas`; perfil `base-<id>`; `definicoes.perfis_ativos` e `definicoes.lojas`; subir `definicoes.catalogo_versao` e juntar em `novidades` uma entrada com `versao` e `lojas: ["<id>"]`. Sem esta entrada, a loja não chega às contas que já existem |
+| `app/estilo.css` | cor `--<id>` no modo claro e no escuro, e `.loja.<id>::before` |
+| `app/leitura.js` | reconhecer a loja nas faturas (`const loja`) e nos prints de cupões (`const lojas`); a zona dos artigos da fatura, se for diferente |
+| `motor/escolhas.js` | `MARCAS_PROPRIAS`: todas as marcas próprias, incluindo as que não levam o nome da loja |
+| `motor/marca-propria.js` | `COMECOS`: os 7 primeiros algarismos dos códigos de barras da marca própria, vistos em produtos reais |
+| `motor/equivalentes.js` | `DAS_LOJAS` e `RUIDO`: o nome da loja não conta para comparar produtos |
+| `motor/na-hora.js`, `app/vistas/juntar-codigo.js` | o `id` nas expressões que tiram o número do artigo |
+| `index.html`, `app/precos.js` | endereço das fotografias, em `img-src` e em `imagemSegura` |
+| `index.html`, `README.md`, `CLAUDE.md`, `PENDENTES.md` | textos e regras com o nome da loja |
+| `sw.js` | subir a versão da cache; ficheiros novos da app na lista `BASE` |
+
+Só se a loja deixar ler o site:
+
+| Ficheiro | O que juntar |
+|---|---|
+| `mcp-server/sites.js` | leitura da página de corredor (`lerPagina`) e da página de produto (`lerProduto`) |
+| `mcp-server/recolher.js` | `LOJAS`: endereço, mapas do site, marca própria e forma do endereço do corredor |
+| `mcp-server/codigos.js` | `LOJAS` (secções, `tambem`, `fora`) e `COMUNS` |
+| `.github/workflows/precos.yml` | `codigos/estado-<id>.json` na lista de ficheiros |
+| `intermediario/worker.js` | endereço das páginas de produto e página de teste; publicar com `npx wrangler deploy` |
+| `app/na-hora.js`, `app/precos.js` | a loja em `LOJAS` e em `carregarNomes` |
+
+Se a loja **não** deixar ler, procurar `"continente"` em `app/`: cada sítio onde ele é exceção (`precos.js`, `nas-lojas.js`, `procurar.js`, `orcamento.js`, `onde.js`, `descontos.js`) precisa da mesma exceção para a nova.
+
+Se o site publicar códigos de barras, os ficheiros `ean/` só têm hoje o Auchan (`codigos.js`, `artigoDoCodigo` em `app/precos.js` e `app/vistas/compra.js`): tem de passar a dar para as duas.
+
+## 3. Regras que valem para qualquer loja
+
+- **Preços:** três vezes por dia os corredores, o catálogo e os mais comuns; todos os dias os restantes. Mais de um dia nunca passa por atual.
+- **Indisponíveis:** podem estar só sem stock. Voltam a ser vistos sozinhos de 2 em 2 dias; os comuns e as marcas próprias, todos os dias.
+- **Nada fica para trás:** todos os consumíveis e todas as marcas próprias; os produtos novos entram sozinhos. Fora: parafarmácia, maquilhagem, tecnologia, brinquedos, livros, eletrodomésticos e roupa de casa.
+- **Educação com o site:** um pedido de cada vez, com pausa de 1,5 segundos, identificação própria, e parar à primeira recusa.
+- **Comparação:** por kg, litro, dose, rolo ou unidade, nunca pelo preço da embalagem. Detergentes por dose, com o litro ao lado. Conservas e congelados pelo peso escorrido.
+- **Descontos:** preço normal, desconto imediato e saldo em cartão sempre separados. Cupões que não acumulam: só o melhor. O cashback conta sobre o que se paga na caixa. Tudo editável, nada escrito no código.
+- **Orçamento:** uma loja com preços em falta nunca aparece como a mais barata.
+- **Dados pessoais:** só preços de prateleira são públicos. O leitor nunca sabe a lista, os favoritos nem os produtos criados.
+- **A pessoa confirma sempre:** cupões, faturas, códigos de barras, retirar da lista.
+
+## 4. Erros que já aconteceram (verificar um a um)
+
+| O que correu mal | O que verificar na loja nova |
+|---|---|
+| Ovos da marca Pingo Doce não apareciam: estavam em "As nossas marcas", sem corredor no endereço | secções de marca própria e de promoções; aí `motor/regras.js` reconhece só pelo nome |
+| Preço riscado que não era promoção ("PVPR" ou o preço da peça) | só conta como desconto se a loja cobrava mesmo o preço antigo |
+| Artigos ao quilo contados à unidade, ou fora da pesquisa | peixe, carne, fruta e queijo ao kg |
+| Preço por kg errado no site, vírgula fora do sítio, artigos a 0,01 € | comparar com o tamanho escrito no nome |
+| Peso total tratado como escorrido | atum, grão, tomate, cogumelos em lata |
+| "6=12 rolos" contado como 12 | publicidade no nome |
+| Banana em rodelas, cabeças de peixe ou comida de gato ligadas a um produto | rever os mais baratos de cada produto, um a um |
+| Congelados que não se encontravam por não o dizerem no nome | o corredor também conta |
+| Só apareciam embalagens grandes | têm de aparecer as pequenas |
+| Panos, esponjas, alumínio e película de fora | comparar o mapa do site com o que se lê, secção a secção |
+| Artigo sem tamanho escrito que desaparecia | aparece na mesma, sem preço por medida |
+| Página que não abria em iPhones antigos | nada de `(?<!` nem `(?<=`; iOS a partir do 15.4 |
+| Preços que só mudavam num telemóvel | tudo passa por `alterar()` e pelo Firestore |
+
+## 5. Ordem do trabalho
+
+1. Ramo próprio. Loja no `data/db.json` e correr `npm test`: a lista de faltas é o plano.
+2. Leitura, com testes feitos de pedaços reais das páginas (`tests/sites.test.js`).
+3. Correr a leitura e rever: quantos artigos do mapa entram; o mais barato de cada produto do catálogo; os que ficam 50% abaixo das outras lojas; as marcas próprias.
+4. Conferir à mão, no site, pelo menos 20 preços: ao kg, em promoção, em pack, conserva, detergente e marca própria.
+5. Promoções e cartão: fazer com o utilizador uma conta de exemplo e comparar com um talão verdadeiro.
+6. Ver a app no telemóvel: Lista, Orçamento com mais uma loja, Loja, leitor de códigos, print de cupão, fatura. Dois telemóveis ao mesmo tempo. iPhone.
+7. Confirmar que uma conta já existente recebe a loja sem perder nada.
+8. Apontar no `CLAUDE.md` as regras próprias da loja e em `PENDENTES.md` o que faltar. Publicar e avisar o utilizador.

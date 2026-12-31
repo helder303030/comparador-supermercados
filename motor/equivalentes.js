@@ -1,7 +1,8 @@
 // O artigo igual ou mais parecido em cada uma das outras lojas, e o mais barato deles por medida.
 import { palavras, precosPorMedida, raiz, semAnimais } from "./procura.js";
+import { MARCAS_PROPRIAS } from "./escolhas.js";
 
-const DAS_LOJAS = /^(pingo doce|auchan( .*)?|polegar|continente|ultra|gama|home 7|be beauty|activpet|cosmia|origens bio)$/;
+const DAS_LOJAS = /^(pingo doce( .*)?|auchan( .*)?|continente( .*)?|gama|home 7|origens bio)$/;
 const RUIDO = new Set(["pack", "un", "uni", "unid", "kg", "g", "gr", "l", "lt", "cl", "ml", "emb", "embalagem", "familiar", "economico", "formato", "promocional", "poupanca", "gratis", "novo", "extra", "auchan", "pingo", "doce", "polegar", "uht", "airfryer", "forno", "ao", "a", "o", "as", "os", "no", "na", "ou", "aos", "congelado", "ultracongelado", "congelada", "ultracongelada", "floretes", "lata", "latas", "frasco", "saqueta", "sec", "seco", "seca"]);
 // Diferenças que mudam o produto: "magro" não serve por "meio gordo", nem "sem lactose" por normal.
 const MARCAS_DE_TIPO = [["meio-gordo", /meio gordo|m\/gordo|m gordo/], ["magro", /\bmagr[oa]s?\b/], ["gordo", { test: (n) => /\bgord[oa]s?\b/.test(n.replace(/(meio |m\/|m )gord[oa]s?\b/g, "")) }], ["zero", /\b(zero|light|sem acucar|s\/ ?acucar|0%)/],
@@ -11,6 +12,7 @@ const MARCAS_DE_TIPO = [["meio-gordo", /meio gordo|m\/gordo|m gordo/], ["magro",
 const SABORES = Object.fromEntries(["morango", "banana", "limao", "laranja", "ananas", "manga", "maracuja", "pessego", "maca", "pera", "framboesa", "mirtilo", "frutos", "tropical", "coco", "baunilha", "caramelo", "chocolate", "amendoa", "avela", "aveia", "arroz", "soja", "tutti", "frango", "peru", "vaca", "porco", "atum", "salmao", "bacalhau", "camarao", "pescada", "alho", "canela", "menta", "cafe", "mel"].map((s) => [raiz(s), raiz(s)]));
 Object.assign(SABORES, { [raiz("cacau")]: raiz("chocolate"), choco: raiz("chocolate"), novilho: "vaca", bovino: "vaca", [raiz("tropicais")]: raiz("tropical"), hawaiana: "ananas" });
 const limpo = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+const PROPRIAS = new Set(Object.values(MARCAS_PROPRIAS).flat().map(limpo));
 const MEDIDAS = ["dose", "rolo", "kg", "L", "m", "un"];
 
 const memoria = new WeakMap();
@@ -21,7 +23,7 @@ function perfil(a) {
   const daMarca = new Set(palavras(marca));
   const nucleo = [...new Set(palavras(nome).filter((p) => !/\d/.test(p) && p.length > 1 && !RUIDO.has(p) && !daMarca.has(p)).map(raiz))];
   const congelado = /(^|[/-])congelad[oa]s?\//.test(a.url ?? "") || /congelad/.test(nome.replace(/descongelad/g, ""));
-  const p = { nucleo, marca: DAS_LOJAS.test(marca) ? "" : marca, tipos: new Set([...MARCAS_DE_TIPO.filter(([, r]) => r.test(nome)).map(([t]) => t), ...(congelado ? ["congelado"] : []), ...nucleo.flatMap((w) => SABORES[w] ?? []),
+  const p = { nucleo, marca: DAS_LOJAS.test(marca) || PROPRIAS.has(marca) ? "" : marca, tipos: new Set([...MARCAS_DE_TIPO.filter(([, r]) => r.test(nome)).map(([t]) => t), ...(congelado ? ["congelado"] : []), ...nucleo.flatMap((w) => SABORES[w] ?? []),
     // "sem lactose", "s/ sal": o que um não tem, o outro também não pode ter.
     ...[...nome.matchAll(/(?:\bsem|\bs\/) ?([a-z]{3,})/g)].map((m) => `sem ${raiz(m[1])}`)]) };
   memoria.set(a, p);

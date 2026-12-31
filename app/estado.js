@@ -125,13 +125,21 @@ export function novidades(e, inicial) {
   const novas = (inicial?.novidades ?? []).filter((n) => n.versao > tem);
   if (!novas.length) return false;
   for (const n of novas) {
+    // Supermercado novo: entra com o conjunto "Habitual" dele (docs/novo-supermercado.md).
+    for (const id of n.lojas ?? []) {
+      if (!e.db.lojas.some((l) => l.id === id)) e.db.lojas.push(structuredClone(inicial.lojas.find((l) => l.id === id)));
+      const base = inicial.perfis.find((p) => p.id === `base-${id}`);
+      if (base && !e.db.perfis.some((p) => p.id === base.id)) e.db.perfis.push(structuredClone(base));
+      e.db.definicoes.lojas[id] ??= structuredClone(inicial.definicoes.lojas[id]);
+      e.db.definicoes.perfis_ativos[id] ??= base?.id ?? null;
+    }
     for (const c of n.categorias ?? []) if (!e.db.categorias.some((x) => x.id === c.id)) e.db.categorias.push({ ...c, corredor: Math.max(0, ...e.db.categorias.map((x) => x.corredor)) + 1 });
     // De corredor só muda o que a pessoa ainda não tiver mudado.
     for (const [id, [antes, agora]] of Object.entries(n.mudam ?? {})) {
       const p = e.db.produtos.find((x) => x.id === id);
       if (p?.categoria === antes) p.categoria = agora;
     }
-    for (const id of n.produtos) if (!e.db.produtos.some((p) => p.id === id)) e.db.produtos.push(structuredClone(inicial.produtos.find((p) => p.id === id)));
+    for (const id of n.produtos ?? []) if (!e.db.produtos.some((p) => p.id === id)) e.db.produtos.push(structuredClone(inicial.produtos.find((p) => p.id === id)));
     for (const [id, variantes] of Object.entries(n.variantes ?? {})) {
       const p = e.db.produtos.find((x) => x.id === id);
       if (p?.variantes.length) p.variantes = [...new Set([...p.variantes, ...variantes])];
