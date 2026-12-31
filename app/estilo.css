@@ -260,3 +260,4 @@ progress { width: 100%; height: 10px; accent-color: var(--acento); }
 .nas-lojas .mais-barata small { grid-column: 1 / -1; color: var(--acento); font-weight: 650; }
 .nas-lojas .medida { grid-column: 1 / -1; text-align: right; } .nas-lojas .mais-barata .medida { color: inherit; font-weight: 400; }
 .lado > * { min-width: 0; } .lado input { min-width: 0; width: 100%; }
+.nas-lojas .igual { color: var(--acento); font-weight: 650; }

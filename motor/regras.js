@@ -35,7 +35,7 @@ export const REGRAS = {
   "lasanha-congelada": ["congel", "^lasanha-.*(bolonh|carne)", ""], gelados: ["gelad", "^gelados?-", "cone|sandwich|mini|barra|bombom|bombon|pau|majestic|magnum|calippo|multipack|snickers|mars|twix|pastilha|gelatina|maquina"],
   // Laticínios e ovos
   leite: ["leite", "^leite-", "lactose|achoc|chocol|proteic|calcio|cond|coco|evap|infantil|crescim|omega|po-|cabra|kefir|morango|baunilh|aveia|cola|" + BIO, { "Meio-Gordo": "meio-gordo|m-g", Magro: "magro", Gordo: "gordo" }],
-  ovos: ["ovos", "^ovos?-", "codorniz|chocolate|pascoa|clara|cozid|liquid", { XL: "xl", L: "(classe|cl)-(m-l|l)\\b", M: "(classe|cl)-m\\b" }],
+  ovos: ["ovos|biologic", "^ovos?-", "codorniz|chocolate|pascoa|clara|cozid|liquid", { XL: "xl", L: "(classe|cl|solo|premium)-l\\b", M: "(classe|cl|solo)-m\\b" }],
   "queijo-fatiado": ["queijo", "queijo.*fatia|fatias", "ralad|cabra|vegan|fundid|snack", { Light: "light|magro|leve", Flamengo: "flameng" }], manteiga: ["manteiga", "^manteiga-", "magra|light|amend|cacau|vegeta|alho|lactose", { "Sem sal": "sem-sal|s-sal", "Com sal": "" }],
   iogurtes: ["iogurt", "^iogurtes?-", "liquid|proteic|bifid|soja|infant|skyr|lactose|kefir|vegeta|beber", { Grego: "greg", Natural: "natura", Aromas: "aroma|morango|banana" }],
   "natas-light": ["nata|bechamel|culin|leite|manteig", "^natas?-.*(light|leve|magr|ligeir)", "pastel|vegeta|soja"], natas: ["nata|bechamel|culin|leite|manteig", "^natas?-", "light|leve|magr|ligeir|pastel|vegeta|soja|acid|lactose"],
@@ -92,7 +92,8 @@ const FORA = /^(pt\/)?(animalia|garrafeira)\b|animais|bebe-e-crianca\/alimentaca
 /** Produtos do catálogo a que este artigo pode corresponder: [{ produto_id, variante }]. */
 export function reconhecer(url) {
   const { nome, corredor } = partirEndereco(url);
-  return FORA.test(corredor) ? [] : aplicar(nome, corredor);
+  // Secções sem corredor (a marca da loja, as promoções): vai só pelo nome.
+  return FORA.test(corredor) ? [] : aplicar(nome, /(as-nossas-marcas|promocoes)\//.test(corredor) ? null : corredor);
 }
 /** O mesmo só pelo nome, sem saber o corredor (texto copiado de uma página). A pessoa confirma sempre. */
 export const reconhecerNome = (nome) => aplicar(semAcentos(nome).replace(/[^a-z0-9%&']+/g, "-").replace(/^-|-$/g, ""), null);
@@ -102,6 +103,8 @@ function aplicar(nome, corredor) {
     // Sem corredor, o nome tem de dizer o que é: "cereais" ou uma palavra do corredor.
     if (!(corredor == null ? nome.includes(r.id.split("-")[0].replace(/s$/, "").slice(0, 5)) || (r.corredor.source !== "(?:)" && r.corredor.test(nome)) : r.corredor.test(corredor)) || !r.sim.test(nome) || r.nao?.test(nome)) return [];
     if (!r.variantes) return [{ produto_id: r.id, variante: null }];
+    // Os ovos "M/L" trazem dos dois tamanhos: servem a quem pede M e a quem pede L.
+    if (r.id === "ovos" && /(classe|cl)-m-?(e-)?l\b/.test(nome)) return ["M", "L"].map((variante) => ({ produto_id: r.id, variante }));
     const v = r.variantes.find(([, x]) => x.test(nome));
     if (!v) return [];
     // Atum "ao natural" e "em água" é o mesmo produto.

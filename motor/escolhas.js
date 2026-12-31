@@ -23,8 +23,17 @@ export const podeNaLoja = (item, produto, loja) => lojasDoItem(item, produto)?.i
 /** Tamanho de cada garrafa ou pacote de bebida, em litros: [mínimo, máximo]. */
 export const TAMANHOS = { pequena: [0, 0.35], media: [0.35, 0.76], grande: [0.76, Infinity] };
 export const tamanhoDoItem = (item, produto) => (item?.tamanho !== undefined ? item.tamanho : produto.tamanho) || null;
-function tamanhoServe(item, produto, { embalagem: e }) {
-  const t = TAMANHOS[tamanhoDoItem(item, produto)];
+/** Nos ovos, a mesma escolha diz como vivem as galinhas. */
+export const TIPOS_OVO = ["solo", "ar-livre", "bio"];
+export function tipoDoOvo({ nome, marca, url }) {
+  const t = simples(`${nome ?? ""} ${marca ?? ""} ${url ?? ""}`);
+  return / (bio|biologicos?) /.test(t) ? "bio" : / ar livre /.test(t) ? "ar-livre" : / solo /.test(t) ? "solo" : null;
+}
+function tamanhoServe(item, produto, oferta) {
+  const quer = tamanhoDoItem(item, produto);
+  if (TIPOS_OVO.includes(quer)) return tipoDoOvo(oferta) === quer;
+  const e = oferta.embalagem;
+  const t = TAMANHOS[quer];
   if (!t || !(e?.volume_l > 0)) return !t;
   const cada = e.volume_l / (e.unidades || 1);
   return cada > t[0] && cada <= t[1];

@@ -10,14 +10,16 @@ import { diasAte, itemDeEspera, lojasDoItem, marcaDoItem, podeNaLoja, promocoesD
 
 /** Garrafas e pacotes, por tamanho de cada um. A água lisa já se escolhe pelos litros. */
 export const TAMANHO = { pequena: "Pequenas (até 33 cl)", media: "Médias (50 cl)", grande: "Grandes (1 L ou mais)" };
-export const temTamanhos = (p) => p.metrica === "L" && p.categoria === "bebidas" && !p.variantes.some((v) => /^\d/.test(v));
+const TIPO_OVO = { solo: "Do solo", "ar-livre": "Ar livre", bio: "Biológicos" };
+const eOvos = (p) => /^ovos\b/i.test(p.nome);
+export const temTamanhos = (p) => eOvos(p) || p.metrica === "L" && p.categoria === "bebidas" && !p.variantes.some((v) => /^\d/.test(v));
 /** "Só Continente · marca própria", ou "" se tanto faz. */
 export function etiquetaOnde(p, item) {
   if (item?.oferta) item = semCompra(item); // estar no carrinho não é uma escolha de loja
   const lojas = lojasDoItem(item, p);
   const marca = marcaDoItem(item, p);
   return [lojas && `Só ${lojas.map((l) => loja(l).nome).join(" ou ")}`, marca && (marca === "propria" ? "marca própria" : `marca ${marca}`),
-    TAMANHO[tamanhoDoItem(item, p)]?.toLowerCase()].filter(Boolean).join(" · ");
+    (TAMANHO[tamanhoDoItem(item, p)] ?? TIPO_OVO[tamanhoDoItem(item, p)])?.toLowerCase()].filter(Boolean).join(" · ");
 }
 
 function formOnde(p) {
@@ -85,8 +87,8 @@ function formOnde(p) {
 }
 
 /** Botões de um produto que está na lista. */
-export const botoesOnde = (p, item) => html`${temTamanhos(p) ? html`<select class="tamanho" data-muda="tamanho" data-id="${p.id}" aria-label="Tamanho de ${p.nome}">
-    <option value="">Qualquer tamanho</option>${Object.entries(TAMANHO).map(([k, t]) => html`<option value="${k}" ${tamanhoDoItem(item, p) === k ? html`selected` : ""}>${t}</option>`)}</select>` : ""}<div class="chips onde"><button class="chip" data-acao="onde" data-id="${p.id}">${etiquetaOnde({ ...p, tamanho: null }, { ...item, tamanho: undefined }) || "Qualquer loja"}</button>
+export const botoesOnde = (p, item) => html`${temTamanhos(p) ? html`<select class="tamanho" data-muda="tamanho" data-id="${p.id}" aria-label="${eOvos(p) ? "Tipo" : "Tamanho"} de ${p.nome}">
+    <option value="">Qualquer ${eOvos(p) ? "tipo" : "tamanho"}</option>${Object.entries(eOvos(p) ? TIPO_OVO : TAMANHO).map(([k, t]) => html`<option value="${k}" ${tamanhoDoItem(item, p) === k ? html`selected` : ""}>${t}</option>`)}</select>` : ""}<div class="chips onde"><button class="chip" data-acao="onde" data-id="${p.id}">${etiquetaOnde({ ...p, tamanho: null }, { ...item, tamanho: undefined }) || "Qualquer loja"}</button>
   <button class="chip" data-acao="esperar" data-id="${p.id}">Esperar promoção</button></div>`;
 
 const mesmo = (a, b) => a.produto_id === b.produto_id && (a.variante ?? null) === (b.variante ?? null);

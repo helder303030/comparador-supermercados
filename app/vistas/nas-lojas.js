@@ -1,5 +1,5 @@
 // Por baixo de cada produto da lista: quanto custa em cada loja e qual é a mais barata.
-import { html, euro, hoje } from "../util.js";
+import { html, euro, hoje, numero, NOME_UNIDADE } from "../util.js";
 import { estado, loja } from "../estado.js";
 import { ofertas, ofertaPorId } from "../precos.js";
 import { nasLojas } from "../../motor/index.js";
@@ -25,7 +25,8 @@ export function precosNasLojas(item) {
   const r = comparar(item);
   if (!r.opcoes.length) return html`<p class="nas-lojas nota">Ainda sem preço</p>`;
   return html`<div class="nas-lojas" role="group" aria-label="Preço em cada loja">${r.opcoes.map((o) => html`<div class="${o.loja === r.melhor ? "mais-barata" : ""}">
-    <span class="loja ${o.loja}">${loja(o.loja).nome}</span><b>${aprox(o)}${euro(o.total)}</b>${r.por_medida && o.unitario ? html`<small class="medida">${euro(o.unitario)}/${o.metrica}</small>` : ""}${o.loja === r.melhor ? html`<small>${r.por_medida ? `mais barato por ${o.metrica}` : "mais barato"}</small>` : ""}</div>`)}
+    <span class="loja ${o.loja}">${loja(o.loja).nome}</span><b>${aprox(o)}${euro(o.total)}</b>${r.por_medida && o.unitario ? html`<small class="medida">${euro(o.unitario)}/${o.metrica}</small>` : ""}${o.leva ? html`<small class="medida">traz ${numero(o.leva)} ${NOME_UNIDADE[item.unidade]}</small>` : ""}${o.loja === r.melhor ? html`<small>${r.por_medida ? `mais barato por ${o.metrica}` : "mais barato"}</small>` : ""}</div>`)}
+    ${r.opcoes.length > 1 && !r.melhor ? html`<small class="igual">mesmo preço</small>` : ""}
     ${semPreco(r).map((l) => html`<div><span class="loja ${l}">${loja(l).nome}</span><small>sem preço</small></div>`)}</div>`;
 }
 

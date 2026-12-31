@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { alvoApanha, calcularLoja, nasLojas, calcularOrcamento, dividirTaloes, escolherVencedor, textoPrecoUnitario, cupaoValido, limiteDoBonus, fimDoCarregamento } from "../motor/index.js";
+import { reconhecer } from "../motor/regras.js";
 
 const semente = JSON.parse(readFileSync(new URL("../data/db.json", import.meta.url)));
 const exemplos = JSON.parse(readFileSync(new URL("./perfis-exemplo.json", import.meta.url)));
@@ -522,4 +523,21 @@ test("cupão de uma marca só mexe nos artigos dela, por cima da promoção, e s
   assert.equal(caixa("2027-01-05"), 18);
   assert.ok(alvoApanha({ marca: "Danone", nome: "iogurtes" }, { nome: "Iogurte Grego", marca: "Danone" }));
   assert.ok(!alvoApanha({ marca: "Danone", nome: "iogurtes" }, { nome: "Leite", marca: "Danone" }));
+});
+
+test("ovos: a marca da loja reconhece-se sem corredor, M/L serve aos dois, e escolhe-se o tipo", () => {
+  const pd = (n) => reconhecer(`https://www.pingodoce.pt/home/produtos/as-nossas-marcas/pingo-doce/${n}.html`).map((r) => `${r.produto_id}:${r.variante}`);
+  assert.deepEqual(pd("ovos-de-solo-classe-m-pingo-doce-889028"), ["ovos:M"]);
+  assert.deepEqual(pd("ovos-de-solo-classe-xl-pingo-doce-889029"), ["ovos:XL"]);
+  assert.deepEqual(pd("ovos-de-ar-livre-classe-m%2Fl-pingo-doce-889024"), ["ovos:M", "ovos:L"]);
+  assert.deepEqual([...pd("ovos-de-codorniz-pingo-doce-469590"), ...pd("marmelada-sem-acucar-975486")], []);
+  const ovo = (id, loja, nome, preco, unidades) => ({ id, loja, produto_id: "ovos", variante: "M", nome, marca: "", preco_normal: preco, embalagem: { unidades } });
+  const db = nova([ovo("a", "auchan", "OVOS GALINHAS SOLO CLASSE M", 2.99, 12), ovo("b", PD, "Ovos Classe M", 6.35, 24)]);
+  const ver = (mais = {}) => nasLojas(db, { produto_id: "ovos", variante: "M", quantidade: 12, unidade: "un", ...mais }, { hoje });
+  assert.deepEqual(ver().opcoes.map((o) => [o.loja, o.total, o.leva]), [["auchan", 2.99, null], [PD, 6.35, 24]]);
+  db.ofertas.push(ovo("c", PD, "Ovos de Ar Livre Classe M/L Bio", 2.49, 6));
+  assert.deepEqual(ver({ tamanho: "bio" }).opcoes.map((o) => [o.loja, o.total]), [[PD, 4.98]]);
+  assert.deepEqual(ver({ tamanho: "ar-livre" }).opcoes, []);
+  db.ofertas.push(ovo("d", PD, "Ovos de Solo Classe M", 2.99, 12));
+  assert.equal(ver().melhor, null);
 });
