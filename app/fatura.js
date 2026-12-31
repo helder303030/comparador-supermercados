@@ -1,5 +1,5 @@
 // Conferir uma fatura com a lista e acertar a lista por ela. Sem ecrã, para se poder testar.
-import { calcularLoja, chaveProduto, comExtras, pesar, precoDe } from "../motor/index.js";
+import { calcularLoja, chaveProduto, comExtras, emMetrica, pesar, precoDe } from "../motor/index.js";
 import { podeNaLoja } from "../motor/escolhas.js";
 import { comComprados } from "./calculo.js";
 import { afinidade, adivinharProduto, nomePorExtenso } from "./leitura.js";
@@ -103,7 +103,7 @@ export function adivinharTalao(fatura, esperado, sabidos) {
 function ofertaDaLinha(a, fatura, produto, item) {
   const metrica = produto?.metrica ?? (a.a_peso ? "kg" : "un");
   const pago = cent(a.valor / a.quantidade) / 100;
-  const embalagem = a.a_peso ? { peso_kg: 1 } : { ...a.embalagem, [CAMPO[metrica]]: a.embalagem?.[CAMPO[metrica]] ?? (item && item.unidade !== "emb" ? item.quantidade / a.quantidade : 1) };
+  const embalagem = a.a_peso ? { peso_kg: 1 } : { ...a.embalagem, [CAMPO[metrica]]: a.embalagem?.[CAMPO[metrica]] ?? ((item && emMetrica(item) / a.quantidade) || 1) };
   return { id: uid(), loja: fatura.loja, produto_id: produto?.id ?? null, variante: item?.variante ?? null, marca: "", nome: a.nome, data: fatura.data,
     preco_normal: Math.max(a.preco, pago), preco_imediato: a.preco > pago ? pago : null, retorno_cartao: 0, embalagem, a_peso: a.a_peso, promocao_quantidade: null, esgotado: false, patrocinado: false };
 }

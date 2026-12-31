@@ -1,4 +1,4 @@
-import { chaveProduto, produtoDoExtra } from "../motor/index.js";
+import { chaveProduto, produtoDoExtra, unidadeValida } from "../motor/index.js";
 import { diferencas, iguais } from "./sincronizacao.js";
 import { aplicarForma } from "./pagamento.js";
 import { gravarSozinha } from "./listas.js";
@@ -165,7 +165,7 @@ export function juntarEm(e, { produtos = [], ofertas = [], listas = [] }) {
     for (const i of n.artigos) {
       const p = catalogo.find((x) => x.id === i.produto_id);
       const variante = p?.variantes.includes(i.variante) ? i.variante : p?.variante_padrao ?? null;
-      if (p && !destino.some((x) => x.produto_id === p.id && x.variante === variante)) destino.push({ produto_id: p.id, variante, quantidade: i.quantidade > 0 ? i.quantidade : 1, unidade: i.unidade === "emb" ? "emb" : p.metrica });
+      if (p && !destino.some((x) => x.produto_id === p.id && x.variante === variante)) destino.push({ produto_id: p.id, variante, quantidade: i.quantidade > 0 ? i.quantidade : 1, unidade: unidadeValida(i.unidade, p.metrica) ? i.unidade : p.metrica });
     }
   }
 }

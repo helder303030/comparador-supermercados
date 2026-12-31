@@ -1,4 +1,4 @@
-import { html, euro, numero, nomeCompleto, NOME_UNIDADE, dataPt, precoVelho } from "../util.js";
+import { html, euro, numero, nomeCompleto, nomeUnidade, dataPt, precoVelho } from "../util.js";
 import { estado, alterar, loja, produto, categorias, chaveItem } from "../estado.js";
 import { chaveProduto, pesavel, precoPorKg } from "../../motor/index.js";
 import { calculo } from "../calculo.js";
@@ -76,7 +76,7 @@ function porApanhar(lojaId, as) {
 const carrinho = (lojaId, as) => (as.length ? html`<div class="carrinho"><header><h4>🛒 No carrinho (${as.length})</h4><b>${euro(somar(as))}</b></header><ul>${as.map(linha(lojaId))}</ul></div>` : "");
 function blocoSemPreco(l, itens) {
   const as = itens.map((i) => ({ i, k: chaveRiscado(l, 0, i) }));
-  const ver = ({ i, k }) => artigo(l.loja, { k }, html`<b>${numero(i.quantidade)} ${NOME_UNIDADE[i.unidade]}</b> ${nomeCompleto(produto(i.produto_id), i.variante)}<small>${etiquetaOnde(produto(i.produto_id), i)}</small>`,
+  const ver = ({ i, k }) => artigo(l.loja, { k }, html`<b>${numero(i.quantidade)} ${nomeUnidade(i.unidade, i.quantidade)}</b> ${nomeCompleto(produto(i.produto_id), i.variante)}<small>${etiquetaOnde(produto(i.produto_id), i)}</small>`,
     html`<small class="valor">sem preço<br>escrever</small>`);
   const feitos = as.filter((a) => estado.riscados[a.k]);
   return html`<div class="talao"><header><h3>Sem preço na app</h3></header><p class="nota">Não entram no total. Toca no nome e escreve o preço da etiqueta.</p><ul>${as.filter((a) => !estado.riscados[a.k]).map(ver)}</ul>

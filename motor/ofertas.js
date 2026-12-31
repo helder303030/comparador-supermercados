@@ -1,5 +1,6 @@
 import { cent, euros, pct, soma, chaveProduto, numeroPt } from "./util.js";
 import { marcaServe } from "./escolhas.js";
+import { lerPack } from "./packs.js";
 
 const EPS = 1e-9;
 const CAMPO = { kg: "peso_kg", L: "volume_l", dose: "doses", rolo: "rolos", un: "unidades" };
@@ -11,6 +12,12 @@ const positivo = (n) => (Number(n) > 0 ? Number(n) : null);
 export function conteudo(oferta, unidade, produto = {}) {
   const e = oferta.embalagem ?? {};
   if (unidade === "emb") return 1;
+  const pack = lerPack(unidade);
+  if (pack) {
+    // Um pack de atum é pelo peso total: "3 × 80 g" é o que vem escrito na embalagem.
+    const total = positivo(e[CAMPO[pack.metrica]]);
+    return total && total / pack.total;
+  }
   if (unidade === "kg" && produto.usa_peso_escorrido) {
     return positivo(e.peso_escorrido_kg) ?? positivo(e.peso_kg);
   }
@@ -176,7 +183,7 @@ function oportunidade(item, produto, vencedor, candidatas, cupoes) {
   const marca = l.oferta.marca || l.oferta.nome;
   const total = `${l.embalagens} ${l.embalagens === 1 ? "embalagem" : "embalagens"}`;
   const outra = l.oferta !== vencedor.oferta;
-  const unidade = item.unidade ?? produto.metrica;
+  const unidade = lerPack(item.unidade)?.metrica ?? item.unidade ?? produto.metrica;
   const casas = vencedor.preco_comparacao < 1 ? 3 : 2;
   const cada = unidade === "emb" ? null : conteudo(l.oferta, unidade, produto);
   return { tipo: "oportunidade_quantidade", produto_id: produto.id, variante: item.variante ?? null, oferta_id: l.oferta.id,
@@ -209,7 +216,7 @@ function notaFormatoMaior(vencedor, candidatas) {
   const l = candidatas.filter((x) => proporcao(x) > proporcao(vencedor)).sort(porPreco)[0];
   if (!l || l.preco_comparacao >= vencedor.preco_comparacao * 0.995) return null;
   const { item, produto, oferta } = l;
-  const unidade = item.unidade ?? produto.metrica;
+  const unidade = lerPack(item.unidade)?.metrica ?? item.unidade ?? produto.metrica;
   const quantidade = Math.round(l.embalagens * conteudo(oferta, unidade, produto) * 1e6) / 1e6;
   const casas = vencedor.preco_comparacao < 1 ? 3 : 2;
   const marca = oferta.marca || oferta.nome;

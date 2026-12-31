@@ -5,6 +5,8 @@ const parte = (v) => (v == null || v === false || v === true ? ""
   : v instanceof Seguro ? v.t
   : String(v).replace(/[&<>"']/g, (c) => ESC[c]));
 /** Template HTML que escapa automaticamente todos os valores. */
+import { lerPack } from "../motor/packs.js";
+
 export const html = (s, ...v) => new Seguro(s.reduce((t, x, i) => t + x + (i < v.length ? parte(v[i]) : ""), ""));
 
 const fmtEuro = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" });
@@ -34,7 +36,7 @@ export function novoId(nome, existentes) {
   return id;
 }
 export const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
-const medidaCurta = (n, grande, pequena, fator) => (n < 1 ? `${numero(Math.round(n * fator * 10) / 10)} ${pequena}` : `${numero(Math.round(n * 1000) / 1000)} ${grande}`);
+export const medidaCurta = (n, grande, pequena, fator) => (n < 1 ? `${numero(Math.round(n * fator * 10) / 10)} ${pequena}` : `${numero(Math.round(n * 1000) / 1000)} ${grande}`);
 /** "6 × 25 cl", "300 g", "1,5 L" ou "" se não se souber. */
 export function tamanho(e, a_peso) {
   const total = e?.volume_l ?? e?.peso_kg;
@@ -44,4 +46,11 @@ export function tamanho(e, a_peso) {
 }
 export const urlSegura = (u) => (/^https?:\/\//i.test(u ?? "") ? u : null);
 export const nomeCompleto = (p, variante) => (variante ? `${p.nome} (${variante})` : p.nome);
-export const NOME_UNIDADE = { kg: "kg", L: "L", dose: "doses", rolo: "rolos", un: "un", emb: "emb." };
+export const NOME_UNIDADE = { kg: "kg", L: "L", dose: "doses", rolo: "rolos", un: "un", emb: "embalagens" };
+/** Nome da unidade para mostrar: "L", "embalagens", "packs de 6 × 1 L", "packs de 12". */
+export function nomeUnidade(u, n = 2) {
+  const p = lerPack(u);
+  if (!p) return u === "emb" && n === 1 ? "embalagem" : NOME_UNIDADE[u];
+  const cada = p.metrica === "L" ? ` × ${medidaCurta(p.cada, "L", "cl", 100)}` : p.metrica === "kg" ? ` × ${medidaCurta(p.cada, "kg", "g", 1000)}` : "";
+  return `${n === 1 ? "pack" : "packs"} de ${p.n}${cada}`;
+}

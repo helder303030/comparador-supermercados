@@ -8,7 +8,7 @@ Valores em euros nos dados; o motor calcula em cêntimos. Chave de preços: `pro
 
 ## Item da lista
 
-`{ produto_id, variante, quantidade, unidade }`. A unidade pode ser a métrica do produto ou `emb` (embalagens).
+`{ produto_id, variante, quantidade, unidade }`. A unidade pode ser a métrica do produto ou `emb` (embalagens) ou um pack: `pack:6:1:L` são packs de 6 × 1 L (quantos traz, a medida de cada um e a métrica do produto).
 
 ## Oferta (preço numa loja)
 

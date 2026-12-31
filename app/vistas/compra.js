@@ -8,7 +8,7 @@ import { calculo, comComprados } from "../calculo.js";
 import { chaveOrigem, vigiarImagens } from "../imagem.js";
 import { lerCodigoDeBarras } from "./leitor.js";
 import { marcarComprado } from "./onde.js";
-import { calcularLoja, comExtras, corrigirPreco, lerCodigo, maisBaratos, perfilAtivo, pesar, pesavel, precoDe, precoPorKg, semCompra, sugerir } from "../../motor/index.js";
+import { calcularLoja, comExtras, corrigirPreco, emMetrica, lerCodigo, maisBaratos, perfilAtivo, pesar, pesavel, precoDe, precoPorKg, semCompra, sugerir } from "../../motor/index.js";
 import { reconhecer } from "../../motor/regras.js";
 
 const CAMPO = { kg: "peso_kg", L: "volume_l", dose: "doses", rolo: "rolos", un: "unidades" };
@@ -180,7 +180,7 @@ export function formArtigo({ lojaId, item = null, oferta = null, k = null, n = 1
       ${campo(peso ? "Preço por kg na etiqueta" : "Preço na etiqueta", "preco", precoIni, { tipo: "numero", sufixo: "€", ajuda: oferta ? "Se for diferente, escreve o que está na prateleira" : "" })}
       ${oferta ? html`<div data-promo hidden>${visto("É uma promoção", "promocao", false, { ajuda: "O preço normal fica guardado" })}</div>` : ""}
       ${!oferta && (!p || p.metrica === "kg") ? visto("É vendido ao peso", "a_peso", false, { ajuda: "O preço é por kg" }) : ""}
-      ${comMedida && p.metrica !== "un" ? campo("Quanto traz cada embalagem", "conteudo", item && item.unidade !== "emb" ? item.quantidade : 1, { tipo: "numero", sufixo: POR[p.metrica], se: p.metrica === "kg" ? "a_peso=false" : undefined }) : ""}
+      ${comMedida && p.metrica !== "un" ? campo("Quanto traz cada embalagem", "conteudo", (item && emMetrica(item)) || 1, { tipo: "numero", sufixo: POR[p.metrica], se: p.metrica === "kg" ? "a_peso=false" : undefined }) : ""}
       ${peso || !oferta ? html`<div class="lado" ${peso ? "" : html`data-se="a_peso=true"`}>${campo("Peso", "kg", item?.real?.kg ?? null, { tipo: "numero", sufixo: "kg" })}${campo("Valor da etiqueta", "valor", item?.real?.valor ?? null, { tipo: "numero", sufixo: "€" })}</div>
         <p class="nota" ${peso ? "" : html`data-se="a_peso=true"`}>Basta um dos dois. O valor da etiqueta da balança é o mais certo.</p>` : ""}
       ${peso ? "" : html`<div ${oferta || (p && p.metrica !== "kg") ? "" : html`data-se="a_peso=false"`}>${campo("Quantos levas", "n", quantos, { tipo: "numero" })}</div>`}

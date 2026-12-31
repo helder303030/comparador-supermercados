@@ -1,5 +1,5 @@
 // Onde (loja e marca) e quando (à espera de promoção) se compra cada produto.
-import { html, euro, numero, dataPt, hoje, nomeCompleto, NOME_UNIDADE } from "../util.js";
+import { html, euro, numero, dataPt, hoje, nomeCompleto, nomeUnidade } from "../util.js";
 import { estado, alterar, loja, produto, novoItem, chaveItem } from "../estado.js";
 import { abrirDialogo, campo, escolha, visto, valorNumero, toast } from "../dialogos.js";
 import { imagem, reduzirFoto } from "../imagem.js";
@@ -190,7 +190,7 @@ export const acoes = {
     abrirDialogo({
       titulo: nomeDe(p),
       corpo: html`${p.variantes.length ? escolha("Variante", "variante", p.variantes.map((v) => [v, v]), x.variante) : ""}
-        ${campo("Quanto queres comprar", "quantidade", x.quantidade, { tipo: "numero", sufixo: NOME_UNIDADE[x.unidade] })}
+        ${campo("Quanto queres comprar", "quantidade", x.quantidade, { tipo: "numero", sufixo: nomeUnidade(x.unidade) })}
         ${campo("O que tens dura até", "ate", p.espera.ate ?? "", { tipo: "date", ajuda: `Opcional. A app avisa ${QUASE} dias antes` })}
         <button type="button" class="btn" data-onde>Loja e marca: ${etiquetaOnde(p) || "qualquer"}</button>`,
       extra: html`<button type="button" class="btn perigo" data-retirar>Já não quero</button>`,

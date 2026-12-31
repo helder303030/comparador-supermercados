@@ -269,7 +269,7 @@ export function adivinharProduto(nome, categorias) {
 
 /** "LEITE AGROS UHT MEIO GORDO 6X1L" → "Leite agros uht meio gordo": sem o tamanho, para também servir noutras lojas. */
 export function nomeCurto(nome) {
-  const t = String(nome ?? "").replace(/\s*\b\d+\s*(?:[x*+]\s*\d+(?:[.,]\d+)?)?(?:[.,]\d+)?\s*(?:kg|grs?|g|cl|ml|lts?|l|un|unidades|doses|d|rolos)\b\.?/gi, " ").replace(/\s+/g, " ").trim();
+  const t = String(nome ?? "").replace(/\s*\bpack\s*\d+\b/gi, " ").replace(/\s*\b\d+\s*(?:[x*+]\s*\d+(?:[.,]\d+)?)?(?:[.,]\d+)?\s*(?:kg|grs?|g|cl|ml|lts?|l|un|unidades|doses|d|rolos)\b\.?/gi, " ").replace(/\s+/g, " ").trim();
   if (t !== t.toUpperCase()) return t || nome;
   return t.charAt(0) + t.slice(1).toLowerCase();
 }

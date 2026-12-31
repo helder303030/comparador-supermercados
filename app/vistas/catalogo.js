@@ -3,7 +3,7 @@ import { estado, alterar, categorias, produto, loja, novoItem, gravarOferta, apa
 import { abrirDialogo, campo, escolha, visto, valorNumero, toast } from "../dialogos.js";
 import { imagem, reduzirFoto } from "../imagem.js";
 import { ofertas, propriasProntas } from "../precos.js";
-import { eProprio } from "../../motor/index.js";
+import { eProprio, unidadeValida } from "../../motor/index.js";
 import { adivinharProduto } from "../leitura.js";
 import { etiquetaOnde } from "./onde.js";
 import { corredores } from "./corredores.js";
@@ -156,7 +156,7 @@ export function formProduto(p, { nome = "", juntarALista = false } = {}) {
           e.db.produtos.push(alvo);
         }
         if (alvo.metrica && alvo.metrica !== dados.metrica) {
-          for (const i of e.lista) if (i.produto_id === alvo.id && i.unidade !== "emb") Object.assign(i, { unidade: dados.metrica, quantidade: dados.quantidade_padrao });
+          for (const i of e.lista) if (i.produto_id === alvo.id && !unidadeValida(i.unidade, dados.metrica)) Object.assign(i, { unidade: dados.metrica, quantidade: dados.quantidade_padrao });
         }
         Object.assign(alvo, dados);
         mudarVariantes(e, alvo, variantes);

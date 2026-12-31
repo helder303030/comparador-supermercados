@@ -2,7 +2,7 @@
 // ficam neste aparelho e não entram na sincronização nem nos backups.
 import { estado, recalcular } from "./estado.js";
 import { hoje } from "./util.js";
-import { chaveArtigo, comPrecoVisto, eProprio, escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, ofertasPorNome, podeNaLoja, prepararNomes, tamanhoDoItem } from "../motor/index.js";
+import { chaveArtigo, comPrecoVisto, eProprio, escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, ofertasPorNome, packsDe, podeNaLoja, prepararNomes, tamanhoDoItem, unidadeValida } from "../motor/index.js";
 
 const BASE = "https://raw.githubusercontent.com/helder303030/comparador-supermercados/precos/";
 const BASE_ARTIGOS = "https://raw.githubusercontent.com/helder303030/comparador-supermercados/codigos/"; // todos os artigos, lidos de noite
@@ -136,6 +136,13 @@ export function juntarOfertas(db, automaticas, dia = hoje()) {
     return v && (v.length ? v.includes(o.variante) : o.variante == null);
   });
   return juntarPrecos(db.ofertas, autos, dia);
+}
+const memoPacks = { de: null, mapa: null };
+/** Unidades em que se pode pedir: a do produto, embalagens e os packs que existem à venda. A atual fica sempre. */
+export function unidades(p, variante, atual) {
+  const todas = ofertas();
+  if (memoPacks.de !== todas) Object.assign(memoPacks, { de: todas, mapa: Object.groupBy(todas.filter((o) => o.embalagem), (o) => `${o.produto_id}|${o.variante ?? ""}`) });
+  return [...new Set([p.metrica, ...packsDe(memoPacks.mapa[`${p.id}|${variante ?? ""}`] ?? [], p.metrica), "emb", ...(unidadeValida(atual, p.metrica) ? [atual] : [])])];
 }
 export function ofertas() {
   const proprias = ofertasProprias();

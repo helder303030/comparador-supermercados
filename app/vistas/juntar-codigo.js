@@ -1,14 +1,14 @@
 // Em casa, quando um produto está a acabar: ler o código de barras e pô-lo na lista ou à espera de promoção.
-import { html, euro, hoje, nomeCompleto, NOME_UNIDADE, novoId, numero, semAcentos, tamanho } from "../util.js";
+import { html, euro, hoje, nomeCompleto, NOME_UNIDADE, nomeUnidade, novoId, numero, semAcentos, tamanho } from "../util.js";
 import { estado, alterar, categorias, chaveItem, loja, novoItem, produto } from "../estado.js";
 import { abrirDialogo, campo, escolha, visto, valorNumero, toast } from "../dialogos.js";
-import { artigoDoCodigo, carregarArtigos, carregarNomes, todosArtigos } from "../precos.js";
+import { artigoDoCodigo, carregarArtigos, carregarNomes, todosArtigos, unidades } from "../precos.js";
 import { vigiarImagens } from "../imagem.js";
 import { adivinharProduto, nomeCurto } from "../leitura.js";
 import { filtrarProdutos } from "./corredores.js";
 import { lerCodigoDeBarras } from "./leitor.js";
 import { foto, ofertaDoArtigo } from "./compra.js";
-import { equivalentes, lojasDoItem, marcaDoItem, precosPorMedida, semCompra, sugerir } from "../../motor/index.js";
+import { emMetrica, equivalentes, lerPack, lojasDoItem, marcaDoItem, packDaOferta, precosPorMedida, unidadePack, semCompra, sugerir } from "../../motor/index.js";
 
 const ler = () => { carregarArtigos().catch(() => {}); lerCodigoDeBarras(identificar); };
 
@@ -77,6 +77,10 @@ function formJuntar({ codigo, p = null, variante = null, artigo = null, proprio 
   const naLista = (v) => p && estado.lista.find((i) => i.produto_id === p.id && (i.variante ?? null) === (v ?? null));
   const atual = naLista(v0);
   const inicial = atual ?? (p ? novoItem(p, v0) : { quantidade: base.quantidade_padrao || 1, unidade: base.metrica });
+  // Um artigo que vem em pack pede-se logo em packs ("1 pack de 6 × 1 L").
+  const pack0 = artigo?.embalagem ? packDaOferta(artigo, base.metrica) : null;
+  const unidadeDoPack = pack0 && unidadePack(pack0.n, pack0.cada, base.metrica);
+  if (unidadeDoPack && !atual) Object.assign(inicial, { quantidade: 1, unidade: unidadeDoPack });
   const escolha0 = atual?.oferta ? semCompra(atual) : atual;
   const lojas0 = p ? lojasDoItem(escolha0, p) : null;
   const loja0 = !lojas0 ? QUALQUER : lojas0.length === 1 ? lojas0[0] : "manter";
@@ -98,9 +102,9 @@ function formJuntar({ codigo, p = null, variante = null, artigo = null, proprio 
       ${p ? "" : html`${campo("Nome", "nome", base.nome, { ajuda: "Com um nome curto (ex.: iogurte grego) comparo mais lojas" })}
         ${escolha("Ou é um produto que já tens", "existente", [["", "Não, é novo"], ...[...estado.db.produtos].sort((a, b) => a.nome.localeCompare(b.nome, "pt")).map((x) => [x.id, x.nome])], "")}`}
       ${p?.variantes.length ? escolha("Qual", "variante", p.variantes.map((v) => [v, v]), v0) : ""}
-      ${atual ? html`<p class="nota">Já tens ${numero(atual.quantidade)} ${NOME_UNIDADE[atual.unidade]} na lista. Fica a quantidade que escreveres aqui.</p>` : ""}
+      ${atual ? html`<p class="nota">Já tens ${numero(atual.quantidade)} ${nomeUnidade(atual.unidade, atual.quantidade)} na lista. Fica a quantidade que escreveres aqui.</p>` : ""}
       <div class="lado">${campo("Quanto queres comprar", "quantidade", inicial.quantidade, { tipo: "numero" })}
-        ${escolha("Em", "unidade", p ? [p.metrica, "emb"].map((u) => [u, NOME_UNIDADE[u]]) : ["un", "kg", "L", "dose", "rolo"].map((u) => [u, NOME_UNIDADE[u]]), inicial.unidade)}</div>
+        ${escolha("Em", "unidade", [...new Set([...(unidadeDoPack ? [unidadeDoPack] : []), ...(p ? unidades(p, v0, atual?.unidade) : ["un", "kg", "L", "dose", "rolo"])])].map((u) => [u, nomeUnidade(u)]), inicial.unidade)}</div>
       ${escolha("Supermercado", "loja", [[QUALQUER, "Qualquer: o mais barato"], ...(loja0 === "manter" ? [["manter", `Só ${lojas0.map((l) => loja(l).nome).join(" ou ")}`]] : []), ...estado.db.lojas.map((l) => [l.id, `Só ${l.nome}`])], loja0)}
       ${escolha("Marca", "marca", marcas, marca0 ?? QUALQUER)}
       ${visto("Esperar promoção", "esperar", false, { ajuda: "Fica fora da lista e do total até haver uma promoção" })}
@@ -131,8 +135,9 @@ function formJuntar({ codigo, p = null, variante = null, artigo = null, proprio 
       alterar((e) => {
         let alvo = p && produto(p.id, e);
         if (!alvo) {
+          const metrica = lerPack(g("unidade"))?.metrica ?? g("unidade");
           const { quantidade: _, ...palpite } = adivinharProduto(nome, categorias());
-          alvo = { ...palpite, id: novoId(nome, e.db.produtos.map((y) => y.id)), nome, metrica: g("unidade"), quantidade_padrao: quantidade, usa_peso_escorrido: g("unidade") === "kg" && palpite.usa_peso_escorrido,
+          alvo = { ...palpite, id: novoId(nome, e.db.produtos.map((y) => y.id)), nome, metrica, quantidade_padrao: emMetrica({ quantidade, unidade: g("unidade") }), usa_peso_escorrido: metrica === "kg" && palpite.usa_peso_escorrido,
             excluido_campanha: false, enchimento_patamar: false, permite_congelar: false, links: {}, foto: null, variantes: [], variante_padrao: null };
           // Os escolhidos como iguais contam sempre, mesmo com outro nome, e o preço deles atualiza-se todos os dias.
           const juntos = comparar.filter((x) => x.este || f.elements[`igual-${x.loja}`]?.checked).map((x) => numeroDe(x.artigo));

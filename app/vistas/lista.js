@@ -1,10 +1,12 @@
-import { html, numero, lerNumero, nomeCompleto, NOME_UNIDADE, semAcentos } from "../util.js";
+import { html, numero, lerNumero, nomeCompleto, nomeUnidade, semAcentos } from "../util.js";
 import { estado, alterar, loja, produto, novoItem, chaveItem } from "../estado.js";
 import { imagem } from "../imagem.js";
 import { toast } from "../dialogos.js";
 import { formProduto } from "./catalogo.js";
 import { faixaLista } from "./listas.js";
 import { acoes as acoesCodigo, filtrarComLojas } from "./juntar-codigo.js";
+import { unidades } from "../precos.js";
+import { emMetrica, lerPack } from "../../motor/index.js";
 import { verSites } from "./sites.js";
 import { favoritos, juntarFavoritos, porFavorito } from "../listas.js";
 import { botoesOnde, seccaoEspera, acoes as acoesOnde, mudancas as mudancasOnde } from "./onde.js";
@@ -24,7 +26,7 @@ function quantidade(i, p, varias) {
     <input class="qtd" inputmode="decimal" data-muda="qtd" data-k="${k}" value="${numero(i.quantidade)}" aria-label="Quantidade de ${nome}">
     <button class="btn redondo" data-acao="mais" data-k="${k}" aria-label="Mais ${nome}">+</button>
     <select data-muda="unidade" data-k="${k}" aria-label="Unidade de ${nome}">
-      ${[p.metrica, "emb"].map((u) => html`<option value="${u}" ${u === i.unidade ? html`selected` : ""}>${NOME_UNIDADE[u]}</option>`)}
+      ${unidades(p, i.variante, i.unidade).map((u) => html`<option value="${u}" ${u === i.unidade ? html`selected` : ""}>${nomeUnidade(u)}</option>`)}
     </select></div>`;
 }
 
@@ -138,8 +140,11 @@ export const mudancas = {
   },
   unidade: (el) => alterar((e) => {
     const i = item(e, el.dataset.k);
+    // Mantém o que estava pedido: 12 L passam a 2 packs de 6 × 1 L, e o contrário.
+    const antes = emMetrica(i) ?? (produto(i.produto_id).quantidade_padrao || 1);
+    const pack = lerPack(el.value);
     i.unidade = el.value;
     delete i.real;
-    i.quantidade = el.value === "emb" ? 1 : produto(i.produto_id).quantidade_padrao || 1;
+    i.quantidade = pack ? Math.max(1, Math.round(antes / pack.total)) : el.value === "emb" ? 1 : antes;
   }),
 };

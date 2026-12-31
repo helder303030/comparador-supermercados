@@ -1,6 +1,8 @@
 // Onde e de que marca se compra cada produto. `so_lojas` ([] ou em falta = qualquer loja) e `so_marca`
 // (null = qualquer, "propria" = marca da loja, ou o nome de uma marca) vivem no produto; um artigo da lista
 // pode ter os seus, que valem só dessa vez. `comprado_em` prende um artigo já riscado à loja onde se comprou.
+import { servePack } from "./packs.js";
+
 const simples = (t) => ` ${String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
 /** Marcas próprias que não levam o nome da loja. */
 const MARCAS_PROPRIAS = {
@@ -30,7 +32,7 @@ function tamanhoServe(item, produto, { embalagem: e }) {
 
 /** A oferta é da marca e do tamanho que a pessoa quer. */
 export function marcaServe(item, produto, oferta) {
-  if (!tamanhoServe(item, produto, oferta)) return false;
+  if (!tamanhoServe(item, produto, oferta) || !servePack(item?.unidade, oferta)) return false;
   const quer = marcaDoItem(item, produto);
   // Um preço escrito à mão sem marca nem nome é do produto que a pessoa escolheu.
   if (!quer || !(oferta.marca || oferta.nome)) return true;

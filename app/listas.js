@@ -1,6 +1,6 @@
 // Listas gravadas. A lista aberta vive em `estado.lista` (um documento por artigo, para duas pessoas
 // a editarem ao mesmo tempo) e tem uma cópia em `db.listas`, atualizada em cada alteração.
-import { chaveProduto, semCompra } from "../motor/index.js";
+import { chaveProduto, semCompra, unidadeValida } from "../motor/index.js";
 import { iguais } from "./sincronizacao.js";
 import { uid, semAcentos } from "./util.js";
 
@@ -65,7 +65,7 @@ function atuais(e, artigos) {
     const p = e.db.produtos.find((x) => x.id === i.produto_id);
     if (!p) return !!i.extra;
     if (p.variantes.length ? !p.variantes.includes(i.variante) : i.variante != null) i.variante = p.variante_padrao ?? p.variantes[0] ?? null;
-    if (i.unidade !== "emb" && i.unidade !== p.metrica) Object.assign(i, { unidade: p.metrica, quantidade: p.quantidade_padrao || 1 });
+    if (!unidadeValida(i.unidade, p.metrica)) Object.assign(i, { unidade: p.metrica, quantidade: p.quantidade_padrao || 1 });
     const k = chaveProduto(i.produto_id, i.variante);
     return !vistos.has(k) && vistos.add(k);
   });
