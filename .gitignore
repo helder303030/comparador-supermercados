@@ -15,3 +15,4 @@ perfil-browser/
 
 # Resultado do teste local dos sites
 mcp-server/resultado-teste.txt
+__pycache__/

@@ -2,16 +2,23 @@
 import { html, euro, dataPt, hoje, numero, semAcentos, tamanho, urlSegura } from "../util.js";
 import { estado, alterar, loja } from "../estado.js";
 import { abrirDialogo, toast } from "../dialogos.js";
-import { carregarArtigos, carregarFolhetos, carregarNomes, todosArtigos } from "../precos.js";
+import { carregarArtigos, carregarFolhetos, carregarNomes, carregarRegioes, lidos, todosArtigos } from "../precos.js";
+import { eIlha, folhetosDaRegiao } from "../../motor/index.js";
 import { vigiarImagens } from "../imagem.js";
 import { foto } from "./compra.js";
 import { comArtigo } from "./juntar-codigo.js";
 
 const REGIOES = [["continente", "Portugal continental"], ["madeira", "Madeira"], ["acores", "Açores"]];
 export const regiao = () => REGIOES.find(([r]) => r === estado.db.definicoes.regiao)?.[0] ?? null;
-/** Nas ilhas, os preços dos sites (que são os da loja online) podem não ser os da prateleira. */
-export const avisoDaRegiao = () => (["madeira", "acores"].includes(regiao())
-  ? html`<p class="alerta">Os preços da app são os das lojas online do continente. ${regiao() === "madeira" ? "Na Madeira" : "Nos Açores"} podem ser outros: confirma na prateleira e corrige na Loja.</p>` : "");
+/** Nas ilhas contam as promoções do folheto de lá; os outros preços são os normais do site, que podem não ser os da prateleira. */
+export function avisoDaRegiao() {
+  const r = regiao();
+  if (!eIlha(r)) return "";
+  const la = r === "madeira" ? "da Madeira" : "dos Açores";
+  const f = folhetosDaRegiao(lidos.regioes, r, hoje());
+  return f.length ? html`<p class="nota">Pingo Doce: contam as promoções do folheto ${la}, até ${dataPt(f.map((x) => x.fim).sort()[0])}. Os outros artigos ficam com o preço normal. Confirma na prateleira.</p>`
+    : html`<p class="alerta">Ainda não tenho as promoções do folheto ${la}. Contam os preços normais do site: confirma na prateleira.</p>`;
+}
 
 let folhetos = null;
 let quando = 0;
@@ -41,9 +48,10 @@ export function seccaoFolhetos(ui) {
     ${!r ? html`<p class="nota">Há folhetos diferentes para o continente, a Madeira e os Açores. Escolhe uma vez e fica nos telemóveis todos.</p>`
       : html`<details data-det="folhetos" ${ui.abertos.has("folhetos") ? html`open` : ""}><summary>${lista.length ? `Ver ${lista.length === 1 ? "1 folheto" : `os ${lista.length} folhetos`} de agora` : folhetos ? "Sem folhetos para mostrar" : "A procurar os folhetos…"}</summary>
         ${lista.map(linha)}
-        <p class="nota">Toca no nome para ver o folheto. ${r === "continente" ? "As promoções do folheto já contam no Orçamento, quando o site da loja também as mostra." : "O folheto da tua região pode ser só imagens: nesse caso a app não consegue ler os preços."}</p></details>`}</section>`;
+        <p class="nota">Toca no nome para ver o folheto. ${r === "continente" ? "As promoções do folheto já contam no Orçamento, quando o site da loja também as mostra." : "Os preços são lidos das imagens do folheto. Um artigo que não se leia bem fica de fora."}</p></details>`}</section>`;
 }
 export function depois(raiz, ui) {
+  carregarRegioes();
   if (aLer || Date.now() - quando < 6e5) return;
   aLer = true;
   carregarFolhetos().then((f) => { folhetos = f ?? folhetos; quando = Date.now(); if (f && ui.vista === "descontos") ui.redesenhar(); }).finally(() => { aLer = false; });
@@ -52,6 +60,7 @@ export function depois(raiz, ui) {
 const desconto = (a) => (a.preco_imediato != null && a.preco_normal ? 1 - a.preco_imediato / a.preco_normal : 0);
 async function ver(f) {
   toast("A ir buscar os preços…");
+  await carregarRegioes();
   await Promise.allSettled([carregarArtigos(), carregarNomes([f.loja])]);
   const deles = new Set(f.artigos);
   const artigos = todosArtigos().filter((a) => a.loja === f.loja && deles.has(String(a.id)) && !a.esgotado).sort((a, b) => desconto(b) - desconto(a));
@@ -79,4 +88,4 @@ async function ver(f) {
   return d;
 }
 export const acoes = { "ver-folheto": (el) => { const f = folhetos?.find((x) => x.url === el.dataset.url); if (f) ver(f); } };
-export const mudancas = { regiao: (el) => { if (el.value) alterar((e) => { e.db.definicoes.regiao = el.value; }, { contas: false }); } };
+export const mudancas = { regiao: (el) => { if (el.value) alterar((e) => { e.db.definicoes.regiao = el.value; }); carregarRegioes(); } };

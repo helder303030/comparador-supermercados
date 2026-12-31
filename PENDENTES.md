@@ -165,5 +165,6 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Medidas conferidas em todas as embalagens lidas: arredondamentos, "GRÁTIS", calibres, sacos do lixo e polpa de tomate
 - [x] Variedades novas: ovos M/L, fraldas T7, sacos do lixo de 5 a 120 L, maçãs, queijos, sumos, iogurtes com pedaços…
 - [x] Folhetos do Pingo Doce e do Auchan por região (continente, Madeira, Açores), com os artigos e preços quando dá para ler
-- [ ] Folhetos da Madeira e dos Açores: são só imagens. Se passarem a trazer texto, os artigos entram sozinhos; os preços de lá não aparecem no site
+- [x] Folhetos da Madeira e dos Açores lidos das imagens, sozinhos, com as promoções de lá nas contas
+- [ ] Dos folhetos das ilhas ainda não se leem os "até 25% em toda a marca", nem os artigos sem preço antigo riscado
 - [ ] O utilizador escolher a região em Descontos

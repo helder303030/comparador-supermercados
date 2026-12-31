@@ -16,3 +16,4 @@ export { equivalentes, parecenca } from "./equivalentes.js";
 export { emMetrica, lerPack, packDaOferta, packsDe, unidadePack, unidadeValida } from "./packs.js";
 export { completarEscorrido } from "./ofertas-lidas.js";
 export { artigosDoCodigo, lojaDaMarcaPropria } from "./marca-propria.js";
+export * from "./regioes.js";

@@ -95,3 +95,8 @@ A divisão de talões é exata para 2 cartões quando não há cupões. Com cup�
 - No produto criado pela pessoa: `artigos_fora` (`["loja|artigo"]`), os artigos com o mesmo nome que não são este produto. As ofertas encontradas pelo nome (`por_nome: true`) só existem no aparelho.
 - `faturas`: `{ id, loja, data, total, lida, foto, lista_id, talao, outros, artigos: [{ nome, quantidade, preco, valor, a_peso, embalagem }] }`. Só no Firestore e nos backups; o PDF ou a fotografia não se guardam.
 - Ramo `codigos` (público, leitura noturna): `estado-<loja>.json` (artigo → dados lidos e dia da leitura; só o dia quando não está à venda), `nomes-<loja>.json` (lista compacta para a procura), `progresso-<loja>.json` (artigos vistos e total por secção, `completo` depois da primeira volta e `novos` nos últimos 7 dias) e `ean/00.json` a `ean/99.json` (artigos do Auchan por código de barras, pelos 2 últimos algarismos).
+
+## Folhetos das ilhas (ramo `precos`, públicos)
+
+- `folhetos-lidos.json`: o que se leu das imagens, por folheto (`url`, `regiao`, `inicio`, `fim`, `versao`, `artigos: [{nome, antes, preco, por, pct}]`). Serve para não ler o mesmo folheto duas vezes; a `versao` muda quando a leitura melhora.
+- `regioes.json`: `{versao, gerado, folhetos: [{url, nome, regiao, inicio, fim, precos: {id: [antes, novo]}, artigos, ofertas}]}`. `precos` são artigos do site; `artigos` só existem no folheto; `ofertas` são os frescos ao kg ligados a um produto do catálogo.

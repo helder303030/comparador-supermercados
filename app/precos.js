@@ -2,13 +2,13 @@
 // ficam neste aparelho e não entram na sincronização nem nos backups.
 import { estado, recalcular } from "./estado.js";
 import { hoje } from "./util.js";
-import { artigosDoCodigo, completarEscorrido, lojaDaMarcaPropria, chaveArtigo, comPrecoVisto, eProprio, escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, ofertasPorNome, packsDe, podeNaLoja, prepararNomes, tamanhoDoItem, unidadeValida } from "../motor/index.js";
+import { eIlha, naRegiao, artigosDoCodigo, completarEscorrido, lojaDaMarcaPropria, chaveArtigo, comPrecoVisto, eProprio, escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, ofertasPorNome, packsDe, podeNaLoja, prepararNomes, tamanhoDoItem, unidadeValida } from "../motor/index.js";
 import { lerOpenFoodFacts } from "./leitura.js";
 
 const BASE = "https://raw.githubusercontent.com/helder303030/comparador-supermercados/precos/";
 const BASE_ARTIGOS = "https://raw.githubusercontent.com/helder303030/comparador-supermercados/codigos/"; // todos os artigos, lidos de noite
 const CACHE = "precos-lidos";
-export const lidos = { gerado: null, lojas: {}, ofertas: [], artigos: null, fase: "nada" };
+export const lidos = { gerado: null, lojas: {}, ofertas: [], artigos: null, regioes: null, fase: "nada" };
 let emCurso = null;
 let ultima = 0;
 
@@ -28,6 +28,22 @@ function usar(d) {
   if (!Array.isArray(d?.ofertas) || d.gerado === lidos.gerado) return;
   Object.assign(lidos, { gerado: d.gerado, lojas: d.lojas ?? {}, ofertas: d.ofertas.map((o) => ({ ...o, automatico: true, imagem: imagemSegura(o.imagem) })) });
   recalcular();
+}
+const regiaoAtual = () => estado?.db.definicoes.regiao;
+/** Preços dos folhetos da Madeira e dos Açores: só se descarregam a quem escolheu uma dessas regiões. */
+let aLerRegioes = false;
+let tentouRegioes = 0;
+export async function carregarRegioes() {
+  if (aLerRegioes || !eIlha(regiaoAtual()) || (lidos.regioes && lidos.regioesDe === lidos.gerado) || Date.now() - tentouRegioes < 60000) return;
+  aLerRegioes = true;
+  tentouRegioes = Date.now();
+  try {
+    const d = await pedir("regioes.json").catch(() => guardado("regioes.json"));
+    if (!Array.isArray(d?.folhetos)) return;
+    Object.assign(lidos, { regioes: d.folhetos, regioesDe: lidos.gerado, todos: null });
+    esquecerProprias();
+    recalcular();
+  } finally { aLerRegioes = false; }
 }
 /** Vai buscar os preços mais recentes (no máximo de minuto a minuto). */
 export function refrescarPrecos() {
@@ -78,11 +94,13 @@ export async function carregarNomes(lojas = ["auchan", "pingo-doce"]) {
 }
 /** Artigos dos corredores (preço de hoje) e, a seguir, os da leitura noturna que lá não estão. */
 export function todosArtigos() {
-  if (!lidos.todos) {
+  carregarRegioes();
+  if (!lidos.todos || lidos.todosDe !== `${regiaoAtual()}|${hoje()}`) {
+    lidos.todosDe = `${regiaoAtual()}|${hoje()}`;
     const base = lidos.artigos?.artigos ?? [];
     const codigos = new Map(Object.values(nomes).flat().filter((a) => a.codigo).map((a) => [`${a.loja}|${a.id}`, a.codigo]));
     const tem = new Set(base.map((a) => `${a.loja}|${a.id}`));
-    lidos.todos = [...base.map((a) => ({ ...a, codigo: codigos.get(`${a.loja}|${a.id}`) ?? null })), ...Object.values(nomes).flat().filter((a) => !tem.has(`${a.loja}|${a.id}`))];
+    lidos.todos = naRegiao([...base.map((a) => ({ ...a, codigo: codigos.get(`${a.loja}|${a.id}`) ?? null })), ...Object.values(nomes).flat().filter((a) => !tem.has(`${a.loja}|${a.id}`))], lidos.regioes, regiaoAtual(), hoje(), "artigos");
   }
   return lidos.todos;
 }
@@ -174,10 +192,11 @@ export function unidades(p, variante, atual) {
   return [...new Set([p.metrica, ...packsDe(memoPacks.mapa[`${p.id}|${variante ?? ""}`] ?? [], p.metrica), "emb", ...(unidadeValida(atual, p.metrica) ? [atual] : [])])];
 }
 export function ofertas() {
+  carregarRegioes();
   const proprias = ofertasProprias();
-  if (memoria.db !== estado.db || memoria.lidas !== lidos.ofertas || memoria.proprias !== proprias || memoria.vistos !== versaoVistos || memoria.dia !== hoje()) {
-    const autos = comVistos(proprias.length ? [...lidos.ofertas, ...proprias] : lidos.ofertas);
-    memoria = { db: estado.db, lidas: lidos.ofertas, proprias, autos, vistos: versaoVistos, dia: hoje(), lista: juntarOfertas(estado.db, autos) };
+  if (memoria.db !== estado.db || memoria.lidas !== lidos.ofertas || memoria.regioes !== lidos.regioes || memoria.regiao !== regiaoAtual() || memoria.proprias !== proprias || memoria.vistos !== versaoVistos || memoria.dia !== hoje()) {
+    const autos = naRegiao(comVistos(proprias.length ? [...lidos.ofertas, ...proprias] : lidos.ofertas), lidos.regioes, regiaoAtual(), hoje(), "ofertas");
+    memoria = { db: estado.db, lidas: lidos.ofertas, regioes: lidos.regioes, regiao: regiaoAtual(), proprias, autos, vistos: versaoVistos, dia: hoje(), lista: juntarOfertas(estado.db, autos) };
   }
   return memoria.lista;
 }
@@ -200,6 +219,7 @@ function ofertasProprias() {
   }
   return nome.lista;
 }
+function esquecerProprias() { Object.assign(nome, { prontos: null, db: null, chave: "", lista: NADA, tentou: 0 }); }
 /** Vai buscar os artigos em segundo plano e refaz as contas quando estiverem prontos. */
 async function prepararProprias() {
   if (nome.aPreparar || !lidos.gerado || Date.now() - nome.tentou < 60000) return;
