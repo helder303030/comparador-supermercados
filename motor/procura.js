@@ -4,6 +4,7 @@ import { cupaoValido, custoPor, otimizarDescontos } from "./descontos.js";
 import { carteira } from "./cartoes.js";
 import { escolher } from "./ofertas-lidas.js";
 import { REGRAS } from "./regras.js";
+import { eMarcaPropria } from "./escolhas.js";
 import { limiteDoBonus, perfilAtivo } from "./orcamento.js";
 
 /** Produtos sem regra no catálogo: os criados pela pessoa. */
@@ -77,6 +78,23 @@ export async function prepararNomes(artigos) {
     await new Promise((r) => setTimeout(r, 0));
   }
 }
+// Alimentos que também dão nome ou sabor a outros: "vinagre de vinho", "polpa de tomate" e "bolachas de manteiga" não são vinho, tomate nem manteiga.
+const INGREDIENTES = new Set("vinho leite arroz tomate manteiga chocolate cacau cafe milho coco maca manga laranja limao pera uva morango banana ananas pessego aveia soja queijo iogurte creme natas cebola alho cenoura batata abobora cogumelos feijao grao ervilhas espinafres sal acucar mel azeite oleo vinagre agua cerveja sidra sumo cha fruta frutos amendoim amendoa azeitona pimentao pepino ovos pao massa cereais atum salmao bacalhau camarao pescada sardinha polvo frango peru porco vaca pato carne peixe fiambre chourico presunto bacon".split(" ").map(raiz));
+// Cortes, embalagens e formatos: "peito de frango" é frango, "garrafa de água" é água.
+const PARTES = new Set("rabos figados pedacos filete filetes lombo lombos lombinhos posta postas tranche tranches medalhao medalhoes miolo peito perna pernas perninhas coxa coxas asas bife bifes bifinhos costeletas entrecosto entremeada tiras cubos rodelas folhas cabeca caras tentaculos dentes tablete tabletes barra pepitas gomos fatias mini maxi pack conjunto kit saco saca saqueta saquetas lata latas garrafa garrafas garrafao caixa frasco pacote bolsa balde emb embalagem cuvete rolo dose doses meia meio novo nova trinca".split(" ").map(raiz));
+/** O nome começa pelo que se procura? Antes dele só pode vir a marca, o corte ou a embalagem. */
+function comecaPor(a, w, alvo) {
+  if (w[0]?.startsWith(alvo[0])) return true;
+  if (!w[1]?.startsWith(alvo[0])) return false;
+  return !INGREDIENTES.has(alvo[0]) || PARTES.has(raiz(w[0])) || alvo.some((x) => w[0].startsWith(x)) || palavras(a.marca).includes(w[0]);
+}
+const semTamanho = (t) => new Set(palavras(t).filter((x) => !/\d/.test(x)).map(raiz));
+/** "Vinho Branco Pingo Doce" é mesmo esse artigo da marca da loja, e não o "Vinho Branco Dão Pingo Doce". */
+function eEsteMesmo(p, a) {
+  if (!eMarcaPropria(a)) return false;
+  const [x, y] = [semTamanho(p.nome), semTamanho(`${a.nome} ${a.marca ?? ""}`)];
+  return x.size === y.size && [...x].every((k) => y.has(k));
+}
 const ANIMAIS = /\/animais\/|\/activpet\//;
 /**
  * Preços para produtos sem regra (os criados pela pessoa): artigos com todas as palavras do nome, a primeira logo no início.
@@ -91,13 +109,15 @@ export function ofertasPorNome(produtos, artigos, hoje) {
     const fora = new Set(p.artigos_fora ?? []);
     const juntos = new Set(p.artigos_juntos ?? []);
     const animais = /animal|animais/.test(p.categoria ?? "") || /\b(gatos?|cao|caes|ca[ce]horros?)\b/.test(semAcentos(p.nome));
-    return artigos.filter((a) => {
+    const servem = artigos.filter((a) => {
       if (fora.has(`${a.loja}|${a.id}`)) return false;
       if (juntos.has(`${a.loja}|${a.id}`)) return (a.preco_imediato ?? a.preco_normal) > 0;
       const w = palavrasDe(a);
-      return (w[0]?.startsWith(alvo[0]) || w[1]?.startsWith(alvo[0])) && contem(w, alvo) && !oposto(a)
-        && (animais || !ANIMAIS.test(a.url ?? "")) && (a.preco_imediato ?? a.preco_normal) > 0;
-    }).flatMap((a) => {
+      return comecaPor(a, w, alvo) && contem(w, alvo) && !oposto(a)
+        && (animais || !ANIMAIS.test(a.url ?? ""));
+    });
+    const certas = new Set(servem.filter((a) => eEsteMesmo(p, a)).map((a) => a.loja));
+    return servem.filter((a) => (a.preco_imediato ?? a.preco_normal) > 0 && (!certas.has(a.loja) || juntos.has(`${a.loja}|${a.id}`) || eEsteMesmo(p, a))).flatMap((a) => {
       const variante = p.variantes?.length ? p.variantes.find((v) => contem(palavrasDe(a), palavras(v).map(raiz))) : null;
       if (variante === undefined) return [];
       const embalagem = { ...a.embalagem };

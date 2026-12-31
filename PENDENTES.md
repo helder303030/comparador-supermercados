@@ -119,6 +119,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Continente pelo ChatGPT (ligação oficial): copiar pedido e colar resposta, com contas conferidas
 - [x] Texto do pedido ao ChatGPT acertado com o utilizador: a lista toda de uma vez, 12 artigos com preço (31/12/2026)
 - [x] Carrinho do Continente pelo ChatGPT: pôr lá o que o Orçamento manda, ler e acertar os preços (31/12/2026)
+- [x] Vinho lido pelo código aparecia como vinagre, e com o preço de outro vinho (31/12/2026)
 - [x] Encher o carrinho do Continente com a lista toda, sem pôr a dobrar (31/12/2026)
 - [ ] Confirmar no telemóvel o pedido do carrinho com a lista inteira (25 artigos)
 - [ ] Ver se o ChatGPT dá as imagens dos produtos do Continente, para as mostrar na app

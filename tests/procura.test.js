@@ -161,3 +161,14 @@ test("igual ou parecido nas outras lojas: a mesma coisa com outro nome, nunca ou
   assert.deepEqual(ofertasPorNome([p], lojas, "2026-12-31").map((o) => o.loja).sort(), ["auchan", "pingo-doce"]);
   assert.deepEqual(ofertasPorNome([{ ...p, artigos_fora: ["auchan|2"] }], lojas, "2026-12-31").map((o) => o.loja), ["pingo-doce"]);
 });
+test("produto criado: vinagre de vinho branco não é vinho, e o artigo lido é mesmo esse", async () => {
+  const { ofertasPorNome } = await import("../motor/index.js");
+  const a = (id, nome, preco_normal, preco_imediato = null, volume_l = 1, marca = "Pingo Doce", loja = "pingo-doce") => ({ id, loja, nome, marca, preco_normal, preco_imediato, embalagem: { volume_l } });
+  const lojas = [a("1", "Vinagre de Vinho Branco", 0.75), a("2", "Vinho Branco Pingo Doce", 0.99), a("3", "Vinho Branco Dão Pingo Doce Colheita Selecionada", 2.29, 1.89, 0.75),
+    a("4", "VINAGRE CRISTAL VINHO BRANCO 500ML", 0.8, null, 0.5, "CRISTAL", "auchan"), a("5", "GARRAFA VINHO BRANCO 0.75L", 2, null, 0.75, "X", "auchan")];
+  const ids = (nome, x = {}) => ofertasPorNome([{ id: "p", nome, metrica: "L", variantes: [], ...x }], lojas, "2026-12-31").map((o) => o.id.split("-").at(-2)).sort();
+  assert.deepEqual(ids("Vinho Branco Pingo Doce"), ["2"]);
+  assert.deepEqual(ids("Vinho Branco Pingo Doce", { artigos_juntos: ["pingo-doce|3"] }), ["2", "3"], "os escolhidos pela pessoa ficam");
+  assert.deepEqual(ids("Vinho branco"), ["2", "3", "5"], "um nome geral continua a comparar todos, sem o vinagre");
+  assert.deepEqual(ids("Vinagre"), ["1", "4"]);
+});
