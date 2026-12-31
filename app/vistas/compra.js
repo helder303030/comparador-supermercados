@@ -141,6 +141,7 @@ export function formArtigo({ lojaId, item = null, oferta = null, k = null, n = 1
     let dados;
     dados = ler(f);
     const { o, real, mudou } = dados;
+    if (etiqueta && pesavel(o) && !real) throw new Error("Diz o que está na etiqueta: o peso ou o total.");
     const modo = f.elements.modo?.value ?? (item ? "lista" : daLista ? "lista" : "mais");
     let talao = null;
     alterar((e) => {
@@ -161,7 +162,7 @@ export function formArtigo({ lojaId, item = null, oferta = null, k = null, n = 1
         }
         if (carrinho) talao = porNoCarrinho(e, lojaId, i, k ? Number(k.split("|")[1]) : null);
       }
-      if (codigo) aprender(e, codigo, lojaId, o, p, tipoEtiqueta);
+      if (codigo) aprender(e, codigo, lojaId, o, p, tipoEtiqueta, !!etiqueta);
     });
     toast(modo === "preco" ? "Preço corrigido" : !carrinho || riscado ? "Guardado" : `No carrinho${talao ? `, Talão ${talao}` : ""}`);
   };
@@ -175,15 +176,15 @@ export function formArtigo({ lojaId, item = null, oferta = null, k = null, n = 1
         ${daLista && !jaNoCarrinho ? op("lista", "É o que está na lista", "Risca-o e usa este artigo e este preço", true) : ""}
         ${op("mais", "É um artigo a mais", jaNoCarrinho ? "O da lista já está no carrinho" : "Junta-o às contas, só nesta compra", !daLista || jaNoCarrinho)}
         ${op("preco", "Só corrigir o preço", "Não vai para o carrinho", false)}</fieldset>` : ""}
-      ${etiqueta ? html`<fieldset class="modos"><legend>O que diz a etiqueta?</legend><div class="chips">
-        <button type="button" class="chip" data-etiqueta="valor">${euro(etiqueta.valor)}</button><button type="button" class="chip" data-etiqueta="kg">${etiqueta.kg.toFixed(3).replace(".", ",")} kg</button></div></fieldset>` : ""}
+      ${etiqueta ? html`<fieldset class="modos" data-balanca><legend>Qual destes está escrito na etiqueta?</legend><div class="chips">
+        <button type="button" class="chip" data-etiqueta="kg">Peso ${etiqueta.kg.toFixed(3).replace(".", ",")} kg</button><button type="button" class="chip" data-etiqueta="valor">Total ${euro(etiqueta.valor)}</button><button type="button" class="chip" data-etiqueta="nenhum">Nenhum</button></div></fieldset>` : ""}
       ${campo(peso ? "Preço por kg na etiqueta" : "Preço na etiqueta", "preco", precoIni, { tipo: "numero", sufixo: "€", ajuda: oferta ? "Se for diferente, escreve o que está na prateleira" : "" })}
       ${oferta ? html`<div data-promo hidden>${visto("É uma promoção", "promocao", false, { ajuda: "O preço normal fica guardado" })}</div>` : ""}
-      ${!oferta && (!p || p.metrica === "kg") ? visto("É vendido ao peso", "a_peso", false, { ajuda: "O preço é por kg" }) : ""}
-      ${comMedida && p.metrica !== "un" ? campo("Quanto traz cada embalagem", "conteudo", (item && emMetrica(item)) || 1, { tipo: "numero", sufixo: POR[p.metrica], se: p.metrica === "kg" ? "a_peso=false" : undefined }) : ""}
+      ${!oferta && (!p || p.metrica === "kg" || etiqueta) ? visto("É vendido ao peso", "a_peso", !!etiqueta, { ajuda: "O preço é por kg" }) : ""}
+      ${comMedida && p.metrica !== "un" ? campo("Quanto traz cada embalagem", "conteudo", (item && emMetrica(item)) || 1, { tipo: "numero", sufixo: POR[p.metrica], se: p.metrica === "kg" || etiqueta ? "a_peso=false" : undefined }) : ""}
       ${peso || !oferta ? html`<div class="lado" ${peso ? "" : html`data-se="a_peso=true"`}>${campo("Peso", "kg", item?.real?.kg ?? null, { tipo: "numero", sufixo: "kg" })}${campo("Valor da etiqueta", "valor", item?.real?.valor ?? null, { tipo: "numero", sufixo: "€" })}</div>
-        <p class="nota" ${peso ? "" : html`data-se="a_peso=true"`}>Basta um dos dois. O valor da etiqueta da balança é o mais certo.</p>` : ""}
-      ${peso ? "" : html`<div ${oferta || (p && p.metrica !== "kg") ? "" : html`data-se="a_peso=false"`}>${campo("Quantos levas", "n", quantos, { tipo: "numero" })}</div>`}
+        <p class="nota" ${peso ? "" : html`data-se="a_peso=true"`}>${etiqueta ? "Compara com a etiqueta. Se o total não for igual, corrige o preço por kg." : "Basta um dos dois. O valor da etiqueta da balança é o mais certo."}</p>` : ""}
+      ${peso ? "" : html`<div ${oferta || (p && p.metrica !== "kg" && !etiqueta) ? "" : html`data-se="a_peso=false"`}>${campo("Quantos levas", "n", quantos, { tipo: "numero" })}</div>`}
       <div data-conta role="status"></div>
       ${item?.extra && k ? html`<div class="acoes">${item.extra.de ? html`<button type="button" class="btn" data-fav>★ Guardar nos favoritos</button>` : ""}<button type="button" class="btn perigo" data-retirar>Retirar da compra</button></div>` : ""}
       ${item && !item.extra && k && !riscado ? html`<button type="button" class="btn perigo" data-nao-ha>Não há na loja: retirar da lista</button>` : ""}
@@ -210,10 +211,11 @@ export function formArtigo({ lojaId, item = null, oferta = null, k = null, n = 1
         f[outro].value = b ? texto(b[outro]) : "";
       };
       const usarEtiqueta = (t) => {
-        tipoEtiqueta = t;
-        ultimo = t;
-        f[t].value = texto(etiqueta[t]);
-        acertar();
+        // O que vem no código é certo: fica fixo, e o que se acerta é o preço por kg.
+        const certo = t !== "nenhum";
+        tipoEtiqueta = certo ? t : null;
+        f.kg.readOnly = f.valor.readOnly = certo;
+        if (certo) { ultimo = t; f[t].value = texto(etiqueta[t]); acertar(); } else f.kg.value = f.valor.value = "";
         form.querySelectorAll("[data-etiqueta]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.etiqueta === t)));
         mostrar();
       };
@@ -246,18 +248,21 @@ export function formArtigo({ lojaId, item = null, oferta = null, k = null, n = 1
           toast("Guardado nos favoritos");
         }
       });
-      if (etiqueta && f.kg) usarEtiqueta(tipo ?? "valor"); else mostrar();
+      const balanca = form.querySelector("[data-balanca]");
+      if (balanca && !f.kg) balanca.hidden = true; // vendido à unidade
+      if (etiqueta && f.kg && tipo) usarEtiqueta(tipo); else mostrar();
     },
     guardar: (f) => guardar(f),
   });
 }
 
 /** Guarda a que artigo corresponde um código, para da próxima vez aparecer logo. Passa também para os outros telemóveis. */
-function aprender(e, codigo, lojaId, o, p, tipo) {
+function aprender(e, codigo, lojaId, o, p, tipo, daBalanca) {
   const { id } = lerCodigo(codigo, lojaId);
   let c = e.db.codigos.find((x) => x.id === id);
   if (!c) e.db.codigos.push(c = { id, em: {} });
   Object.assign(c, { nome: o.nome || p?.nome || "", produto_id: p && !p.id.startsWith("extra-") ? p.id : c.produto_id ?? null, variante: o.variante ?? null, em: { ...c.em, [lojaId]: limpa(o) } }, tipo && { tipo });
+  if (daBalanca && !tipo) delete c.tipo;
 }
 /** O artigo guardado, com o preço atual se a app ainda o conhecer. */
 async function atualizada(o, codigo, lojaId) {
@@ -288,6 +293,10 @@ async function identificar(codigo, lojaId) {
   const f = etiqueta || a?.nome || c?.nome ? null : await nomeDoCodigo(codigo);
   escolherArtigo(lojaId, { codigo, etiqueta, tipo, conhecido: a?.nome ?? c?.nome ?? ([f?.nome, f?.marca].filter(Boolean).join(" · ") || null), propria: a || c?.nome || etiqueta ? null : marcaPropriaDoCodigo(codigo, f), produto_id: c?.produto_id ?? (a && ofertaDoArtigo(a).produto_id) ?? null, falhou });
 }
+
+/** Com etiqueta da balança, o que se leva é ao peso, mesmo que as contas contassem com a embalagem. Sem preço ao peso, escreve-se o da etiqueta. */
+const aoPeso = ({ item, oferta }, lojaId) => (pesavel(oferta) ? oferta : ofertas()
+  .filter((o) => o.loja === lojaId && pesavel(o) && o.produto_id === item.produto_id && (o.variante ?? null) === (item.variante ?? null)).sort((a, b) => precoPorKg(a) - precoPorKg(b))[0] ?? null);
 
 /** Escolher o artigo pelo nome: para juntar um fora do plano, ou para ensinar um código novo. */
 function escolherArtigo(lojaId, { codigo = null, etiqueta = null, tipo = null, conhecido = null, produto_id = null, propria = null, falhou = false } = {}) {
@@ -320,7 +329,7 @@ function escolherArtigo(lojaId, { codigo = null, etiqueta = null, tipo = null, c
       const caixa = form.querySelector("[data-lista]");
       const mostrar = () => {
         const t = form.elements.termo.value.trim();
-        mostrados = t.length > 1 ? sugerir(daLoja(), t, 18).map((a) => ({ oferta: a, nome: a.nome, nota: [a.marca, tamanho(a.embalagem, a.a_peso)].filter(Boolean).join(" · ") })) : codigo ? planeados() : [];
+        mostrados = t.length > 1 ? (etiqueta ? sugerir(daLoja(), t, 40).sort((a, b) => pesavel(b) - pesavel(a)).slice(0, 18) : sugerir(daLoja(), t, 18)).map((a) => ({ oferta: a, nome: a.nome, nota: [a.marca, tamanho(a.embalagem, a.a_peso)].filter(Boolean).join(" · ") })) : codigo ? planeados() : [];
         // Marca própria desta loja: os artigos dela que podem ser este vêm primeiro.
         const estes = t.length > 1 || propria?.loja !== lojaId ? [] : propria.artigos().map((a) => ({ oferta: a, nome: a.nome, nota: tamanho(a.embalagem, a.a_peso) }));
         const resto = mostrados;
@@ -335,7 +344,7 @@ function escolherArtigo(lojaId, { codigo = null, etiqueta = null, tipo = null, c
         if (i !== undefined) {
           const x = mostrados[i];
           d.fechar();
-          formArtigo({ lojaId, codigo, etiqueta, tipo, ...(x.item ? { item: x.item, oferta: x.oferta, n: x.n } : { oferta: ofertaDoArtigo(x.oferta) }) });
+          formArtigo({ lojaId, codigo, etiqueta, tipo, ...(x.item ? { item: x.item, oferta: etiqueta ? aoPeso(x, lojaId) : x.oferta, n: x.n } : { oferta: ofertaDoArtigo(x.oferta) }) });
         }
         if (ev.target.closest("[data-mao]")) { const t = form.elements.termo.value.trim(); d.fechar(); formArtigo({ lojaId, codigo, etiqueta, tipo, nome: t || conhecido || "" }); }
       });
