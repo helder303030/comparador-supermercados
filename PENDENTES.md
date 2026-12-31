@@ -170,3 +170,8 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [ ] Ligar mais artigos dos folhetos das ilhas às contas (cerca de 60 da Madeira só se veem no folheto)
 - [ ] Confirmar a primeira leitura automática das ilhas no GitHub, com o folheto dos Açores inteiro
 - [ ] O utilizador escolher a região em Descontos
+
+## Alimentar a app (31/12/2026)
+
+- [x] Ler códigos de barras no Catálogo, de seguida, sem mexer na lista
+- [ ] Experimentar com a despensa, num telemóvel real

@@ -21,7 +21,8 @@ const textoEmbalagem = (o) => (o.a_peso ? "vendido ao peso" : Object.entries(o.e
 export function desenhar(ui) {
   const p = ui.produto && produto(ui.produto);
   return p ? ficha(p) : html`
-    <div class="barra"><button class="btn principal" data-acao="criar-produto">+ Novo produto</button>
+    <div class="barra"><button class="btn principal" data-acao="codigo-catalogo">Ler código de barras</button>
+      <button class="btn" data-acao="criar-produto">+ Novo produto</button>
       <button class="btn" data-acao="gerir-categorias">Categorias</button></div>
     <input type="search" id="pesquisa" placeholder="Procurar produto" aria-label="Procurar produto" value="${ui.pesquisa}">
     ${corredores(ui, { nota: (ps) => ps.length, linha: (x) => {

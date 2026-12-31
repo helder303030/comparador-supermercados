@@ -233,6 +233,7 @@ test("novidades: corredor dos congelados entra e só muda o que a pessoa não me
 });
 test("nome curto de um artigo lido pelo código", () => {
   assert.equal(nomeCurto("LEITE AGROS UHT MEIO GORDO 6X1L"), "Leite agros uht meio gordo");
+  assert.equal(nomeCurto("GRÃO DE BICO AUCHAN COZIDO 420(260)G"), "Grão de bico auchan cozido");
   assert.equal(nomeCurto("LICOR BEIRÃO  0.70L"), "Licor beirão");
   assert.equal(nomeCurto("Leite Achocolatado Pack 4"), "Leite Achocolatado");
   assert.equal(nomeCurto("Iogurte Grego Natural"), "Iogurte Grego Natural");
