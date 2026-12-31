@@ -7,7 +7,7 @@ import { toast } from "../dialogos.js";
 import { formPreco } from "./catalogo.js";
 import { colarContinente } from "./continente.js";
 import { atualizarContinente, quantosFaltam } from "./atualizar-continente.js";
-import { carrinhoContinente, paraOCarrinho } from "./carrinho-continente.js";
+import { carrinhoContinente, listaParaOCarrinho } from "./carrinho-continente.js";
 import { etiquetaOnde } from "./onde.js";
 import { avisoDaRegiao } from "./folhetos.js";
 import { planoPagamento } from "./cartoes.js";
@@ -119,9 +119,8 @@ export function oportunidades(l, ui) {
 
 function botaoContinente() {
   const n = quantosFaltam();
-  const c = paraOCarrinho().length;
   return html`${n ? html`<button class="btn principal" data-acao="atualizar-continente">Atualizar Continente (${n})</button>` : html`<p class="nota">✓ Preços do Continente vistos hoje</p><button class="btn" data-acao="colar-continente">Trazer mais preços</button>`}
-    ${c ? html`<button class="btn largo" data-acao="carrinho-continente">🛒 Pôr no carrinho do Continente (${c})</button>` : ""}`;
+    ${listaParaOCarrinho().length ? html`<button class="btn largo" data-acao="carrinho-continente">🛒 Encher o carrinho do Continente</button>` : ""}`;
 }
 export function desenhar(ui) {
   const vazio = semResultado();

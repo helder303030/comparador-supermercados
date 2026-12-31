@@ -1,7 +1,7 @@
 // Service worker com avisos de promoção, para os telemóveis que deixam verificar com a app fechada (Chrome no Android).
 // Tudo acontece no aparelho: os produtos à espera nunca saem daqui, só se descarregam os preços públicos.
 // A versão no endereço muda sempre com a do sw.js: sem isso, o Chrome falha a atualização ou junta-lhe uma cópia antiga.
-import "./sw.js?v=57";
+import "./sw.js?v=58";
 import { avisosDeEspera } from "./motor/espera.js";
 
 const PRECOS = "https://raw.githubusercontent.com/helder303030/comparador-supermercados/precos/precos.json";

@@ -47,7 +47,7 @@ function reconhecidos(artigos) {
     let ofertas = a.quem ? ofertasDe(a, [a.quem], produtos, hoje()) : [];
     // O nome diz que é outro produto: mostra-se, mas sem o visto.
     const peloNome = criarOfertas(a, produtos, hoje());
-    const duvida = ofertas.length > 0 && peloNome.length > 0 && !peloNome.some((o) => o.produto_id === a.quem.produto_id && o.variante === ofertas[0].variante);
+    const duvida = !!a.duvida || ofertas.length > 0 && peloNome.length > 0 && !peloNome.some((o) => o.produto_id === a.quem.produto_id && o.variante === ofertas[0].variante);
     if (!ofertas.length) ofertas = peloNome;
     const pronto = !ofertas.length && proprios.length && criarArtigo(a);
     if (pronto) ofertas = ofertasPorNome(proprios, [pronto], hoje()).map(({ automatico, por_nome, ...o }) => o);

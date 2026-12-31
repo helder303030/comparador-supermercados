@@ -32,6 +32,8 @@ export const PEDIDO_INCOMPLETO = `Faltam os preços. Abre os detalhes dos produt
 Um único bloco de código, uma linha por produto, neste formato (número é o do meu pedido):
 ${FORMATO}`;
 
+/** A resposta de ler o carrinho traz no fim "2 embalagens" ou "0,5 kg": aí os números são os do carrinho, não os do pedido. */
+const DO_CARRINHO = /^(aprox\.?\s*)?\d+([.,]\d+)?\s*(embalage|kg|un)/i;
 const euros = (t) => { const m = String(t ?? "").match(/(\d+)(?:[.,](\d{1,2}))?\s*€|€\s*(\d+)(?:[.,](\d{1,2}))?/); return m ? Number(`${m[1] ?? m[3]}.${m[2] ?? m[4] ?? 0}`) : null; };
 const POR = { litro: "l", litros: "l", unidade: "un", unid: "un", doses: "dose", rolos: "rolo", quilo: "kg" };
 const simples = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -57,7 +59,7 @@ export function lerPedido(texto, quem = []) {
     const endereco = link.match(/https:\/\/www\.continente\.pt\/produto\/[^\s"'<>)\]?#]+/)?.[0] ?? null;
     const id = endereco?.match(/-(\d{3,})\.html$/)?.[1] ?? `ia-${simples(`${nome} ${marca} ${quantidade}`).slice(0, 80)}`;
     artigos.push({ loja: "continente", id, nome: nome.slice(0, 300), marca: /^[-—–]?$/.test(marca) ? "" : marca.slice(0, 100), preco, preco_normal: null, medida: ao_peso ? null : quantidade.slice(0, 100) || null,
-      por_medida: ao_peso ? null : por, por_kg: ao_peso, endereco, imagem: null, quem: (n && quem[n - 1]) || null });
+      por_medida: ao_peso ? null : por, por_kg: ao_peso, endereco, imagem: null, quem: (n && !DO_CARRINHO.test(link) && quem[n - 1]) || null });
   }
   return { artigos, fora };
 }

@@ -7,12 +7,16 @@ import { chaveProduto } from "./util.js";
  * [{ item, produto, oferta }], primeiro os que não têm preço e depois os mais antigos. `oferta` é a que conta hoje nessa loja (null se não há).
  * Ficam de fora os que já estão no carrinho, os que são só para esta compra e os que se compram sempre noutra loja.
  */
-export function porAtualizar({ db, lista, riscados = {} }, loja, hoje) {
+export function porAtualizar(estado, loja, hoje) {
+  return porComprar(estado, loja).filter(({ oferta }) => !(oferta?.data >= hoje)).sort((a, b) => (a.oferta?.data ?? "").localeCompare(b.oferta?.data ?? ""));
+}
+/** Todos os artigos da lista que se podem comprar nesta loja e ainda não estão no carrinho, pela ordem da lista. */
+export function porComprar({ db, lista, riscados = {} }, loja) {
   const noCarrinho = new Set(Object.keys(riscados).map((k) => k.split("|").slice(2).join("|")));
   return lista.flatMap((item) => {
     const produto = db.produtos.find((p) => p.id === item.produto_id);
     if (!produto || item.extra || item.oferta || noCarrinho.has(chaveProduto(item.produto_id, item.variante)) || !podeNaLoja(item, produto, loja)) return [];
     const oferta = escolherVencedor(item, produto, db.ofertas.filter((o) => o.loja === loja && o.produto_id === produto.id))?.oferta ?? null;
-    return oferta?.data >= hoje ? [] : [{ item, produto, oferta }];
-  }).sort((a, b) => (a.oferta?.data ?? "").localeCompare(b.oferta?.data ?? ""));
+    return [{ item, produto, oferta }];
+  });
 }
