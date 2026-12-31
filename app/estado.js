@@ -87,10 +87,20 @@ let enviar = () => {};
 /** Regista quem recebe cada alteração local para a sincronizar. */
 export const aoAlterar = (f) => { enviar = f; };
 
+/** Um artigo retirado da lista leva o visto com ele: senão, ao voltar a juntá-lo, aparecia já comprado. */
+export function limparRiscados(antes, novo) {
+  if ((antes.db.definicoes.lista_aberta ?? null) !== (novo.db.definicoes.lista_aberta ?? null)) return; // trocou de lista
+  const tem = new Set(novo.lista.map(chaveItem));
+  for (const i of antes.lista) {
+    if (tem.has(chaveItem(i))) continue;
+    for (const k of Object.keys(novo.riscados)) if (k.endsWith(`|${chaveItem(i)}`)) delete novo.riscados[k];
+  }
+}
 /** `contas: false` quando a mudança não afeta preços (ex.: riscar artigos). Único ponto de escrita: guarda no aparelho e sincroniza. */
 export function alterar(fn, { contas = true } = {}) {
   const novo = structuredClone(estado);
   fn(novo);
+  limparRiscados(estado, novo);
   gravarSozinha(estado, novo);
   localStorage.setItem(CHAVE, JSON.stringify(novo)); // se falhar (sem espaço), nada muda no ecrã
   const antes = estado;

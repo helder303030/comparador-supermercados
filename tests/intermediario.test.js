@@ -10,7 +10,7 @@ test("preço na hora: só páginas de produto, só as contas autorizadas e nada 
     pedidos.push(String(u));
     if (/firestore/.test(u)) return new Response("{}", { status: conta });
     if (/robots/.test(u)) return new Response("User-agent: *\nDisallow: /on/");
-    return new Response(`<script type="application/ld+json">{"@type":"Product","sku":"9","name":"LEITE X 1L","gtin":"5601260047108","offers":{"price":"0.95"}}</script><input name="gtmOnLoad" value="{&quot;price&quot;:&quot;1.20&quot;}"/>`);
+    return new Response(`<script type="application/ld+json">{"@type":"Product","sku":"9","name":"LEITE X 1L","gtin":"5601260047108","offers":{"price":"0.95"}}</script><div class="auc-price__stricked"><span class="strike-through value" content="1.20">1,20 &euro;</span></div>`);
   });
   let conta = 403;
   const url = "https://www.auchan.pt/pt/alimentacao/leite-x/9.html";

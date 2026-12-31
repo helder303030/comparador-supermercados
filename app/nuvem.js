@@ -51,8 +51,21 @@ function parar() {
 }
 
 /** Envia em lotes, pela ordem recebida. Sem internet, o Firestore guarda e envia mais tarde. */
-function enviar(ops) {
+async function enviar(ops) {
   aplicarOps(remoto, ops);
+  await mandar(ops);
+}
+/** Uma alteração que o servidor não aceite não pode travar as outras: isola-se e segue o resto. */
+async function mandar(ops) {
+  try { await Promise.all(lotesDe(ops)); } catch (e) {
+    if (e.code !== "invalid-argument") throw e;
+    if (ops.length === 1) { console.error("Alteração recusada pelo servidor", ops[0].c, ops[0].id, e); return; }
+    const meio = Math.ceil(ops.length / 2);
+    await mandar(ops.slice(0, meio));
+    await mandar(ops.slice(meio));
+  }
+}
+function lotesDe(ops) {
   const lotes = [];
   for (let i = 0; i < ops.length; i += 400) {
     const lote = fb.writeBatch(bd);
@@ -66,7 +79,7 @@ function enviar(ops) {
     }
     lotes.push(lote.commit());
   }
-  return Promise.all(lotes);
+  return lotes;
 }
 
 function documentos(c, snap) {

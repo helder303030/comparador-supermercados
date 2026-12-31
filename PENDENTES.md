@@ -52,9 +52,9 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Leve X Pague Y / 2.ª unidade: sugere levar mais 1 ou 2 quando compensa, também noutra marca, com botão para mudar a lista
 - [x] Escolher a quantidade pedida e mostrar em nota o formato maior que fique mais barato por kg
 - [x] Nota contra a ilusão do preço (menos doses, embalagens diferentes entre lojas)
-- [ ] Histórico, reduflação e falsas promoções
-- [ ] Alerta de formatos "poupança" enganosos
-- [ ] Alerta de enchimento de patamar
+- [x] Memória dos preços, reduflação e falsas promoções (31/12/2026; ganha força à medida que junta dias)
+- [x] Alerta de formatos "poupança" enganosos (31/12/2026)
+- [x] Alerta de enchimento de patamar (31/12/2026)
 
 ## Fase 4: Login, sincronização e publicação
 
@@ -138,6 +138,15 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Código de marca própria: associado ao supermercado e ao artigo certo, com a imagem da loja
 - [ ] Confirmar com o utilizador se os parecidos escolhidos fazem sentido
 - [ ] O Continente só entra nesta comparação com os artigos trazidos pelo atalho: por fazer
+
+## Revisão geral (31/12/2026)
+
+- [x] Auchan: PVPR e preço da peça deixam de contar como promoção; artigos ao kg deixam de ser contados à unidade
+- [x] Artigos errados (banana em rodelas, cabeças de peixe, cogumelos em lata…) fora dos produtos do catálogo
+- [x] Dois telemóveis a mudar o mesmo artigo da lista ao mesmo tempo: ficam as duas mudanças
+- [x] Retirar um artigo riscado tira também o visto
+- [ ] Confirmar os preços do Auchan depois da próxima leitura
+- [ ] Sugestões de disposição dos ecrãs: à espera da escolha do utilizador
 
 ## Ideias para mais tarde
 

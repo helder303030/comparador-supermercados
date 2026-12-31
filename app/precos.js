@@ -2,7 +2,7 @@
 // ficam neste aparelho e não entram na sincronização nem nos backups.
 import { estado, recalcular } from "./estado.js";
 import { hoje } from "./util.js";
-import { artigosDoCodigo, lojaDaMarcaPropria, chaveArtigo, comPrecoVisto, eProprio, escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, ofertasPorNome, packsDe, podeNaLoja, prepararNomes, tamanhoDoItem, unidadeValida } from "../motor/index.js";
+import { artigosDoCodigo, completarEscorrido, lojaDaMarcaPropria, chaveArtigo, comPrecoVisto, eProprio, escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, ofertasPorNome, packsDe, podeNaLoja, prepararNomes, tamanhoDoItem, unidadeValida } from "../motor/index.js";
 import { lerOpenFoodFacts } from "./leitura.js";
 
 const BASE = "https://raw.githubusercontent.com/helder303030/comparador-supermercados/precos/";
@@ -159,7 +159,7 @@ export function juntarOfertas(db, automaticas, dia = hoje()) {
     const v = variantes.get(o.produto_id);
     return v && (v.length ? v.includes(o.variante) : o.variante == null);
   });
-  return juntarPrecos(db.ofertas, autos, dia);
+  return completarEscorrido(juntarPrecos(db.ofertas, autos, dia), db.produtos);
 }
 const memoPacks = { de: null, mapa: null };
 /** Unidades em que se pode pedir: a do produto, embalagens e os packs que existem à venda. A atual fica sempre. */

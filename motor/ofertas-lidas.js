@@ -10,8 +10,9 @@ const arred = (x) => Math.round(x * 1e4) / 1e4;
 /** O que a embalagem traz, pelo nome, pela medida indicada e pelo preço por kg/L do site. Null se não se souber. */
 export function lerConteudo({ nome, medida, preco, por_medida, por_kg }) {
   // Vendido ao peso: o preço já é por kg. "MAÇÃ KG", "SALMÃO 2KG A 3KG" e "PESCADA 600/900 KG" também.
-  if (por_kg || (!(por_medida?.valor > 0) && /(^|[^\d\s])\s*\bkg( produto local)?\s*$|\d\s*k?g? ?(a|\/) ?\d+ ?kg\s*$/i.test(nome))) {
-    const peca = Number(String(medida ?? "").match(/^([\d.]+)\s*kg/i)?.[1]) || null;
+  // Nestes, o "€/un" do Auchan é quanto custa, em média, uma peça.
+  if (por_kg || (!(por_medida?.valor > 0 && por_medida.por !== "un") && /(^|[^\d\s])\s*\bkg( produto local)?\s*$|\d\s*k?g? ?(a|\/) ?\d+ ?kg\s*$/i.test(nome))) {
+    const peca = Number(String(medida ?? "").match(/^([\d.]+)\s*kg/i)?.[1]) || (por_medida?.valor > 0 ? arred(por_medida.valor / preco) : null);
     return { embalagem: { peso_kg: 1 }, a_peso: true, garrafa: null, peca };
   }
   const e = {};
@@ -44,7 +45,11 @@ export function lerConteudo({ nome, medida, preco, por_medida, por_kg }) {
   if (por?.valor > 0) {
     const calculado = preco / por.valor;
     // Alguns preços por kg do site estão errados (uma lasanha de 300 g a "0,01 €/kg"): aí vale o que diz o nome.
-    const disparate = calculado > 30;
+    // Outros têm a vírgula fora do sítio (82 g a "3,28 €/kg"): dez, cem ou mil vezes mais ou menos do que diz o nome.
+    // Só se o do nome for um tamanho que existe: em "LATA 033L" e "GARRAFA 15L" é o nome que perdeu a vírgula.
+    const cada = (x) => x / (garrafa || e.peso_kg ? e.unidades || 1 : 1);
+    const virgula = (x) => cada(x) >= 0.015 && cada(x) <= 9 && [10, 100, 1000].some((k) => [k, 1 / k].some((f) => Math.abs(calculado / x / f - 1) < 0.03));
+    const disparate = calculado > 30 || virgula(por.por === "kg" ? e.peso_kg : por.por === "l" ? e.volume_l : 0);
     const bate = (x) => x && Math.abs(x / calculado - 1) < 0.06;
     if (por.por === "kg" && !(disparate && e.peso_kg) && !bate(e.peso_kg) && !bate(e.peso_escorrido_kg)) {
       // O site indica o preço por kg: vale mais do que um número apanhado no nome.
@@ -165,4 +170,27 @@ export function escolher(ofertas, produtos, max = 12) {
     });
   });
   return { ofertas: ficam, fora };
+}
+
+/**
+ * Conservas: há lojas que só dão um peso, umas o escorrido (atum) e outras o total (tomate pelado). Pelos tamanhos dos
+ * artigos que dão os dois vê-se qual é; se for o total, estima-se o escorrido, para não comparar líquido com comida.
+ */
+export function completarEscorrido(ofertas, produtos) {
+  const usa = new Set(produtos.filter((p) => p.usa_peso_escorrido).map((p) => p.id));
+  const grupos = Object.groupBy(ofertas.filter((o) => usa.has(o.produto_id) && !o.a_peso && o.embalagem?.peso_kg > 0), (o) => `${o.produto_id}|${o.variante ?? ""}`);
+  const novas = new Map();
+  for (const g of Object.values(grupos)) {
+    const cada = (o, k) => o.embalagem[k] / (o.embalagem.unidades || 1);
+    const com = g.filter((o) => o.embalagem.peso_escorrido_kg > 0 && o.embalagem.peso_escorrido_kg < o.embalagem.peso_kg * 0.98 && !o.escorrido_estimado);
+    if (com.length < 2) continue;
+    const parte = com.map((o) => o.embalagem.peso_escorrido_kg / o.embalagem.peso_kg).sort((a, b) => a - b)[Math.floor(com.length / 2)];
+    const longe = (x, k) => Math.min(...com.map((o) => Math.abs(Math.log(x / cada(o, k)))));
+    for (const o of g) {
+      if (o.embalagem.peso_escorrido_kg > 0) continue;
+      const total = longe(cada(o, "peso_kg"), "peso_kg") < longe(cada(o, "peso_kg"), "peso_escorrido_kg");
+      novas.set(o, { ...o, embalagem: { ...o.embalagem, peso_escorrido_kg: total ? arred(o.embalagem.peso_kg * parte) : o.embalagem.peso_kg }, ...(total && { escorrido_estimado: true }) });
+    }
+  }
+  return novas.size ? ofertas.map((o) => novas.get(o) ?? o) : ofertas;
 }

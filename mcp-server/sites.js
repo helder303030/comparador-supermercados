@@ -23,6 +23,18 @@ const jaPorKg = (b) => /class="sales[^"]*">\s*<span class="value"[^>]*>\s*(?:<\/
 /** "0.4 Un | 17,45 €/Un" é, na verdade, 0,4 kg a 17,45 €/kg. */
 const acertarUnidade = (t) => (/^\s*\d*\.\d+\s*un\b/i.test(t) ? t.replace(/\bun\b/gi, "Kg") : t);
 
+/**
+ * O preço riscado do Auchan. Quase sempre é o "PVPR", recomendado pela marca, que não conta como desconto: só conta o que
+ * a loja diz que cobrava. O preço dos dados internos também não serve: nos artigos ao kg é o de uma peça inteira.
+ */
+function precosAuchan(b, preco) {
+  const zona = b.slice(Math.max(0, b.search(/class="auc-price__(?:stricked|no-list)"/))).slice(0, 1500);
+  const antes = valor(um(zona, /strike-through value" content="([\d.]+)"/));
+  return { preco, preco_normal: antes > preco ? antes : null, pvpr: valor(um(texto(zona), /PVPR:?\s*(\d+(?:,\d{2})?)/)),
+    ...(/^[\s\S]{0,700}auc-avgWeight">\s*\/\s*kg/i.test(zona) && { por_kg: true }) };
+}
+
+export const REGRA_AUCHAN = 2; // o que se leu com regras mais antigas pode ter um "preço antes" errado
 const LEITORES = {
   continente: { base: "https://www.continente.pt", bloco: /data-product-tile-impression=/g, ler(b) {
     const d = json(um(b, /data-product-tile-impression='([^']*)'/) ?? "");
@@ -33,11 +45,8 @@ const LEITORES = {
       por_medida: porMedida(t), url: um(b, /href="([^"]*\/produto\/[^"]+)"/), imagem: um(b, /data-src="([^"]+\/images\/col\/[^"]+)"/) };
   } },
   auchan: { base: "https://www.auchan.pt", bloco: /<div class="product" data-pid=/g, ler(b) {
-    const d = json(um(b, /data-gtm-new="([^"]*)"/) ?? "") ?? {};
     const a = json(um(b, /data-gtm="([^"]*)"/) ?? "");
-    const preco = valor(a?.price);
-    const normal = valor(d.price);
-    return a && { id: a.id, nome: a.name, marca: a.brand, preco, preco_normal: normal > preco ? normal : null, pvpr: null, medida: null,
+    return a && { id: a.id, nome: a.name, marca: a.brand, ...precosAuchan(b, valor(a.price)), medida: null,
       por_medida: porMedida(texto(b)), esgotado: /auc-product-unavailable/.test(b), url: um(b, /class="auc-product-tile__image-container[^>]*>\s*<a href="([^"]+)"/) ?? um(b, /href="([^"]+\/\d+\.html)"/), imagem: um(b, /data-src="([^"]+\/images\/hi-res\/[^"]+)"/) };
   } },
   "pingo-doce": { base: "https://www.pingodoce.pt", bloco: /<div class="product" data-pid=/g, ler(b) {
@@ -74,8 +83,7 @@ export function lerProduto(loja, html, url) {
   if (loja === "auchan") {
     const d = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => { try { return JSON.parse(m[1]); } catch { return null; } }).find((x) => x?.["@type"] === "Product");
     const preco = valor(d?.offers?.price);
-    const antes = valor(um(um(html, /name="gtmOnLoad" value="([^"]*)"/) ?? "", /&quot;price&quot;:&quot;([\d.]+)/));
-    return preco ? { id: String(d.sku), codigo: codigoDeBarras(d.gtin), nome: d.name, marca: d.brand?.name ?? "", preco, preco_normal: antes > preco ? antes : null, pvpr: null, medida: null, por_medida: porMedida(texto(um(html, /class="auc-measures--price-per-unit">([^<]+)</) ?? "")),
+    return preco ? { id: String(d.sku), codigo: codigoDeBarras(d.gtin), nome: d.name, marca: d.brand?.name ?? "", ...precosAuchan(html, preco), regra: REGRA_AUCHAN, medida: null, por_medida: porMedida(texto(um(html, /class="auc-measures--price-per-unit">([^<]+)</) ?? "")),
       esgotado: /OutOfStock/.test(d.offers.availability ?? ""), loja, url, imagem: miniatura(d.image?.[0]) } : null;
   }
   const b = html.slice(Math.max(0, html.search(/<div class="container product-detail/)));

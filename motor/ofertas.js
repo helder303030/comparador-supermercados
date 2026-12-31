@@ -1,6 +1,7 @@
 import { cent, euros, pct, soma, chaveProduto, numeroPt } from "./util.js";
 import { marcaServe } from "./escolhas.js";
 import { lerPack } from "./packs.js";
+import { avisosDaHistoria } from "./historia.js";
 
 const EPS = 1e-9;
 const CAMPO = { kg: "peso_kg", L: "volume_l", dose: "doses", rolo: "rolos", un: "unidades" };
@@ -151,6 +152,8 @@ export function criarLinha(item, produto, oferta, cupoes = [], extra = 0) {
   if (comparacao.aviso === "sem_peso_escorrido") {
     avisar("sem_peso_escorrido", "ℹ️ Sem peso escorrido — comparado pelo peso total");
   }
+  if (oferta.escorrido_estimado) avisar("escorrido_estimado", `ℹ️ ${oferta.nome || "Esta embalagem"} só indica o peso com líquido: o peso escorrido é uma estimativa`);
+  for (const a of avisosDaHistoria(oferta)) avisar(a.tipo, a.mensagem);
   if (estimado) {
     avisar("quantidade_estimada", "Não foi possível converter a quantidade pedida: considerada 1 embalagem");
   }
@@ -238,7 +241,7 @@ function notaIlusao(vencedor, candidatas, linhas) {
   const etiqueta = (l) => l.valor / l.embalagens;
   const enganos = candidatas.filter((l) => l !== vencedor && l.preco_comparacao > vencedor.preco_comparacao * 1.005).flatMap((l) => {
     if (metrica === "dose" && etiqueta(l) < etiqueta(vencedor)) return [{ l, porque: `custa menos (${numeroPt(euros(etiqueta(l)))} €)` }];
-    const u = Object.keys(l.precos_unitarios).find((k) => k !== metrica && l.precos_unitarios[k] < vencedor.precos_unitarios[k] * 0.995);
+    const u = Object.keys(l.precos_unitarios).find((k) => k !== metrica && !(k === "un" && ["kg", "L"].includes(metrica)) && l.precos_unitarios[k] < vencedor.precos_unitarios[k] * 0.995);
     return u ? [{ l, porque: `é mais barato por ${NOME_UNIDADE[u]} (${numeroPt(l.precos_unitarios[u], casasDe(l.precos_unitarios[u]))} €/${u})` }] : [];
   }).sort((a, b) => etiqueta(a.l) - etiqueta(b.l));
   if (enganos.length) {
@@ -250,6 +253,24 @@ function notaIlusao(vencedor, candidatas, linhas) {
   if (metrica !== "dose") return null;
   const semDoses = linhas.filter((l) => !l.fiavel && l.precos_unitarios.L < vencedor.precos_unitarios.L).sort((a, b) => etiqueta(a) - etiqueta(b))[0];
   return semDoses ? nota(semDoses, `Atenção: ${nomeDe(semDoses)} é mais barato por litro, mas não indica as doses. Pode render menos.`) : null;
+}
+
+// Sem o tamanho nem palavras de publicidade, para ver se é o mesmo artigo noutro formato.
+const semTamanho = (o) => `${o.marca ?? ""} ${o.nome ?? ""}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+  .replace(/\b(pack|formato|familiar|economic[oa]|poupanca|maxi|mega|xx?l|leve \d+ pague \d+)\b/g, " ").replace(/[\d.,()x*+=]+\s*(kg|grs?|g|cl|ml|lts?|l|un|unidades|doses?|d|rolos?|caps|past|p)?\b/g, " ").replace(/[^a-z]+/g, " ").trim();
+/** Formato "poupança" enganoso: a embalagem maior do mesmo artigo sai mais cara por kg, L, dose… do que a escolhida. */
+function notaPoupancaEnganosa(vencedor, candidatas) {
+  const { produto, metrica } = vencedor;
+  const este = semTamanho(vencedor.oferta);
+  const traz = (l) => conteudo(l.oferta, metrica, produto);
+  if (!este || vencedor.oferta.a_peso) return null;
+  const l = candidatas.filter((x) => !x.oferta.a_peso && x.metrica === metrica && traz(x) >= traz(vencedor) * 1.2 && semTamanho(x.oferta) === este
+    && x.preco_comparacao > vencedor.preco_comparacao * 1.03).sort(porPreco)[0];
+  if (!l) return null;
+  const casas = vencedor.preco_comparacao < 1 ? 3 : 2;
+  return { tipo: "poupanca_enganosa", produto_id: produto.id, oferta_id: l.oferta.id,
+    mensagem: `Atenção: a embalagem maior de ${vencedor.oferta.nome || vencedor.oferta.marca} (${String(Math.round(traz(l) * 1000) / 1000).replace(".", ",")} ${PLURAL[metrica]}) não compensa: `
+      + `fica a ${numeroPt(l.preco_comparacao, casas)} €/${metrica}, e a mais pequena a ${numeroPt(vencedor.preco_comparacao, casas)}.` };
 }
 
 /**
@@ -293,6 +314,6 @@ export function escolherVencedor(item, produto, ofertas, cupoes = []) {
   const pedido = servem.sort(porPreco)[0];
   const vencedor = candidatas.filter((l) => l.valor <= pedido.valor).sort(porPreco)[0];
   const notas = [oportunidade(item, produto, vencedor, servem, cupoes), notaFormatoMaior(vencedor, candidatas),
-    notaIlusao(vencedor, candidatas, linhas)].filter(Boolean);
+    notaIlusao(vencedor, candidatas, linhas), notaPoupancaEnganosa(vencedor, candidatas)].filter(Boolean);
   return notas.length ? { ...vencedor, avisos: [...vencedor.avisos, ...notas] } : vencedor;
 }

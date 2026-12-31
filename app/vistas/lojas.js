@@ -7,7 +7,7 @@ import { acoes as acoesCompra, riscar, tirarDoCarrinho } from "./compra.js";
 import { toast } from "../dialogos.js";
 import { planoPagamento, podeRegistar } from "./cartoes.js";
 import { esperaNaLoja, etiquetaOnde } from "./onde.js";
-import { aviso, faixaNaHora, oportunidades, semResultado, tresValores, qtdTexto } from "./orcamento.js";
+import { faixaNaHora, oportunidades, semResultado, tresValores, qtdTexto } from "./orcamento.js";
 
 export const titulo = "Lista por loja";
 export const precisaCalculo = true;
@@ -111,7 +111,6 @@ export function desenhar(ui) {
       <h2 class="loja ${l.loja}">${loja(l.loja).nome}</h2>
       ${faltam(l, r).length ? html`<p class="alerta">Sem preço nesta loja: ${faltam(l, r).map((i) => nomeCompleto(produto(i.produto_id), i.variante)).join(", ")}</p>` : ""}
       <div class="acoes"><button class="btn principal" data-acao="ler-codigo" data-loja="${l.loja}">Ler código de barras</button><button class="btn" data-acao="juntar-artigo" data-loja="${l.loja}">+ Juntar artigo</button></div>
-      ${l.avisos.filter((x) => x.tipo === "acima_do_teto").map(aviso)}
       ${oportunidades(l)}
       ${l.taloes.map((t, i) => {
         const as = artigos(l, i);

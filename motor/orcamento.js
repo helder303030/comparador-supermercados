@@ -1,8 +1,9 @@
-import { cent, euros, soma } from "./util.js";
+import { cent, chaveProduto, euros, numeroPt, soma } from "./util.js";
 import { criarLinha, escolherVencedor, ilusaoEntreLojas, textoPrecoUnitario } from "./ofertas.js";
 import { cupaoValido, custoPor, otimizarDescontos } from "./descontos.js";
 import { carteira, pagarCom } from "./cartoes.js";
 import { lojasDoItem, podeNaLoja } from "./escolhas.js";
+import { retornoPatamar } from "./taloes.js";
 
 const SEM_DESCONTOS = { id: "sem-descontos", num_cartoes: 1 };
 
@@ -105,8 +106,48 @@ function juntar(lista, chave, campos) {
   return [...m.values()].map((x) => ({ ...x, ...Object.fromEntries(campos.map((c) => [c, euros(x[c])])) }));
 }
 
-function apresentar(r, entreLojas = new Map(), divisao = false) {
-  const avisos = r.linhas.flatMap((l) => [...l.avisos, entreLojas.get(l)].filter(Boolean));
+const PERTO = 0.2; // avisa quando falta até 20% do patamar (6€ em 30€, 20€ em 100€)
+/**
+ * "Falta pouco para o patamar": por talão, quanto falta para mais um bónus e o que se costuma comprar que o completa.
+ * Só sugere produtos marcados como bons para isso, ou favoritos, que ainda não estejam na lista.
+ */
+function avisosPatamar(db, r, itens, hoje) {
+  const avisos = [];
+  const patamares = (perfilAtivo(db, r.loja, hoje).camada_c?.patamares ?? []).filter((p) => p.ativo !== false);
+  if (!patamares.length || !r.linhas.length) return avisos;
+  const tem = new Set(itens.map((i) => i.produto_id));
+  let precos = null;
+  const sugestoes = () => precos ??= db.produtos.filter((p) => (p.enchimento_patamar || p.favorito?.length) && !p.excluido_campanha && !tem.has(p.id) && !(p.espera && !p.espera.comprado))
+    .flatMap((p) => {
+      const f = p.favorito?.[0];
+      const item = { produto_id: p.id, variante: f?.variante ?? p.variante_padrao ?? null, quantidade: f?.quantidade ?? p.quantidade_padrao ?? 1, unidade: f?.unidade ?? p.metrica };
+      if (!podeNaLoja(item, p, r.loja)) return [];
+      const l = escolherVencedor(item, p, (db.ofertas ?? []).filter((o) => o.loja === r.loja && chaveProduto(o.produto_id, o.variante) === chaveProduto(p.id, item.variante)));
+      return l ? [{ nome: p.nome, valor: l.valor }] : [];
+    }).sort((a, b) => a.valor - b.valor);
+  r.taloes.forEach((t, i) => {
+    if (!t.elegivel) return;
+    for (const p of patamares) {
+      const limiar = cent(p.limiar);
+      const falta = limiar - (t.elegivel % limiar);
+      const agora = retornoPatamar(p, t.elegivel);
+      const depois = retornoPatamar(p, t.elegivel + falta);
+      if (!(limiar > 0) || falta > limiar * PERTO || depois.blocos <= agora.blocos) continue;
+      // Com um desconto imediato, cada euro da prateleira conta menos para o patamar.
+      const bruto = soma(t.grupos.filter((g) => !g.produto.excluido_campanha), (g) => g.valor);
+      const preciso = Math.ceil(falta * Math.max(1, bruto / t.elegivel));
+      const ganho = [[depois.loja - agora.loja, "em loja"], [depois.combustivel - agora.combustivel, "em combustível"]].filter(([v]) => v > 0).map(([v, onde]) => `${numeroPt(euros(v))} € ${onde}`).join(" + ");
+      const s = sugestoes().filter((x) => x.valor >= preciso && x.valor <= preciso + limiar * PERTO).slice(0, 3);
+      avisos.push({ tipo: "falta_patamar", loja: r.loja, talao: i, falta: euros(preciso),
+        mensagem: `${r.taloes.length > 1 ? `Talão ${i + 1}: f` : "F"}altam ${numeroPt(euros(preciso))} € para ganhares mais ${ganho}. `
+          + (s.length ? `Se te fizer falta: ${s.map((x) => `${x.nome} (${numeroPt(euros(x.valor))} €)`).join(", ")}.` : "Só vale a pena com algo que te faça falta.") });
+    }
+  });
+  return avisos;
+}
+
+function apresentar(r, entreLojas = new Map(), divisao = false, patamar = []) {
+  const avisos = [...patamar, ...r.linhas.flatMap((l) => [...l.avisos, entreLojas.get(l)].filter(Boolean))];
   if (r.excesso_teto) {
     avisos.push({ tipo: "acima_do_teto", excesso: euros(r.excesso_teto),
       mensagem: divisao ? "Passa do que querias gastar aqui, porque o resto não compensava noutra loja. São mais"
@@ -161,8 +202,10 @@ export function limiteDoBonus(perfil, p) {
 
 const hojeLocal = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Lisbon" });
 
-export const calcularLoja = (db, loja, itens, { hoje = hojeLocal() } = {}) =>
-  apresentar(calcularInterno(db, loja, itens, hoje));
+export const calcularLoja = (db, loja, itens, { hoje = hojeLocal() } = {}) => {
+  const r = calcularInterno(db, loja, itens, hoje);
+  return apresentar(r, undefined, false, avisosPatamar(db, r, itens, hoje));
+};
 
 /** Só o que já está no carrinho: quanto se paga em cada talão se se for já à caixa. */
 export function calcularCarrinho(db, loja, itens, { hoje = hojeLocal() } = {}) {
@@ -317,9 +360,9 @@ export function calcularOrcamento(db, itens, { hoje = hojeLocal() } = {}) {
   return {
     criterio, sem_preco: impossiveis,
     pendentes,
-    lojas: completas.map((r) => ({ ...apresentar(r, entreLojas), fora: foraDe(r) })),
+    lojas: completas.map((r) => ({ ...apresentar(r, entreLojas, false, avisosPatamar(db, r, itens, hoje)), fora: foraDe(r) })),
     melhor_loja_unica: unica?.loja ?? null,
-    divisao: { ...resumo(partes), lojas: partes.map((r) => apresentar(r, undefined, true)),
+    divisao: { ...resumo(partes), lojas: partes.map((r) => apresentar(r, undefined, true, avisosPatamar(db, r, itens, hoje))),
       // Diferença real em euros, sem a penalização interna do teto rígido.
       poupanca: unica ? euros(custoPor(criterio, unica) - soma(partes, (r) => custoPor(criterio, r))) : null },
     recomendacao: { dividir, ...resumo(escolhidas), lojas: escolhidas.map((r) => r.loja) },

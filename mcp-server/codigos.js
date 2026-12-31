@@ -6,7 +6,7 @@
 // Só o Auchan publica códigos de barras. O Continente não permite leituras automáticas e fica de fora.
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { abrirSite } from "./rede.js";
-import { decifrar, lerProduto } from "./sites.js";
+import { decifrar, lerProduto, REGRA_AUCHAN } from "./sites.js";
 import { reconhecer } from "../motor/regras.js";
 import { criarArtigo } from "../motor/ofertas-lidas.js";
 
@@ -90,6 +90,7 @@ async function percorrer(loja, pasta, fim) {
     if (!xml) throw new Error(`não foi possível ler ${m}`); // com meio mapa apagavam-se artigos que ainda existem
     for (const [, u] of xml.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)) enderecos.push(decifrar(u));
   }
+  if (loja === "auchan") for (const a of Object.values(estado)) if (a.regra !== REGRA_AUCHAN) delete a.preco_normal;
   const { fila, todos } = porLer(enderecos.filter((u) => /\.html$/.test(u) && eConsumivel(u, c)), estado, c, corredores);
   if (todos.size < 5000) throw new Error(`o mapa do site só tem ${todos.size} artigos`);
   let lidos = 0;

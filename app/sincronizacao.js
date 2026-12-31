@@ -30,6 +30,11 @@ export function fatias({ db, lista, riscados }) {
 function camposMudados(c, id, a, b) {
   const nas = (x, y) => [...new Set([...Object.keys(x), ...Object.keys(y)])].filter((k) => !iguais(x[k], y[k]));
   if (c === "produtos" || c === "perfis") return nas(a, b);
+  if (c === "lista") {
+    const k = nas(a, b);
+    // "2 packs": o número e a unidade só fazem sentido juntos.
+    return k.includes("quantidade") || k.includes("unidade") ? [...new Set([...k, "quantidade", "unidade"])] : k;
+  }
   if (c === "config" && id === "definicoes") return nas(a.valor, b.valor).map((k) => `valor.${k}`);
   return null;
 }
@@ -82,7 +87,7 @@ export function paraEstado(remoto, local) {
       produtos: ordenar("produtos", db.produtos), perfis: ordenar("perfis", db.perfis), cupoes: ordenar("cupoes", db.cupoes),
       cartoes: ordenar("cartoes", db.cartoes), movimentos: ordenar("movimentos", db.movimentos), listas: ordenar("listas", db.listas), codigos: ordenar("codigos", db.codigos), faturas: ordenar("faturas", db.faturas),
       ofertas: ordenar("ofertas", db.ofertas), historico: [...remoto.historico.values()] },
-    lista: [...remoto.lista.values()],
+    lista: [...remoto.lista.values()].filter((i) => i.produto_id), // sem produto: o outro retirou-o enquanto aqui se mudava um campo
     riscados: Object.fromEntries([...remoto.riscados.values()].map((r) => [r.chave, r.n ?? true])),
   };
 }

@@ -1,12 +1,13 @@
 // Lê os preços do Pingo Doce e do Auchan e escreve um ficheiro só com preços de prateleira.
-// Uso: node mcp-server/recolher.js pasta  (escreve precos.json e artigos.json, partindo dos que lá estiverem)
+// Uso: node mcp-server/recolher.js pasta  (escreve precos.json, artigos.json e historia.json, partindo dos que lá estiverem)
 // O Continente fica de fora: recusa leituras automáticas, e isso respeita-se.
 import { readFile, writeFile } from "node:fs/promises";
 import { abrirSite } from "./rede.js";
-import { decifrar, lerPagina, lerProduto } from "./sites.js";
+import { decifrar, lerPagina, lerProduto, REGRA_AUCHAN } from "./sites.js";
 import { eConsumivel, LOJAS as SECCOES } from "./codigos.js";
 import { reconhecer } from "../motor/regras.js";
-import { criarArtigo, criarOfertas, escolher } from "../motor/ofertas-lidas.js";
+import { anotar, comHistoria } from "../motor/historia.js";
+import { completarEscorrido, criarArtigo, criarOfertas, escolher } from "../motor/ofertas-lidas.js";
 
 const LOJAS = {
   auchan: { base: "https://www.auchan.pt", mapas: ["/sitemap_0-product.xml", "/sitemap_1-product.xml"], marca: /auchan/, barra: "/" },
@@ -21,6 +22,7 @@ const saida = `${pasta}/precos.json`;
 const { produtos: lista } = JSON.parse(await readFile(new URL("../data/db.json", import.meta.url), "utf8"));
 const produtos = new Map(lista.map((p) => [p.id, p]));
 const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Lisbon" });
+const incertos = new Set(); // lidos sem se saber se estavam em promoção: não entram na memória dos preços
 const chave = (x) => `${x.produto_id}|${x.variante ?? ""}`;
 
 async function lerLoja(loja, { base, mapas, marca, barra }) {
@@ -75,7 +77,11 @@ async function lerLoja(loja, { base, mapas, marca, barra }) {
   // Os corredores só mostram os primeiros artigos. Os outros do catálogo vêm da leitura noturna.
   const noite = JSON.parse(await readFile(`${pasta}/estado-${loja}.json`, "utf8").catch(() => "{}"));
   const velho = new Date(Date.now() - DIAS_GUARDADOS * 864e5).toISOString().slice(0, 10);
-  for (const a of Object.values(noite)) if (a.nome && a.lido > velho && !artigos.has(a.id) && reconhecer(a.url).length) artigos.set(a.id, { ...a, loja });
+  for (const a of Object.values(noite)) if (a.nome && a.lido > velho && !artigos.has(a.id) && reconhecer(a.url).length) {
+    const incerto = loja === "auchan" && a.regra !== REGRA_AUCHAN;
+    if (incerto) incertos.add(`${loja}|${a.id}`);
+    artigos.set(a.id, { ...a, loja, ...(incerto && { preco_normal: null }) });
+  }
   console.log(`${loja}: ${paginas.size} + ${outros.length} corredores, ${vistas.size} artigos à parte, ${artigos.size} artigos lidos`);
   return { ofertas: ofertas(), artigos: [...artigos.values()].map(criarArtigo).filter(Boolean) };
 }
@@ -99,11 +105,14 @@ const partes = await Promise.all(Object.entries(LOJAS).map(async ([loja, c]) => 
     return { ofertas: da(antigo?.ofertas), artigos: da(antigos?.artigos) };
   }
 }));
-const { ofertas, fora } = escolher(partes.flatMap((p) => p.ofertas), produtos);
+const { ofertas, fora } = escolher(completarEscorrido(partes.flatMap((p) => p.ofertas), lista), produtos);
 for (const o of fora) console.log(`fora (preço estranho): ${o.loja} ${o.produto_id} ${o.nome} ${o.preco_imediato ?? o.preco_normal}`);
 const gerado = new Date().toISOString();
 const artigos = partes.flatMap((p) => p.artigos);
-await writeFile(saida, JSON.stringify({ versao: 1, gerado, lojas, ofertas }));
+// Só entra na memória o que foi mesmo lido agora.
+const historia = anotar(await antes("historia.json"), artigos.filter((a) => lojas[a.loja].ok && !(a.lido < hoje) && !incertos.has(`${a.loja}|${a.id}`)), hoje);
+await writeFile(`${pasta}/historia.json`, JSON.stringify(historia));
+await writeFile(saida, JSON.stringify({ versao: 1, gerado, lojas, ofertas: comHistoria(ofertas, historia, hoje) }));
 await writeFile(`${pasta}/artigos.json`, JSON.stringify({ versao: 1, gerado, artigos }));
 console.log(`${ofertas.length} ofertas, ${artigos.length} artigos`);
 if (!Object.values(lojas).some((l) => l.ok)) process.exitCode = 1;
