@@ -135,6 +135,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Pedir em packs ("2 packs de 6 × 1 L"), na Lista, no leitor de códigos e na pesquisa
 - [x] Leitor de códigos: segunda tentativa com a biblioteca incluída, códigos de lado e "Tirar foto ao código"
 - [x] Código desconhecido: nome pela Open Food Facts, com confirmação
+- [x] Código de marca própria: associado ao supermercado e ao artigo certo, com a imagem da loja
 - [ ] Confirmar com o utilizador se os parecidos escolhidos fazem sentido
 - [ ] O Continente só entra nesta comparação com os artigos trazidos pelo atalho: por fazer
 

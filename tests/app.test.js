@@ -240,7 +240,7 @@ test("nome curto de um artigo lido pelo código", () => {
 
 test("Open Food Facts: nome em português primeiro, só texto, e null sem nome", async () => {
   const { lerOpenFoodFacts, encurtarAte } = await import("../app/leitura.js");
-  assert.deepEqual(lerOpenFoodFacts({ product: { product_name: "Water", product_name_pt: " Água  mineral ", brands: "Naturis,Lidl", quantity: "1,5 l" } }), { nome: "Água mineral", marca: "Naturis", tamanho: "1,5 l" });
+  assert.deepEqual(lerOpenFoodFacts({ product: { product_name: "Water", product_name_pt: " Água  mineral ", brands: "Naturis,Lidl", quantity: "1,5 l" } }), { nome: "Água mineral", marca: "Naturis", marcas: ["Naturis", "Lidl"], tamanho: "1,5 l" });
   assert.equal(lerOpenFoodFacts({ status: 0 }), null);
   assert.equal(lerOpenFoodFacts({ product: { product_name: { x: 1 } } }), null);
   assert.deepEqual(encurtarAte("Água mineral natural", (t) => (t === "Água" ? ["lisa"] : [])), ["lisa"]);

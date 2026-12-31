@@ -2,7 +2,7 @@
 // ficam neste aparelho e não entram na sincronização nem nos backups.
 import { estado, recalcular } from "./estado.js";
 import { hoje } from "./util.js";
-import { chaveArtigo, comPrecoVisto, eProprio, escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, ofertasPorNome, packsDe, podeNaLoja, prepararNomes, tamanhoDoItem, unidadeValida } from "../motor/index.js";
+import { artigosDoCodigo, lojaDaMarcaPropria, chaveArtigo, comPrecoVisto, eProprio, escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, ofertasPorNome, packsDe, podeNaLoja, prepararNomes, tamanhoDoItem, unidadeValida } from "../motor/index.js";
 import { lerOpenFoodFacts } from "./leitura.js";
 
 const BASE = "https://raw.githubusercontent.com/helder303030/comparador-supermercados/precos/";
@@ -143,6 +143,13 @@ export async function nomeDoCodigo(codigo) {
       { signal: parar.signal, credentials: "omit", referrerPolicy: "no-referrer" });
     return r.ok ? lerOpenFoodFacts(await r.json()) : null;
   } catch { return null; } finally { clearTimeout(relogio); }
+}
+
+/** Código de marca própria: { loja, artigos() }, com os artigos dessa loja que podem ser este; null se não for de nenhuma. */
+export function marcaPropriaDoCodigo(codigo, f) {
+  const l = lojaDaMarcaPropria(codigo, f, estado.db.lojas.map((x) => x.id));
+  // O Continente só tem os artigos trazidos pelo atalho.
+  return l && { loja: l, artigos: () => artigosDoCodigo(f, l, l === "continente" ? ofertas().filter((o) => o.loja === l && o.nome) : todosArtigos()) };
 }
 
 /** Ofertas para as contas: as escritas ou corrigidas à mão e as lidas dos sites. */

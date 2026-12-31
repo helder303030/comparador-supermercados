@@ -3,7 +3,7 @@ import { ofertaNaHora } from "../na-hora.js";
 import { html, euro, numero, hoje, lerNumero, nomeCompleto, tamanho, uid } from "../util.js";
 import { estado, alterar, loja, produto, chaveItem, gravarOferta } from "../estado.js";
 import { abrirDialogo, campo, visto, valorNumero, toast } from "../dialogos.js";
-import { automaticas, ofertas, ofertaPorId, lidos, artigoDoCodigo, nomeDoCodigo, carregarArtigos, carregarNomes, todosArtigos } from "../precos.js";
+import { automaticas, ofertas, ofertaPorId, lidos, artigoDoCodigo, nomeDoCodigo, marcaPropriaDoCodigo, carregarArtigos, carregarNomes, todosArtigos } from "../precos.js";
 import { calculo, comComprados } from "../calculo.js";
 import { chaveOrigem, vigiarImagens } from "../imagem.js";
 import { lerCodigoDeBarras } from "./leitor.js";
@@ -286,11 +286,11 @@ async function identificar(codigo, lojaId) {
   const a = etiqueta ? null : await artigoDoCodigo(codigo);
   if (a && lojaId === "auchan") return formArtigo({ lojaId, oferta: await ofertaNaHora(ofertaDoArtigo(a)), codigo, etiqueta, tipo });
   const f = etiqueta || a?.nome || c?.nome ? null : await nomeDoCodigo(codigo);
-  escolherArtigo(lojaId, { codigo, etiqueta, tipo, conhecido: a?.nome ?? c?.nome ?? (f && [f.nome, f.marca].filter(Boolean).join(" · ")), produto_id: c?.produto_id ?? (a && ofertaDoArtigo(a).produto_id) ?? null, falhou });
+  escolherArtigo(lojaId, { codigo, etiqueta, tipo, conhecido: a?.nome ?? c?.nome ?? ([f?.nome, f?.marca].filter(Boolean).join(" · ") || null), propria: a || c?.nome || etiqueta ? null : marcaPropriaDoCodigo(codigo, f), produto_id: c?.produto_id ?? (a && ofertaDoArtigo(a).produto_id) ?? null, falhou });
 }
 
 /** Escolher o artigo pelo nome: para juntar um fora do plano, ou para ensinar um código novo. */
-function escolherArtigo(lojaId, { codigo = null, etiqueta = null, tipo = null, conhecido = null, produto_id = null, falhou = false } = {}) {
+function escolherArtigo(lojaId, { codigo = null, etiqueta = null, tipo = null, conhecido = null, produto_id = null, propria = null, falhou = false } = {}) {
   const nomeLoja = loja(lojaId).nome;
   const daLoja = () => [...todosArtigos().filter((a) => a.loja === lojaId),
     ...estado.db.ofertas.filter((o) => o.loja === lojaId && !o.corrige && !lidos.lojas[lojaId]?.lido && produto(o.produto_id)).map((o) => ({ ...o, nome: o.nome || nomeCompleto(produto(o.produto_id), o.variante) }))];
@@ -310,6 +310,7 @@ function escolherArtigo(lojaId, { codigo = null, etiqueta = null, tipo = null, c
   abrirDialogo({
     titulo: codigo ? "Que artigo é este?" : `Juntar artigo · ${nomeLoja}`,
     corpo: html`${codigo ? html`<p class="nota">${conhecido ? html`Este código é de <b>${conhecido}</b>, mas ainda não sei o preço no ${nomeLoja}.` : "Ainda não conheço este código."} Escolhe o artigo uma vez e fica guardado para as próximas.</p>` : ""}
+      ${propria && propria.loja !== lojaId ? html`<p class="nota">Este código é de marca própria do ${loja(propria.loja).nome}.</p>` : ""}
       ${falhou ? html`<p class="alerta">Sem internet: só posso mostrar o que já estava neste telemóvel.</p>` : ""}
       <label class="campo"><span>Nome do artigo</span><input type="search" name="termo" autocomplete="off" placeholder="Ex.: iogurte grego" value=""></label>
       <div data-lista></div>
@@ -320,7 +321,12 @@ function escolherArtigo(lojaId, { codigo = null, etiqueta = null, tipo = null, c
       const mostrar = () => {
         const t = form.elements.termo.value.trim();
         mostrados = t.length > 1 ? sugerir(daLoja(), t, 18).map((a) => ({ oferta: a, nome: a.nome, nota: [a.marca, tamanho(a.embalagem, a.a_peso)].filter(Boolean).join(" · ") })) : codigo ? planeados() : [];
-        caixa.innerHTML = mostrados.length ? html`${t.length > 1 ? "" : html`<h3>Da tua lista</h3>`}<ul class="ladrilhos">${mostrados.map(ladrilho)}</ul>`
+        // Marca própria desta loja: os artigos dela que podem ser este vêm primeiro.
+        const estes = t.length > 1 || propria?.loja !== lojaId ? [] : propria.artigos().map((a) => ({ oferta: a, nome: a.nome, nota: tamanho(a.embalagem, a.a_peso) }));
+        const resto = mostrados;
+        mostrados = [...estes, ...resto];
+        caixa.innerHTML = mostrados.length ? html`${estes.length ? html`<h3>É ${estes.length > 1 ? "algum destes" : "este"}?</h3><ul class="ladrilhos">${estes.map(ladrilho)}</ul>` : ""}
+          ${t.length > 1 || !resto.length ? "" : html`<h3>Da tua lista</h3>`}<ul class="ladrilhos">${resto.map((x, i) => ladrilho(x, estes.length + i))}</ul>`
           : t.length > 1 ? html`<p class="nota">${lidos.artigos ? `Não encontrei esse nome no ${nomeLoja}.` : "A ir buscar os artigos…"}</p>` : "";
       };
       form.elements.termo.addEventListener("input", mostrar);

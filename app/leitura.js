@@ -274,12 +274,14 @@ export function nomeCurto(nome) {
   return t.charAt(0) + t.slice(1).toLowerCase();
 }
 
-/** Resposta da Open Food Facts → { nome, marca, tamanho }, ou null se não tiver nome. É escrita por qualquer pessoa: só texto curto. */
+/** Resposta da Open Food Facts → { nome, marca, marcas, tamanho }, ou null se não tiver nome nem marca. É escrita por qualquer pessoa: só texto curto. */
 export function lerOpenFoodFacts(d) {
   const texto = (x) => (typeof x === "string" ? x.replace(/\s+/g, " ").trim().slice(0, 80) : "");
   const p = d?.product;
   const nome = texto(p?.product_name_pt) || texto(p?.product_name);
-  return nome ? { nome, marca: texto(texto(p.brands).split(",")[0]), tamanho: texto(p.quantity) } : null;
+  const marcas = texto(p?.brands).split(",").map((x) => x.trim()).filter(Boolean);
+  const tamanho = texto(p?.quantity);
+  return nome || marcas.length ? { nome, marca: marcas[0] ?? "", marcas, tamanho } : null;
 }
 /** Do nome completo para o mais curto, palavra a palavra, até `procurar` encontrar alguma coisa. */
 export function encurtarAte(nome, procurar) {

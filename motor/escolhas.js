@@ -36,8 +36,11 @@ export function marcaServe(item, produto, oferta) {
   const quer = marcaDoItem(item, produto);
   // Um preço escrito à mão sem marca nem nome é do produto que a pessoa escolheu.
   if (!quer || !(oferta.marca || oferta.nome)) return true;
-  const marca = simples(oferta.marca);
   const tudo = simples(`${oferta.marca ?? ""} ${oferta.nome ?? ""}`);
   if (quer !== "propria") return tudo.includes(simples(quer));
-  return tudo.includes(simples(oferta.loja)) || (MARCAS_PROPRIAS[oferta.loja] ?? []).some((m) => simples(m) === marca);
+  return eMarcaPropria(oferta);
+}
+/** O artigo é de marca própria da sua loja. */
+export function eMarcaPropria({ loja, marca, nome }) {
+  return simples(`${marca ?? ""} ${nome ?? ""}`).includes(simples(loja)) || (MARCAS_PROPRIAS[loja] ?? []).some((m) => simples(m) === simples(marca));
 }
