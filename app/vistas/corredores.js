@@ -44,6 +44,9 @@ export function filtrarProdutos(raiz, ui) {
     }
     const faixa = raiz.querySelector(".corredores");
     if (faixa) faixa.hidden = !!alvo;
+    // A pesquisar, os resultados vêm logo por baixo da caixa.
+    const outros = raiz.querySelector("#fora-da-pesquisa");
+    if (outros) outros.hidden = !!alvo;
     raiz.querySelector("#sem-resultados").hidden = algum;
   };
   const el = raiz.querySelector("#pesquisa");

@@ -93,7 +93,13 @@ function recomendacao(r) {
 
 export const aviso = (a) => html`<div class="alerta">${a.produto_id ? html`<b>${produto(a.produto_id).nome}:</b> ` : ""}${a.mensagem}${a.excesso ? ` ${euro(a.excesso)}.` : ""}
   ${a.pedido ? html`<div class="acoes"><button class="btn" data-acao="aproveitar" data-id="${a.produto_id}" data-v="${a.variante ?? ""}" data-q="${a.pedido.quantidade}" data-u="${a.pedido.unidade}">Pôr na lista</button></div>` : ""}</div>`;
-export const oportunidades = (l) => l.avisos.filter((a) => a.pedido || ["acima_do_teto", "falta_patamar"].includes(a.tipo)).map(aviso);
+/** Na loja, os artigos vêm primeiro: só fica à vista o que mexe com o que se paga; as dicas abrem-se com um toque. */
+export function oportunidades(l, ui) {
+  const dicas = l.avisos.filter((a) => a.pedido);
+  const k = `dicas-${l.loja}`;
+  return html`${l.avisos.filter((a) => ["acima_do_teto", "falta_patamar"].includes(a.tipo)).map(aviso)}
+    ${dicas.length ? html`<details class="dicas" data-det="${k}" ${ui.abertos.has(k) ? html`open` : ""}><summary>💡 Ver dicas (${dicas.length})</summary>${dicas.map(aviso)}</details>` : ""}`;
+}
 
 export function desenhar(ui) {
   const vazio = semResultado();

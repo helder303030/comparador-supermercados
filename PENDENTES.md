@@ -146,7 +146,8 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Dois telemóveis a mudar o mesmo artigo da lista ao mesmo tempo: ficam as duas mudanças
 - [x] Retirar um artigo riscado tira também o visto
 - [ ] Confirmar os preços do Auchan depois da próxima leitura
-- [ ] Sugestões de disposição dos ecrãs: à espera da escolha do utilizador
+- [x] Loja: dicas num só botão; Lista: pesquisa no topo
+- [ ] Sugestões por decidir: menu de baixo com 5 botões; Orçamento com um só valor grande
 
 ## Ideias para mais tarde
 

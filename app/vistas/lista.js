@@ -56,11 +56,11 @@ const extras = () => estado.lista.filter((i) => i.extra);
 
 export function desenhar(ui) {
   const n = estado.lista.length;
-  return html`${faixaLista()}${seccaoEspera(ui)}
-    <div class="barra"><input type="search" id="pesquisa" placeholder="Procurar produto" aria-label="Procurar produto" value="${ui.pesquisa}">
+  return html`<div class="barra"><input type="search" id="pesquisa" placeholder="Procurar produto" aria-label="Procurar produto" value="${ui.pesquisa}">
       <button class="btn" data-acao="novo-produto">+ Novo</button></div>
     <div class="barra dois"><button class="btn" data-acao="codigo-lista">📷 Ler código</button>
       <button class="btn" data-ir="procurar">🔍 Comparar preços</button></div>
+    <div id="fora-da-pesquisa">${faixaLista()}${seccaoEspera(ui)}</div>
     ${filtroLista(ui, n, estado.db.produtos.filter((p) => p.favorito?.length).length)}
     ${atalhos(ui)}
     ${corredores(ui, { classe: "ladrilhos", linha, nota: (ps) => {

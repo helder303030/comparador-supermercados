@@ -111,7 +111,7 @@ export function desenhar(ui) {
       <h2 class="loja ${l.loja}">${loja(l.loja).nome}</h2>
       ${faltam(l, r).length ? html`<p class="alerta">Sem preço nesta loja: ${faltam(l, r).map((i) => nomeCompleto(produto(i.produto_id), i.variante)).join(", ")}</p>` : ""}
       <div class="acoes"><button class="btn principal" data-acao="ler-codigo" data-loja="${l.loja}">Ler código de barras</button><button class="btn" data-acao="juntar-artigo" data-loja="${l.loja}">+ Juntar artigo</button></div>
-      ${oportunidades(l)}
+      ${oportunidades(l, ui)}
       ${l.taloes.map((t, i) => {
         const as = artigos(l, i);
         const feitos = as.filter((a) => estado.riscados[a.chave]);
