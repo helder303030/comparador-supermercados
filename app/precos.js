@@ -216,7 +216,7 @@ const assinatura = (ps, marcas) => JSON.stringify([ps.map((p) => [p.id, p.nome, 
 /** Produtos do catálogo em que se escolheu uma marca, no produto ou só na lista. */
 function comMarca() {
   const daLista = estado.lista.flatMap((i) => { const p = estado.db.produtos.find((x) => x.id === i.produto_id); return p && i.so_marca ? [{ produto: p, marca: i.so_marca }] : []; });
-  return [...estado.db.produtos.filter((p) => p.so_marca).map((p) => ({ produto: p, marca: p.so_marca })), ...daLista].filter((x) => !eProprio(x.produto));
+  return [...estado.db.produtos.filter((p) => p.so_marca).map((p) => ({ produto: p, marca: p.so_marca })), ...estado.db.produtos.filter((p) => p.espera?.so_marca && !p.espera.comprado).map((p) => ({ produto: p, marca: p.espera.so_marca })), ...daLista].filter((x) => !eProprio(x.produto));
 }
 function ofertasProprias() {
   if (!estado) return NADA;

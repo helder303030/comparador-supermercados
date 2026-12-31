@@ -95,3 +95,9 @@ test("tamanho das garrafas: só entram as pequenas quando é isso que se quer", 
   const { ofertas } = escolher([...Array.from({ length: 20 }, (_, i) => o(1.5, 0, 0.5 + i / 100, `g${i}`)), o(1.5, 6, 2)], new Map([[p.id, p]]));
   assert.ok(ofertas.some((x) => x.embalagem.unidades === 6), "as pequenas não ficam de fora por serem mais caras por litro");
 });
+test("à espera de promoção: a loja e a marca só desta vez seguem para a lista, sem prender o produto", async () => {
+  const { itemDeEspera } = await import("../motor/index.js");
+  const p = { id: "champo", variantes: [], espera: { variante: null, quantidade: 1, unidade: "L", so_lojas: ["auchan"], so_marca: "ELVIVE" } };
+  assert.deepEqual(itemDeEspera(p), { produto_id: "champo", quantidade: 1, unidade: "L", variante: null, so_lojas: ["auchan"], so_marca: "ELVIVE" });
+  assert.equal("so_lojas" in itemDeEspera({ ...p, espera: { variante: null, quantidade: 1, unidade: "L" } }), false);
+});

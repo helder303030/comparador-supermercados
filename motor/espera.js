@@ -28,8 +28,10 @@ export function promocoesDe(db, item, { hoje }) {
 /** Dias que faltam até a pessoa precisar mesmo de comprar; null se não indicou data. */
 export const diasAte = (ate, hoje) => (ate ? Math.round((Date.parse(ate) - Date.parse(hoje)) / 864e5) : null);
 export const QUASE = 3;
+/** A loja e a marca escolhidas só para esta vez. */
+export const destaVez = ({ so_lojas, so_marca } = {}) => ({ ...(so_lojas !== undefined && { so_lojas }), ...(so_marca !== undefined && { so_marca }) });
 export const itemDeEspera = (p) => ({ produto_id: p.id, quantidade: p.espera.quantidade, unidade: p.espera.unidade,
-  variante: p.variantes.includes(p.espera.variante) ? p.espera.variante : p.variante_padrao ?? null });
+  variante: p.variantes.includes(p.espera.variante) ? p.espera.variante : p.variante_padrao ?? null, ...destaVez(p.espera) });
 
 /** Avisos para os produtos à espera. `chave` muda se a promoção ou o preço mudarem, para não repetir o mesmo aviso. */
 export function avisosDeEspera(db, { hoje }) {

@@ -8,7 +8,7 @@ import { adivinharProduto, encurtarAte, lerTamanho, nomeCurto } from "../leitura
 import { ondeMaisBarato } from "./nas-lojas.js";
 import { filtrarProdutos } from "./corredores.js";
 import { lerCodigoDeBarras } from "./leitor.js";
-import { foto, ofertaDoArtigo } from "./compra.js";
+import { foto, geralDoArtigo, ofertaDoArtigo } from "./compra.js";
 import { confirmarEtiqueta, etiquetasDe } from "./confirmar-etiqueta.js";
 import { confirmarCodigo, nomeProprio, novoProduto, numeroDe } from "./confirmar-codigo.js";
 import { eMarcaPropria, emMetrica, equivalentes, lerPack, lojasDoItem, marcaDoItem, packDaOferta, precosPorMedida, reconhecerNome, unidadePack, semCompra, sugerir } from "../../motor/index.js";
@@ -51,7 +51,9 @@ export function comArtigo(codigo, a, so = false) {
   const o = ofertaDoArtigo(a);
   // Já se tinha escolhido "só este artigo": volta a esse.
   const este = !so && estado.db.produtos.find((x) => x.so_juntos && x.artigos_juntos?.[0] === numeroDe(o));
-  if (este) return formJuntar({ codigo, p: este, artigo: o, geral: produto(o.produto_id) ?? null });
+  const deste = este || (!so && produto(o.produto_id)?.so_juntos && produto(o.produto_id));
+  const g = deste && geralDoArtigo(o);
+  if (deste) return formJuntar({ codigo, p: deste, artigo: o, variante: g?.variante ?? null, geral: g ? produto(g.produto_id) : null });
   if (so) return confirmar({ codigo, p: so.p ?? null, variante: o.variante, artigo: o });
   // Marca própria: fica este artigo, do seu supermercado e com a sua imagem, e não o produto geral ("Cereais").
   if (codigo && eMarcaPropria({ loja: a.loja, marca: a.marca })) {
@@ -149,8 +151,15 @@ function formJuntar({ codigo, p = null, variante = null, artigo = null, proprio 
   const iguais = artigo?.loja ? equivalentes(artigo, todosArtigos(), { mesmoTamanho: soEste }) : [];
   const medida = iguais[0]?.medida;
   const comparar = iguais.length ? [{ loja: artigo.loja, artigo, medida, valor: porMedida[medida], este: true }, ...iguais].sort((a, b) => a.valor - b.valor) : [];
-  const regras = html`${escolha("Onde queres comprar", "loja", [[QUALQUER, "Qualquer: o mais barato"], ...(loja0 === "manter" ? [["manter", `Só ${lojas0.map((l) => loja(l).nome).join(" ou ")}`]] : []), ...estado.db.lojas.map((l) => [l.id, `Só ${l.nome}`])], loja0, { ajuda: loja0 === QUALQUER ? "" : "“Só” quer dizer que vais sempre comprá-lo aí, mesmo que seja mais caro" })}
-      ${soEste ? "" : escolha("Que marca aceitas", "marca", marcas, marca0 ?? QUALQUER, { ajuda: "Na dúvida, deixa “Qualquer marca”" })}`;
+  const ondes = [[QUALQUER, soEste ? "Na loja mais barata" : "Qualquer: o mais barato"], ...(loja0 === "manter" ? [["manter", `Só ${lojas0.map((l) => loja(l).nome).join(" ou ")}`]] : []), ...estado.db.lojas.map((l) => [l.id, `Só ${l.nome}`])];
+  const nestaLista = "“Só” é mesmo que seja mais caro. Vale só para esta lista";
+  const precoEm = (l) => { const a = comparar.find((x) => x.loja === l)?.artigo ?? (artigo?.loja === l ? artigo : null); return a?.preco_normal ? ` · ${euro(a.preco_imediato ?? a.preco_normal)}` : ""; };
+  // Em "só este artigo" a loja escolhe-se logo em cima, com o preço de cada uma.
+  const regras = soEste ? html`<div class="pergunta"><b>Onde o queres comprar?</b><div class="chips" role="group" aria-label="Onde o queres comprar">
+      ${ondes.map(([v, t]) => html`<button type="button" class="chip" data-em="${v}" aria-pressed="${v === loja0 ? "true" : "false"}">${t}${precoEm(v)}</button>`)}</div>
+      <input type="hidden" name="loja" value="${loja0}"><p class="nota">${nestaLista}.</p></div>`
+    : html`${escolha("Onde queres comprar", "loja", ondes, loja0, { ajuda: nestaLista })}
+      ${escolha("Que marca aceitas", "marca", marcas, marca0 ?? QUALQUER, { ajuda: "Na dúvida, deixa “Qualquer marca”. Vale só para esta lista" })}`;
   const d = abrirDialogo({
     titulo: p ? p.nome : exato ? "Só este artigo" : "Produto novo", botao: "Guardar",
     corpo: html`${artigo?.nome ? html`<div class="topo-espera">${foto(artigo)}<div><b>${artigo.nome}</b><small>${[artigo.embalagem && tamanho(artigo.embalagem, artigo.a_peso), artigo.loja && artigo.preco_normal ? `${euro(artigo.preco_imediato ?? artigo.preco_normal)} no ${loja(artigo.loja).nome}` : ""].filter(Boolean).join(" · ")}</small></div></div>` : ""}
@@ -158,6 +167,7 @@ function formJuntar({ codigo, p = null, variante = null, artigo = null, proprio 
         <button type="button" class="chip" data-geral aria-pressed="${soEste ? "false" : "true"}">O mais barato de “${generico.nome}”</button>
         <button type="button" class="chip" data-so-este aria-pressed="${soEste ? "true" : "false"}">Só este artigo</button></div>
         <p class="nota">${soEste ? "Conta só este e o igual das outras lojas. Outros tamanhos, tipos ou refis não entram." : `Comparo todos os artigos de “${generico.nome}”, não só este.`}</p></div>` : ""}
+      ${soEste ? regras : ""}
       ${comparar.length > 1 ? html`<h3>Igual ou parecido nas outras lojas</h3>
         <ul class="parecidos">${comparar.map((x, i) => html`<li class="linha">${foto(x.artigo)}<span><b class="loja ${x.loja}">${loja(x.loja).nome}</b> ${x.artigo.nome}<small>${i === 0 ? "O mais barato" : ""}${x.este ? `${i === 0 ? " · " : ""}O que escolheste` : ""}</small></span>
           <b>${euro(x.valor)}/${NOME_UNIDADE[x.medida].replace(/s$/, "")}<small>${euro(x.artigo.preco_imediato ?? x.artigo.preco_normal)}</small></b>
@@ -169,7 +179,7 @@ function formJuntar({ codigo, p = null, variante = null, artigo = null, proprio 
       ${atual ? html`<p class="nota">Já tens ${numero(atual.quantidade)} ${nomeUnidade(atual.unidade, atual.quantidade)} na lista. Fica a quantidade que escreveres aqui.</p>` : ""}
       <div class="lado">${campo("Quanto queres comprar", "quantidade", inicial.quantidade, { tipo: "numero" })}
         ${escolha("Em", "unidade", [...new Set([...(unidadeDoPack ? [unidadeDoPack] : []), ...(p ? unidades(p, v0, atual?.unidade) : ["un", "kg", "L", "dose", "rolo"])])].flatMap((u) => [[u, nomeUnidade(u)], ...({ kg: [["g", "g"]], L: [["ml", "ml"]] }[u] ?? [])]), inicial.unidade)}</div>
-      ${regras}
+      ${soEste ? "" : regras}
       ${daLoja && !p ? html`<p class="nota">É de marca própria do ${loja(daLoja).nome}, por isso vem escolhido “Só ${loja(daLoja).nome}”. Se te serve a de outra loja, escolhe “Qualquer: o mais barato”.</p>` : ""}
       ${visto("Esperar promoção", "esperar", false, { ajuda: "Fica fora da lista e do total até haver uma promoção" })}
       ${campo("O que tens dura até", "ate", "", { tipo: "date", se: "esperar=true", ajuda: "Opcional. A app avisa uns dias antes" })}`,
@@ -177,6 +187,10 @@ function formJuntar({ codigo, p = null, variante = null, artigo = null, proprio 
     aoAbrir: (form, j) => {
       vigiarImagens(form);
       form.querySelector("[data-outro]")?.addEventListener("click", () => { outro = true; form.querySelector("[type=submit]").click(); });
+      for (const b of form.querySelectorAll("[data-em]")) b.addEventListener("click", () => {
+        form.elements.loja.value = b.dataset.em;
+        for (const x of form.querySelectorAll("[data-em]")) x.setAttribute("aria-pressed", x === b);
+      });
       form.querySelector("[data-so-este]")?.addEventListener("click", () => { if (!soEste) { j.fechar(); soEsteArtigo({ codigo, artigo, geral: generico, variante: v0 }); } });
       form.querySelector("[data-geral]")?.addEventListener("click", () => { if (soEste) { j.fechar(); formJuntar({ codigo, artigo, p: generico, variante }); } });
       form.elements.existente?.addEventListener("change", (ev) => {
@@ -211,20 +225,19 @@ function formJuntar({ codigo, p = null, variante = null, artigo = null, proprio 
           if (exato) juntos.sort((x, y) => (y === numeroDe(artigo)) - (x === numeroDe(artigo))); // o que se escolheu fica em primeiro
           Object.assign(alvo, juntos.length && { artigos_juntos: juntos }, fora.length && { artigos_fora: fora }, exato && { so_juntos: true }, exato && geral && { categoria: geral.categoria, excluido_campanha: !!geral.excluido_campanha });
         }
-        // A escolha de loja e marca fica no produto, como no botão "Qualquer loja" da lista.
-        if (g("loja") !== (p ? loja0 : QUALQUER)) alvo.so_lojas = g("loja") ? [g("loja")] : [];
-        if (!soEste && g("marca") !== (marca0 ?? QUALQUER)) alvo.so_marca = g("marca") || null;
+        // A loja e a marca escolhidas aqui valem só para esta lista: quem prende o produto é o botão "Qualquer loja".
+        const lojas = g("loja") === "manter" ? lojas0 : g("loja") ? [g("loja")] : [];
+        const marca = soEste ? alvo.so_marca || null : g("marca") || null;
+        const destaVez = { ...(lojas.join() !== (alvo.so_lojas ?? []).join() && { so_lojas: lojas }), ...(marca !== (alvo.so_marca || null) && { so_marca: marca }) };
         if (lugar && f.elements.trocar.checked) e.lista = e.lista.filter((i) => chaveItem(i) !== chaveItem(lugar));
         const daLista = e.lista.find((i) => i.produto_id === alvo.id && (i.variante ?? null) === v);
-        const item = { produto_id: alvo.id, variante: v, quantidade, unidade: g("unidade") };
+        const item = { produto_id: alvo.id, variante: v, quantidade, unidade: g("unidade"), ...destaVez };
         if (esperar) {
-          alvo.espera = { variante: v, quantidade, unidade: item.unidade, desde: hoje(), ate: g("ate") || null };
+          alvo.espera = { variante: v, quantidade, unidade: item.unidade, desde: hoje(), ate: g("ate") || null, ...destaVez };
           e.lista = e.lista.filter((i) => i !== daLista);
         } else if (daLista) {
+          for (const k of ["oferta", "real", "fixo", "so_lojas", "so_marca"]) delete daLista[k];
           Object.assign(daLista, item);
-          for (const k of ["oferta", "real", "fixo"]) delete daLista[k];
-          if (g("loja") !== loja0) delete daLista.so_lojas;
-          if (!soEste && g("marca") !== (marca0 ?? QUALQUER)) delete daLista.so_marca;
         } else e.lista.push(item);
         posto_id = alvo.id;
         if (codigo) {

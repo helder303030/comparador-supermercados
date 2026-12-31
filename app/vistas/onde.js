@@ -6,7 +6,7 @@ import { imagem, reduzirFoto } from "../imagem.js";
 import { artigoEscolhido, ofertas } from "../precos.js";
 import { colarContinente } from "./continente.js";
 import { avisos, ligarAvisos } from "../avisos.js";
-import { diasAte, itemDeEspera, lojasDoItem, marcaDoItem, podeNaLoja, promocoesDe, QUASE, semCompra, tamanhoDoItem } from "../../motor/index.js";
+import { destaVez, diasAte, itemDeEspera, lojasDoItem, marcaDoItem, podeNaLoja, promocoesDe, QUASE, semCompra, tamanhoDoItem } from "../../motor/index.js";
 
 /** Garrafas e pacotes, por tamanho de cada um. A água lisa já se escolhe pelos litros. */
 export const TAMANHO = { pequena: "Pequenas (até 33 cl)", media: "Médias (50 cl)", grande: "Grandes (1 L ou mais)" };
@@ -25,8 +25,9 @@ export function etiquetaOnde(p, item) {
 function formOnde(p) {
   const itens = estado.lista.filter((i) => i.produto_id === p.id);
   const temVez = itens.some((i) => i.so_lojas !== undefined || i.so_marca !== undefined);
-  const lojas = lojasDoItem(itens[0], p) ?? [];
-  const marca = marcaDoItem(itens[0], p);
+  const este = itens[0] ?? (p.espera && !p.espera.comprado ? itemDeEspera(p) : null);
+  const lojas = lojasDoItem(este, p) ?? [];
+  const marca = marcaDoItem(este, p);
   let foto = p.foto ?? null;
   const ler = (f) => {
     const marcadas = estado.db.lojas.map((l) => l.id).filter((id) => f.elements[`loja-${id}`].checked);
@@ -53,7 +54,7 @@ function formOnde(p) {
       <p class="nota">Sem nenhuma marcada, a app escolhe a mais barata.</p>
       ${escolha("Que marca?", "marca", [["", "Qualquer marca"], ["propria", "Só marca própria da loja"], ["outra", "Só uma marca que eu escrevo"]], marca && marca !== "propria" ? "outra" : marca)}
       ${campo("Marca", "marca_nome", marca && marca !== "propria" ? marca : "", { se: "marca=outra" })}
-      ${itens.length ? visto("Só desta vez", "vez", temVez, { ajuda: "Vale só para esta lista" }) : ""}`,
+      ${itens.length ? visto("Só desta vez", "vez", temVez, { ajuda: "Com o visto vale só para esta lista. Sem o visto fica assim em todas" }) : ""}`,
     aoAbrir: (form, d) => {
       const mostrar = () => { form.querySelector("[data-amostra]").innerHTML = amostra(form); };
       form.addEventListener("input", (ev) => { if (!ev.target.matches("[data-ficheiro]")) mostrar(); });
@@ -73,7 +74,10 @@ function formOnde(p) {
       const vez = f.elements.vez?.checked;
       alterar((e) => {
         produto(p.id, e).foto = foto;
-        if (!vez) Object.assign(produto(p.id, e), { so_lojas, so_marca });
+        if (!vez) {
+          const alvo = Object.assign(produto(p.id, e), { so_lojas, so_marca });
+          if (alvo.espera) for (const k of ["so_lojas", "so_marca"]) delete alvo.espera[k];
+        }
         for (const i of e.lista) if (i.produto_id === p.id) {
           // A escolha nova manda, menos no que já está no carrinho.
           if (!Object.keys(e.riscados).some((k) => k.endsWith(`|${chaveItem(i)}`))) for (const k of ["oferta", "real", "fixo"]) delete i[k];
@@ -109,8 +113,8 @@ function textoPromocao({ loja: l, oferta: o }) {
 function cartaoEspera(p, { promocoes: ps, mais_barato: mb }) {
   const falta = diasAte(p.espera.ate, hoje());
   const quase = falta != null && falta <= QUASE;
-  const so = etiquetaOnde(p);
-  const aMao = lojasDoItem(null, p)?.every((l) => l === "continente");
+  const so = etiquetaOnde(p, itemDeEspera(p));
+  const aMao = lojasDoItem(itemDeEspera(p), p)?.every((l) => l === "continente");
   return html`<li class="espera ${ps.length ? "promo" : ""}"><div class="topo-espera">${imagem(p, itemDeEspera(p))}<div><b>${nomeDe(p)}</b>
       ${ps.length ? html`<span class="selo">Em promoção</span>` : ""}
       ${ps.slice(0, 2).map((x) => html`<p>${textoPromocao(x)}</p>`)}
@@ -137,11 +141,11 @@ export function seccaoEspera(ui) {
 
 /** No fim da lista de cada loja: o que convém confirmar na prateleira. */
 export function esperaNaLoja(lojaId) {
-  const ps = aEspera().filter((p) => podeNaLoja(null, p, lojaId));
+  const ps = aEspera().filter((p) => podeNaLoja(itemDeEspera(p), p, lojaId));
   if (!ps.length) return "";
   return html`<section class="cartao"><h3>À espera de promoção: vê se há nesta loja</h3><ul>${ps.map((p) => {
     const x = promocoes(p).promocoes.find((y) => y.loja === lojaId);
-    return html`<li class="linha"><span><b>${nomeDe(p)}</b>${x ? html`<small>${textoPromocao(x)}</small>` : html`<small>${etiquetaOnde(p)}</small>`}</span>
+    return html`<li class="linha"><span><b>${nomeDe(p)}</b>${x ? html`<small>${textoPromocao(x)}</small>` : html`<small>${etiquetaOnde(p, itemDeEspera(p))}</small>`}</span>
       <button class="btn" data-acao="espera-encontrei" data-id="${p.id}" data-loja="${lojaId}">Encontrei promoção</button></li>`;
   })}</ul></section>`;
 }
@@ -173,7 +177,7 @@ export const acoes = {
     const p = produto(el.dataset.id);
     const i = estado.lista.find((x) => x.produto_id === p.id) ?? novoItem(p);
     alterar((e) => {
-      produto(p.id, e).espera = { variante: i.variante, quantidade: i.quantidade, unidade: i.unidade, desde: hoje(), ate: null };
+      produto(p.id, e).espera = { variante: i.variante, quantidade: i.quantidade, unidade: i.unidade, desde: hoje(), ate: null, ...destaVez(i) };
       e.lista = e.lista.filter((x) => !mesmo(x, i));
     });
     toast(`${p.nome} ficou à espera de promoção`);
@@ -194,7 +198,7 @@ export const acoes = {
       corpo: html`${p.variantes.length ? escolha("Variante", "variante", p.variantes.map((v) => [v, v]), x.variante) : ""}
         ${campo("Quanto queres comprar", "quantidade", x.quantidade, { tipo: "numero", sufixo: nomeUnidade(x.unidade) })}
         ${campo("O que tens dura até", "ate", p.espera.ate ?? "", { tipo: "date", ajuda: `Opcional. A app avisa ${QUASE} dias antes` })}
-        <button type="button" class="btn" data-onde>Loja e marca: ${etiquetaOnde(p) || "qualquer"}</button>`,
+        <button type="button" class="btn" data-onde>Loja e marca: ${etiquetaOnde(p, x) || "qualquer"}</button>`,
       extra: html`<button type="button" class="btn perigo" data-retirar>Já não quero</button>`,
       aoAbrir: (form, d) => {
         form.querySelector("[data-onde]").addEventListener("click", () => { d.fechar(); formOnde(p); });

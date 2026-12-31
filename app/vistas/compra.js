@@ -60,12 +60,16 @@ export function riscar(e, k, ofertaId, n) {
 }
 const limpa = ({ automatico, ...o }) => structuredClone(o);
 
+/** O produto geral do catálogo ("Champô") a que um artigo pertence, pelo endereço dele no site. */
+export const geralDoArtigo = (a) => (a.url && reconhecer(a.url).find((r) => { const p = produto(r.produto_id); return p && (p.variantes.length ? p.variantes.includes(r.variante) : true); })) || null;
+/** O mesmo artigo pode ser do produto geral e de um "só este": primeiro o que está na lista, depois o geral. */
+const primazia = (o) => { const so = !!produto(o.produto_id)?.so_juntos; return estado.lista.some((i) => i.produto_id === o.produto_id && (i.variante ?? null) === (o.variante ?? null)) ? 2 + so : 1 - so; };
 /** Um artigo da procura (ou lido pelo código) como oferta, ligado ao catálogo quando se reconhece o produto. */
 export function ofertaDoArtigo(a) {
   if (a.produto_id) return a;
-  const pronta = ofertas().find((o) => o.loja === a.loja && (o.corrige?.id ?? o.id).startsWith(`auto-${a.loja}-${a.id}-`));
+  const [pronta] = ofertas().filter((o) => o.loja === a.loja && (o.corrige?.id ?? o.id).startsWith(`auto-${a.loja}-${a.id}-`)).sort((x, y) => primazia(y) - primazia(x));
   if (pronta) return pronta;
-  const { produto_id, variante } = (a.url && reconhecer(a.url).find((r) => { const p = produto(r.produto_id); return p && (p.variantes.length ? p.variantes.includes(r.variante) : true); })) || {};
+  const { produto_id, variante } = geralDoArtigo(a) ?? {};
   return { ...a, id: `art-${a.loja}-${a.id}`, produto_id: produto_id ?? null, variante: produto_id && produto(produto_id).variantes.length ? variante : null, data: a.lido ?? hoje(), retorno_cartao: 0, promocao_quantidade: null, patrocinado: false };
 }
 /** Preço atual do site para um artigo já corrigido ou guardado. */

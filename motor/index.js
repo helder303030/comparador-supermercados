@@ -9,7 +9,7 @@ export { chaveProduto } from "./util.js";
 export { eProprio, ofertasPorNome, prepararNomes, procurar, raiz, pouparPorArtigo, sugerir, termoDe, precosPorMedida } from "./procura.js";
 export { eMarcaPropria, lojasDoItem, marcaDoItem, marcaServe, podeNaLoja, tamanhoDoItem } from "./escolhas.js";
 export { chaveArtigo, comPrecoVisto, porConfirmar } from "./na-hora.js";
-export { avisosDeEspera, diasAte, itemDeEspera, promocoesDe, QUASE } from "./espera.js";
+export { avisosDeEspera, destaVez, diasAte, itemDeEspera, promocoesDe, QUASE } from "./espera.js";
 export { codigoValido, comExtras, corrigirPreco, juntarPrecos, codigoSemPeso, tipoDaEtiqueta, lerCodigo, maisBaratos, pesar, pesavel, precoDe, precoPorKg, produtoDoExtra, semCompra } from "./compra.js";
 export { encherCarrinho, escreverCarrinho, lerCarrinho, LER_CARRINHO } from "./carrinho-ia.js";
 export { escreverPedido, lerPedido, PEDIDO_INCOMPLETO, POR_PEDIDO } from "./pedido-ia.js";
