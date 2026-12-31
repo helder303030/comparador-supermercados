@@ -24,8 +24,8 @@ export const LOJAS = {
 };
 const HORAS_COMUNS = 7; // catálogo e produtos comuns: três vezes por dia
 const HORAS_RESTO = 22; // todos os outros: uma vez por dia, para nunca faltar o preço de um artigo que alguém ponha na lista
-const DIAS_FORA = 7; // os que não estavam à venda
-const DIAS_FORA_COMUNS = 2; // o mesmo, para os comuns e as marcas próprias
+const HORAS_FORA = 46; // indisponíveis (pode ser só falta de stock): de 2 em 2 dias, até voltarem
+const HORAS_FORA_COMUNS = 22; // o mesmo, para os comuns e as marcas próprias: todos os dias
 const DIAS_CORREDORES = 30; // o preço destes já vem das páginas de corredor, três vezes por dia (recolher.js)
 const agora = (menosHoras = 0) => new Date(Date.now() - menosHoras * 36e5).toISOString().slice(0, 16);
 const dia = (menos = 0) => new Date(Date.now() - menos * 864e5).toISOString().slice(0, 10);
@@ -54,7 +54,7 @@ export function porLer(enderecos, estado, { loja, ordem, seccao, id }, nosCorred
     if (!visto) return [{ n, u, vez: comum ? 0 : 2 + lugar(u) / 100, visto: "" }];
     if (nosCorredores.has(n)) return visto <= dia(DIAS_CORREDORES) ? [{ n, u, vez: 5, visto }] : [];
     if (comum && estado[n].nome && visto <= agora(HORAS_COMUNS)) return [{ n, u, vez: 3, visto }];
-    return visto <= (estado[n].nome ? agora(HORAS_RESTO) : dia(comum ? DIAS_FORA_COMUNS : DIAS_FORA)) ? [{ n, u, vez: 4, visto }] : [];
+    return visto <= agora(estado[n].nome ? HORAS_RESTO : comum ? HORAS_FORA_COMUNS : HORAS_FORA) ? [{ n, u, vez: 4, visto }] : [];
   });
   return { fila: fila.sort((a, b) => a.vez - b.vez || a.visto.localeCompare(b.visto)), todos: porId };
 }

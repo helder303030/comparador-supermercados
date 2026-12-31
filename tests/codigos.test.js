@@ -12,7 +12,6 @@ test("leitura de todos os artigos: catálogo e supermercado primeiro, sem repeti
   assert.deepEqual(fila.map((x) => x.n), ["2", "3", "1", "6", "4"]);
   assert.deepEqual(porLer(us, { 6: { nome: "c", lido: ha(2) } }, LOJAS.auchan, new Set(["6"])).fila.map((x) => x.n).includes("6"), false, "o preço já vem do corredor");
   assert.deepEqual(porLer([us[4]], { 4: { nome: "a", lido: ha(2) } }, LOJAS.auchan).fila.length, 1, "todos os dias");
-  assert.deepEqual(porLer([us[4]], { 4: { lido: ha(2) } }, LOJAS.auchan).fila.length, 0, "fora de venda: uma vez por semana");
   assert.match(fila[0].u, /sumos-e-nectares/);
   assert.deepEqual(progresso(todos, { 2: {} }, LOJAS.auchan)["bebidas-e-garrafeira"], { vistos: 1, total: 1 });
 });
@@ -62,4 +61,10 @@ test("nada de supermercado fica para trás: panos, esponjas, alumínio e marcas 
   const e = (nome, medida, preco = 1) => criarArtigo({ id: "1", loja: "pingo-doce", nome, medida, preco })?.embalagem;
   assert.deepEqual([e("PELÍCULA ADERENTE 20M"), e("Chá Solúvel", "20 Grm"), e("Requeijão", "0.25 Grm"), e("Água com Gás Pack 6"), e("Tabuleiro"), e("Iogurte", null, 0.01)],
     [{ metros: 20 }, { peso_kg: 0.02 }, { peso_kg: 0.25 }, { unidades: 6 }, { unidades: 1 }, undefined]);
+});
+test("indisponíveis: de 2 em 2 dias, e as marcas próprias todos os dias", () => {
+  const h = (n) => new Date(Date.now() - n * 36e5).toISOString().slice(0, 16);
+  const m = `${B}/alimentacao/mercearia/x`;
+  const fila = (horas) => porLer([`${m}/molho-marca/1.html`, `${m}/molho-auchan/2.html`], { 1: { lido: h(horas) }, 2: { lido: h(horas) } }, LOJAS.auchan).fila.map((x) => x.n);
+  assert.deepEqual([fila(10), fila(24), fila(47)], [[], ["2"], ["1", "2"]]);
 });
