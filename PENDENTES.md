@@ -117,8 +117,8 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [ ] Confirmar no iPhone real que já abre
 - [x] Botão "Atualizar Continente": os artigos da lista, um a um, com o atalho
 - [x] Continente pelo ChatGPT (ligação oficial): copiar pedido e colar resposta, com contas conferidas
-- [x] Texto do pedido ao ChatGPT acertado com o utilizador: 4 artigos de cada vez, 8 preços em 20 segundos (31/12/2026)
-- [ ] Atualizar uma lista inteira com o ChatGPT e ver se 8 de cada vez também resulta; experimentar o "Um de cada vez"
+- [x] Texto do pedido ao ChatGPT acertado com o utilizador: a lista toda de uma vez, 12 artigos com preço (31/12/2026)
+- [ ] Atualizar uma lista inteira com o ChatGPT com mais de 12 artigos; experimentar o "Um de cada vez"
 - [ ] Ver se o Continente publica o endereço da ligação oficial para outros assistentes (Claude)
 - [ ] Experimentar a cópia do Continente num telemóvel real e na página de favoritos ou do carrinho
 - [ ] Ler promoções "Leve X Pague Y" e saldo em cartão nas páginas das lojas

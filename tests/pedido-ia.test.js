@@ -11,7 +11,10 @@ test("pedido ao ChatGPT: numerado, com a marca e o artigo que já se conhece", (
   assert.match(t, /não mexas no carrinho/);
   assert.match(t, /abre os detalhes/, "sem isto os preços não vêm");
   assert.match(t, /Não preciso de endereços/, "com isto recusou responder");
-  assert.equal(POR_PEDIDO, 4);
+  assert.doesNotMatch(t, /grupos/);
+  const muitos = escreverPedido(Array.from({ length: 12 }, () => ({ item: { variante: null }, produto: { nome: "Mel", metrica: "kg" }, oferta: null })));
+  assert.match(muitos, /destes 12 produtos[^]*grupos de 4 números[^]*com os 12 juntos/);
+  assert.ok(POR_PEDIDO >= 30, "a lista vai toda de uma vez");
   assert.deepEqual(lerPedido(PEDIDO_INCOMPLETO).artigos, [], "a própria mensagem não se lê como resposta");
   assert.deepEqual(lerPedido(t).artigos, []);
 });
@@ -54,9 +57,11 @@ test("resposta do ChatGPT: a segunda verdadeira, com artigos vendidos a peso", (
 2 | Bloco Sanitário Pinho Continente | Continente | emb. 3 un | 1,29 € | - | 0,43 €/un
 3 | Bolachas Wafer Baunilha Diet Nature Gullón | Gullón | emb. 180 g (3 un) | 2,44 € | - | 13,56 €/kg
 4 | Champô Anticaspa MYLABEL | MYLABEL | emb. 400 ml | 1,69 € | - | 4,23 €/l
-5
+5 | Tiras de Entrecosto de Porco | Campofrio | emb. 890 g (aprox.) | 10,99 € | - | 10,99 €/kg
+9 | Nata Light | Mimosa | emb. 200 ml | - | 0,91 € | 4,55 €/l
+11 | Ovos Classe L | Superovo | emb. 12 un | 3,09 € | - | 0,258 €/un
 1 | Peça com mínimo | X | Quant. mínima 500 g | 2,00 € | - | 4,00 €/kg
 1 | Batata Branca Média | Vitacress | - | - | - | -`);
   assert.deepEqual(fora, []);
-  assert.deepEqual(artigos.map((a) => [a.preco, a.por_kg]), [[1.69, true], [1.99, true], [1.29, false], [2.44, false], [1.69, false], [2, false]]);
+  assert.deepEqual(artigos.map((a) => [a.preco, a.por_kg]), [[1.69, true], [1.99, true], [1.29, false], [2.44, false], [1.69, false], [10.99, true], [0.91, false], [3.09, false], [2, false]]);
 });
