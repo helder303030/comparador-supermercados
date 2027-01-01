@@ -119,6 +119,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Continente pelo ChatGPT (ligação oficial): copiar pedido e colar resposta, com contas conferidas
 - [x] Texto do pedido ao ChatGPT acertado com o utilizador: a lista toda de uma vez, 12 artigos com preço (31/12/2026)
 - [x] Carrinho do Continente pelo ChatGPT: pôr lá o que o Orçamento manda, ler e acertar os preços (31/12/2026)
+- [x] Loja: o código do pack não se confunde com o da unidade (01/01/2027)
 - [x] Catálogo: sugestões ao escrever o nome de um código que a app não conhece (01/01/2027)
 - [x] Na Loja, ler o código põe no carrinho por defeito, com − e +, e soma quando se lê outra vez (31/12/2026)
 - [x] Loja e marca escolhidas ao juntar valem só para essa lista; em "Só este artigo", loja mais barata ou uma certa (31/12/2026)

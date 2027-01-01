@@ -29,3 +29,12 @@ test("packs: só os que existem à venda, os mais comuns primeiro", () => {
   assert.deepEqual(packsDe([of("a", 1, 6, 6), of("b", 1, 6, 6), of("c", 1, 0.8, 4), of("d", 1, 1)], "L"), ["pack:6:1:L", "pack:4:0.2:L"]);
   assert.deepEqual(packsDe([{ embalagem: { peso_kg: 0.45, unidades: 15 } }], "kg"), []); // 15 douradinhos numa caixa
 });
+test("código do pack e da unidade: quantos artigos da loja são", async () => {
+  const { vezesNoCodigo: v } = await import("../motor/index.js");
+  const um = { volume_l: 1 }, seis = { unidades: 6, volume_l: 6 };
+  assert.deepEqual([v(seis, um), v(seis, seis), v(um, um), v(um, seis)], [6, 1, 1, 0]);
+  assert.equal(v({ volume_l: 2 }, um), 0, "uma garrafa de 2 L não são duas de 1 L");
+  assert.equal(v({ unidades: 12 }, { unidades: 6 }), 0);
+  assert.equal(v(null, um), null);
+  assert.equal(v({ unidades: 12, volume_l: 3 }, { unidades: 6, volume_l: 1.5 }), 2);
+});

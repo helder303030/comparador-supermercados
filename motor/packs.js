@@ -46,3 +46,17 @@ export function packsDe(ofertas, metrica, max = 5) {
   }
   return grupos.sort((a, b) => b.vezes - a.vezes || a.n - b.n).slice(0, max).map((g) => unidadePack(g.n, g.cada, metrica));
 }
+
+/**
+ * O pack e a unidade têm códigos de barras diferentes. Quantos artigos destes (`oferta`) traz a embalagem confirmada para um
+ * código: 6 se o código é do pack de 6 e a loja só tem o pacote solto, 1 se é igual, 0 se não é a mesma, null se não dá para comparar.
+ */
+export function vezesNoCodigo(doCodigo, oferta) {
+  const k = ["volume_l", "peso_kg", "rolos", "doses", "unidades"].find((x) => doCodigo?.[x] > 0 && oferta?.[x] > 0);
+  if (!k) return null;
+  const r = doCodigo[k] / oferta[k];
+  const n = Math.round(r);
+  if (n < 1 || Math.abs(r / n - 1) > 0.05) return 0;
+  // Uma garrafa de 2 L não são duas de 1 L.
+  return n === 1 || (/_/.test(k) && doCodigo.unidades === n * (oferta.unidades || 1)) ? n : 0;
+}

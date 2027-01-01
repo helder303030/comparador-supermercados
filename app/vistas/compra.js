@@ -1,14 +1,15 @@
 // Na loja: confirmar preço, peso e quantidade de cada artigo, juntar o que não estava no plano e ler códigos de barras.
 import { ofertaNaHora } from "../na-hora.js";
-import { html, euro, numero, hoje, lerNumero, nomeCompleto, tamanho, uid } from "../util.js";
+import { html, euro, numero, hoje, lerNumero, nomeCompleto, semAcentos, tamanho, uid } from "../util.js";
 import { estado, alterar, loja, produto, chaveItem, gravarOferta } from "../estado.js";
 import { abrirDialogo, campo, visto, valorNumero, toast } from "../dialogos.js";
 import { automaticas, ofertas, ofertaPorId, lidos, artigoDoCodigo, nomeDoCodigo, marcaPropriaDoCodigo, carregarArtigos, carregarNomes, todosArtigos } from "../precos.js";
 import { calculo, comComprados } from "../calculo.js";
 import { chaveOrigem, vigiarImagens } from "../imagem.js";
+import { encurtarAte } from "../leitura.js";
 import { lerCodigoDeBarras } from "./leitor.js";
 import { marcarComprado } from "./onde.js";
-import { calcularLoja, comExtras, codigoSemPeso, tipoDaEtiqueta, corrigirPreco, emMetrica, lerCodigo, maisBaratos, perfilAtivo, pesar, pesavel, precoDe, precoPorKg, semCompra, sugerir } from "../../motor/index.js";
+import { calcularLoja, comExtras, codigoSemPeso, tipoDaEtiqueta, corrigirPreco, emMetrica, lerCodigo, maisBaratos, perfilAtivo, pesar, pesavel, precoDe, precoPorKg, semCompra, sugerir, vezesNoCodigo } from "../../motor/index.js";
 import { reconhecer } from "../../motor/regras.js";
 
 const CAMPO = { kg: "peso_kg", L: "volume_l", dose: "doses", rolo: "rolos", un: "unidades" };
@@ -96,6 +97,9 @@ export function formArtigo({ lojaId, item = null, oferta = null, k = null, n = 1
     const r = i.oferta && mesmoArtigo(i.oferta) ? riscadoDe(estado, i) : [];
     return r.length === 1 && r[0].startsWith(`${lojaId}|`) && estado.riscados[r[0]] === true;
   })) || null;
+  // O código é de um pack e a loja só tem o artigo solto: cada leitura são os que o pack traz.
+  const doCodigo = lido && !etiqueta ? estado.db.codigos.find((x) => x.id === lerCodigo(codigo, lojaId).id)?.embalagem : null;
+  const vezes = (oferta && !peso && vezesNoCodigo(doCodigo, oferta.embalagem)) || 1;
   const levava = jaVai ? embalagensDe(jaVai) : 0;
   const escolher = !k && (daLista || jaVai || oferta?.produto_id);
   const comMedida = !oferta && p && p.metrica;
@@ -106,11 +110,11 @@ export function formArtigo({ lojaId, item = null, oferta = null, k = null, n = 1
   const precoIni = oferta ? (peso ? precoPorKg(oferta) : precoDe(oferta)) : null;
   /** Embalagens deste artigo para a quantidade que está na lista. */
   const pedidas = () => embalagensDe({ ...semCompra(daLista), oferta: { ...oferta, produto_id: daLista.produto_id, variante: daLista.variante ?? null } });
-  const doPlano = item?.real?.n ?? (peso ? 1 : !k && daLista && oferta ? pedidas() : Math.max(1, Math.round(n)));
-  const quantos = jaVai ? levava + 1 : escolher && jaNoCarrinho ? 1 : doPlano;
+  const doPlano = item?.real?.n ?? (peso ? 1 : !k && daLista && oferta ? Math.max(vezes, pedidas()) : Math.max(vezes, Math.round(n)));
+  const quantos = jaVai ? levava + vezes : escolher && jaNoCarrinho ? vezes : doPlano;
   // A primeira opção é sempre pôr no carrinho: somar ao que já lá está, riscar o da lista ou juntar um que não estava nela.
   const modos = !escolher ? [] : [
-    jaVai ? ["mais-um", "Colocar no carrinho", `Já tens ${numero(levava)} no carrinho. Passas a ter ${numero(levava + 1)}`]
+    jaVai ? ["mais-um", "Colocar no carrinho", `Já tens ${numero(levava)} no carrinho. Passas a ter ${numero(levava + vezes)}`]
       : daLista && !jaNoCarrinho ? ["lista", "Colocar no carrinho", "Está na lista: fica riscado, com este artigo e este preço"]
         : ["mais", "Colocar no carrinho", jaNoCarrinho ? "O da lista já está no carrinho. Este conta à parte" : "Não está na lista. Conta só nesta compra"],
     ...(jaVai || (daLista && !jaNoCarrinho) ? [["mais", "É um artigo a mais", "Conta à parte, só nesta compra"]] : []),
@@ -194,7 +198,8 @@ export function formArtigo({ lojaId, item = null, oferta = null, k = null, n = 1
         ${modos.map(([v, t, a], i) => op(v, t, a, i === 0))}</fieldset>` : ""}
       ${etiqueta ? html`<fieldset class="modos" data-balanca><legend>Qual destes está escrito na etiqueta?</legend><div class="chips">
         <button type="button" class="chip" data-etiqueta="kg">Peso ${etiqueta.kg.toFixed(3).replace(".", ",")} kg</button><button type="button" class="chip" data-etiqueta="valor">Total ${euro(etiqueta.valor)}</button><button type="button" class="chip" data-etiqueta="nenhum">Nenhum</button></div></fieldset>` : ""}
-      ${campo(peso ? "Preço por kg na etiqueta" : "Preço na etiqueta", "preco", precoIni, { tipo: "numero", sufixo: "€", ajuda: oferta ? "Se for diferente, escreve o que está na prateleira" : "" })}
+      ${vezes > 1 ? html`<p class="nota">Este código é do pack de ${vezes}. No ${loja(lojaId).nome} só conheço o artigo solto, por isso conto ${vezes}. Confirma o total com o preço do pack.</p>` : ""}
+      ${campo(peso ? "Preço por kg na etiqueta" : vezes > 1 ? "Preço de cada um" : "Preço na etiqueta", "preco", precoIni, { tipo: "numero", sufixo: "€", ajuda: oferta ? "Se for diferente, escreve o que está na prateleira" : "" })}
       ${oferta ? html`<div data-promo hidden>${visto("É uma promoção", "promocao", false, { ajuda: "O preço normal fica guardado" })}</div>` : ""}
       ${!oferta && (!p || p.metrica === "kg" || etiqueta) ? visto("É vendido ao peso", "a_peso", !!etiqueta, { ajuda: "O preço é por kg" }) : ""}
       ${comMedida && p.metrica !== "un" ? campo("Quanto traz cada embalagem", "conteudo", (item && emMetrica(item)) || 1, { tipo: "numero", sufixo: POR[p.metrica], se: p.metrica === "kg" || etiqueta ? "a_peso=false" : undefined }) : ""}
@@ -244,7 +249,7 @@ export function formArtigo({ lojaId, item = null, oferta = null, k = null, n = 1
         if (["kg", "valor"].includes(ev.target.name)) ultimo = ev.target.name;
         if (["kg", "valor", "preco"].includes(ev.target.name)) acertar();
         if (ev.target.name === "n") mexido = true;
-        if (ev.target.name === "modo" && f.n && !mexido) f.n.value = f.modo.value === "lista" ? doPlano : f.modo.value === "mais-um" ? levava + 1 : 1;
+        if (ev.target.name === "modo" && f.n && !mexido) f.n.value = f.modo.value === "lista" ? doPlano : f.modo.value === "mais-um" ? levava + vezes : vezes;
         mostrar();
       });
       form.addEventListener("click", async (ev) => {
@@ -311,11 +316,12 @@ async function identificar(codigo, lojaId) {
   const c = estado.db.codigos.find((x) => x.id === id);
   // Se noutro artigo desta loja a etiqueta traz o valor (ou o peso), nesta também.
   const tipo = c?.tipo ?? (etiqueta && estado.db.codigos.find((x) => x.tipo && x.id.startsWith(`${id.slice(0, lojaId.length + 3)}`))?.tipo) ?? (etiqueta && tipoDaEtiqueta(codigo, lojaId)) ?? null;
-  if (c?.em?.[lojaId]) return formArtigo({ lojaId, oferta: await ofertaNaHora(await atualizada(c.em[lojaId], codigo, lojaId)), codigo, etiqueta, tipo });
+  // Um preço guardado de outro tamanho (o da unidade e não o do pack) não serve para este código.
+  if (c?.em?.[lojaId] && (etiqueta || vezesNoCodigo(c.embalagem, c.em[lojaId].embalagem) !== 0)) return formArtigo({ lojaId, oferta: await ofertaNaHora(await atualizada(c.em[lojaId], codigo, lojaId)), codigo, etiqueta, tipo });
   const a = !etiqueta ? await artigoDoCodigo(codigo) : lojaId === "auchan" ? await artigoDoCodigo(codigoSemPeso(codigo)).catch(() => null) : null;
   if (a && lojaId === "auchan") return formArtigo({ lojaId, oferta: await ofertaNaHora(ofertaDoArtigo(a)), codigo, etiqueta, tipo });
   const f = etiqueta || a?.nome || c?.nome ? null : await nomeDoCodigo(codigo);
-  escolherArtigo(lojaId, { codigo, etiqueta, tipo, conhecido: a?.nome ?? c?.nome ?? ([f?.nome, f?.marca].filter(Boolean).join(" · ") || null), propria: a || c?.nome || etiqueta ? null : marcaPropriaDoCodigo(codigo, f), produto_id: c?.produto_id ?? (a && ofertaDoArtigo(a).produto_id) ?? null, falhou });
+  escolherArtigo(lojaId, { codigo, etiqueta, tipo, embalagem: etiqueta ? null : c?.embalagem ?? a?.embalagem ?? null, marca: c?.marca ?? "", conhecido: a?.nome ?? c?.nome ?? ([f?.nome, f?.marca].filter(Boolean).join(" · ") || null), propria: a || c?.nome || etiqueta ? null : marcaPropriaDoCodigo(codigo, f), produto_id: c?.produto_id ?? (a && ofertaDoArtigo(a).produto_id) ?? null, falhou });
 }
 
 /** Com etiqueta da balança, o que se leva é ao peso, mesmo que as contas contassem com a embalagem. Sem preço ao peso, escreve-se o da etiqueta. */
@@ -323,26 +329,32 @@ const aoPeso = ({ item, oferta }, lojaId) => (pesavel(oferta) ? oferta : ofertas
   .filter((o) => o.loja === lojaId && pesavel(o) && o.produto_id === item.produto_id && (o.variante ?? null) === (item.variante ?? null)).sort((a, b) => precoPorKg(a) - precoPorKg(b))[0] ?? null);
 
 /** Escolher o artigo pelo nome: para juntar um fora do plano, ou para ensinar um código novo. */
-function escolherArtigo(lojaId, { codigo = null, etiqueta = null, tipo = null, conhecido = null, produto_id = null, propria = null, falhou = false } = {}) {
+function escolherArtigo(lojaId, { codigo = null, etiqueta = null, tipo = null, conhecido = null, produto_id = null, propria = null, falhou = false, embalagem = null, marca = "" } = {}) {
   const nomeLoja = loja(lojaId).nome;
   const daLoja = () => [...todosArtigos().filter((a) => a.loja === lojaId),
     ...estado.db.ofertas.filter((o) => o.loja === lojaId && !o.corrige && !lidos.lojas[lojaId]?.lido && produto(o.produto_id)).map((o) => ({ ...o, nome: o.nome || nomeCompleto(produto(o.produto_id), o.variante) }))];
   let mostrados = [];
   const ladrilho = (x, i) => html`<li><button type="button" class="ladrilho sugestao" data-i="${i}">${foto(x.oferta)}<span class="nome">${x.nome}</span>${x.nota ? html`<small>${x.nota}</small>` : ""}<b>${x.oferta ? html`${euro(precoDe(x.oferta))}${x.oferta.a_peso ? "/kg" : ""}` : "sem preço"}</b></button></li>`;
+  /** Sabendo o tamanho do código, só servem os artigos iguais, ou o solto se o código for do pack. */
+  const serve = (o) => !embalagem || !o || vezesNoCodigo(embalagem, o.embalagem) !== 0;
+  /** Os artigos desta loja com o nome e o tamanho que o código já tem; primeiro os da marca e os do tamanho exato. */
+  const daMarca = (a) => !!marca && semAcentos(`${a.marca} ${a.nome}`).includes(semAcentos(marca));
+  const conhecidos = () => (embalagem && conhecido ? encurtarAte(conhecido, (t) => sugerir(daLoja(), t, 60).filter((a) => vezesNoCodigo(embalagem, a.embalagem) > 0))
+    .sort((a, b) => daMarca(b) - daMarca(a) || vezesNoCodigo(embalagem, a.embalagem) - vezesNoCodigo(embalagem, b.embalagem)).slice(0, 6) : []);
   /** O que falta apanhar da lista nesta loja, que é o mais provável quando se lê um código. */
   const planeados = () => {
     const r = calculo.resultado;
     const aqui = new Set((r?.divisao.lojas.find((x) => x.loja === lojaId)?.linhas ?? []).map((x) => chaveItem(x)));
     const com = (r?.lojas.find((x) => x.loja === lojaId)?.linhas ?? []).map((x) => ({ item: estado.lista.find((i) => chaveItem(i) === chaveItem(x)), oferta: ofertaPorId(x.oferta_id), n: x.embalagens }));
     const sem = (r?.pendentes.find((x) => x.loja === lojaId)?.itens ?? []).map((i) => ({ item: estado.lista.find((x) => chaveItem(x) === chaveItem(i)), oferta: null, n: 1 }));
-    return [...com, ...sem].filter((x) => x.item && !riscadoDe(estado, x.item).length)
+    return [...com, ...sem].filter((x) => x.item && !riscadoDe(estado, x.item).length && serve(x.oferta))
       .map((x) => ({ ...x, nome: nomeCompleto(produto(x.item.produto_id), x.item.variante), nota: [x.oferta?.nome, tamanho(x.oferta?.embalagem, x.oferta?.a_peso)].filter(Boolean).join(" · "),
         primeiro: (x.item.produto_id === produto_id) * 4 + (!!etiqueta && pesavel(x.oferta)) * 2 + aqui.has(chaveItem(x.item)) }))
       .sort((a, b) => b.primeiro - a.primeiro);
   };
   abrirDialogo({
     titulo: codigo ? "Que artigo é este?" : `Juntar artigo · ${nomeLoja}`,
-    corpo: html`${codigo ? html`<p class="nota">${conhecido ? html`Este código é de <b>${conhecido}</b>, mas ainda não sei o preço no ${nomeLoja}.` : "Ainda não conheço este código."} Escolhe o artigo uma vez e fica guardado para as próximas.</p>` : ""}
+    corpo: html`${codigo ? html`<p class="nota">${conhecido ? html`Este código é de <b>${conhecido}${embalagem ? ` · ${tamanho(embalagem)}` : ""}</b>, mas ainda não sei o preço no ${nomeLoja}.` : "Ainda não conheço este código."} Escolhe o artigo uma vez e fica guardado para as próximas.${embalagem ? "" : " O pack e a unidade têm códigos diferentes: escolhe o do tamanho que tens na mão."}</p>` : ""}
       ${propria && propria.loja !== lojaId ? html`<p class="nota">Este código é de marca própria do ${loja(propria.loja).nome}.</p>` : ""}
       ${falhou ? html`<p class="alerta">Sem internet: só posso mostrar o que já estava neste telemóvel.</p>` : ""}
       <label class="campo"><span>Nome do artigo</span><input type="search" name="termo" autocomplete="off" placeholder="Ex.: iogurte grego" value=""></label>
@@ -355,7 +367,7 @@ function escolherArtigo(lojaId, { codigo = null, etiqueta = null, tipo = null, c
         const t = form.elements.termo.value.trim();
         mostrados = t.length > 1 ? (etiqueta ? sugerir(daLoja(), t, 40).sort((a, b) => pesavel(b) - pesavel(a)).slice(0, 18) : sugerir(daLoja(), t, 18)).map((a) => ({ oferta: a, nome: a.nome, nota: [a.marca, tamanho(a.embalagem, a.a_peso)].filter(Boolean).join(" · ") })) : codigo ? planeados() : [];
         // Marca própria desta loja: os artigos dela que podem ser este vêm primeiro.
-        const estes = t.length > 1 || propria?.loja !== lojaId ? [] : propria.artigos().map((a) => ({ oferta: a, nome: a.nome, nota: tamanho(a.embalagem, a.a_peso) }));
+        const estes = t.length > 1 ? [] : (propria?.loja === lojaId ? propria.artigos() : conhecidos()).map((a) => ({ oferta: a, nome: a.nome, nota: [propria ? "" : a.marca, tamanho(a.embalagem, a.a_peso)].filter(Boolean).join(" · ") }));
         const resto = mostrados;
         mostrados = [...estes, ...resto];
         caixa.innerHTML = mostrados.length ? html`${estes.length ? html`<h3>É ${estes.length > 1 ? "algum destes" : "este"}?</h3><ul class="ladrilhos">${estes.map(ladrilho)}</ul>` : ""}
