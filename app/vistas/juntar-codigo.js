@@ -46,7 +46,8 @@ async function identificar(codigo, so) {
   escolher(codigo, nota, f?.nome ?? "", propria, so);
 }
 /** Só no Catálogo: que produto é este código, sem compras pelo meio. */
-const confirmar = (x) => confirmarCodigo({ ...x, procurar: (t, marca, p) => escolher(x.codigo, "Procura pelo nome e escolhe o produto que tens na mão.", t, marcaPropriaDoCodigo(x.codigo, { nome: t, marcas: [marca].filter(Boolean) }), { p }), lerOutro: () => ler(true) });
+const confirmar = (x) => confirmarCodigo({ ...x, sugestoes: (t, l) => [...daApp(t).slice(0, 4).map((p) => ({ p })), ...dasLojas(t, l).map((a) => ({ a }))], ladrilho,
+  carregar: () => Promise.allSettled([carregarArtigos(), carregarNomes()]), escolherArtigo: (a) => comArtigo(x.codigo, a, { p: null }), procurar: (t, marca, p) => escolher(x.codigo, "Procura pelo nome e escolhe o produto que tens na mão.", t, marcaPropriaDoCodigo(x.codigo, { nome: t, marcas: [marca].filter(Boolean) }), { p }), lerOutro: () => ler(true) });
 export function comArtigo(codigo, a, so = false) {
   const o = ofertaDoArtigo(a);
   // Já se tinha escolhido "só este artigo": volta a esse.
@@ -64,20 +65,21 @@ export function comArtigo(codigo, a, so = false) {
   formJuntar({ codigo, p: produto(o.produto_id) ?? null, variante: o.variante, artigo: o });
 }
 
+/** Produtos da app com este nome. */
+function daApp(t) {
+  const alvo = semAcentos(t).split(/\s+/);
+  // "Água de Nascente" é a "Água lisa" da app: as regras do catálogo conhecem os outros nomes.
+  const outros = new Set(reconhecerNome(t).map((x) => x.id ?? x.produto_id));
+  return estado.db.produtos.filter((p) => outros.has(p.id) || alvo.every((x) => semAcentos(`${p.nome} ${p.variantes.join(" ")}`).includes(x)))
+    .sort((a, b) => semAcentos(b.nome).startsWith(alvo[0]) - semAcentos(a.nome).startsWith(alvo[0])).slice(0, 6);
+}
+/** Artigos das lojas com este nome. Sabendo de que loja é a marca, os dela aparecem primeiro. */
+const dasLojas = (t, l) => (l ? [...sugerir(todosArtigos().filter((a) => a.loja === l), t, 8), ...sugerir(todosArtigos().filter((a) => a.loja !== l), t, 4)] : sugerir(todosArtigos(), t, 12));
+const ladrilho = ({ p, a }, i) => html`<li><button type="button" class="ladrilho sugestao" data-i="${i}">${p ? "" : foto(a)}<span class="nome">${p ? p.nome : a.nome}</span>
+          <small>${p ? "Já está na app" : [loja(a.loja).nome, tamanho(a.embalagem, a.a_peso)].filter(Boolean).join(" · ")}</small>${a ? html`<b>${euro(a.preco_imediato ?? a.preco_normal)}</b>` : ""}</button></li>`;
 /** Escolher pelo nome, entre os produtos da app e os artigos das lojas. */
 function escolher(codigo, nota, palpite = "", propria = null, so = false) {
   let mostrados = [];
-  const daApp = (t) => {
-    const alvo = semAcentos(t).split(/\s+/);
-    // "Água de Nascente" é a "Água lisa" da app: as regras do catálogo conhecem os outros nomes.
-    const outros = new Set(reconhecerNome(t).map((x) => x.id ?? x.produto_id));
-    return estado.db.produtos.filter((p) => outros.has(p.id) || alvo.every((x) => semAcentos(`${p.nome} ${p.variantes.join(" ")}`).includes(x)))
-      .sort((a, b) => semAcentos(b.nome).startsWith(alvo[0]) - semAcentos(a.nome).startsWith(alvo[0])).slice(0, 6);
-  };
-  // Sabendo de que loja é a marca, os artigos dela aparecem primeiro.
-  const dasLojas = (t) => (propria ? [...sugerir(todosArtigos().filter((a) => a.loja === propria.loja), t, 8), ...sugerir(todosArtigos().filter((a) => a.loja !== propria.loja), t, 4)] : sugerir(todosArtigos(), t, 12));
-  const ladrilho = ({ p, a }, i) => html`<li><button type="button" class="ladrilho sugestao" data-i="${i}">${p ? "" : foto(a)}<span class="nome">${p ? p.nome : a.nome}</span>
-          <small>${p ? "Já está na app" : [loja(a.loja).nome, tamanho(a.embalagem, a.a_peso)].filter(Boolean).join(" · ")}</small>${a ? html`<b>${euro(a.preco_imediato ?? a.preco_normal)}</b>` : ""}</button></li>`;
   abrirDialogo({
     titulo: "Que produto é este?",
     corpo: html`<p class="nota">${nota}</p>
@@ -90,7 +92,7 @@ function escolher(codigo, nota, palpite = "", propria = null, so = false) {
         // O nome que veio de fora raramente é igual: encurta-se até haver o que mostrar.
         const ver = (f) => (t.length < 2 ? [] : t === palpite ? encurtarAte(t, f) : f(t));
         const estes = propria && t === palpite ? propria.artigos().map((a) => ({ a })) : [];
-        const outros = [...ver(daApp).map((p) => ({ p })), ...ver(dasLojas).filter((a) => !estes.some((x) => x.a.loja === a.loja && x.a.id === a.id)).map((a) => ({ a }))];
+        const outros = [...ver(daApp).map((p) => ({ p })), ...ver((x) => dasLojas(x, propria?.loja)).filter((a) => !estes.some((x) => x.a.loja === a.loja && x.a.id === a.id)).map((a) => ({ a }))];
         mostrados = [...estes, ...outros];
         form.querySelector("[data-lista]").innerHTML = mostrados.length ? html`${estes.length ? html`<h3>Marca própria do ${loja(propria.loja).nome}: é ${estes.length > 1 ? "algum destes" : "este"}?</h3><ul class="ladrilhos">${estes.map(ladrilho)}</ul>${outros.length ? html`<h3>Ou outro</h3>` : ""}` : ""}
           <ul class="ladrilhos">${outros.map((x, k) => ladrilho(x, estes.length + k))}</ul>` : t.length > 1 ? html`<p class="nota">Não encontrei esse nome. Escreve o que é (água, arroz, leite), sem a marca.</p>` : "";

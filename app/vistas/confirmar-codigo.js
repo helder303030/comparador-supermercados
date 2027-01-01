@@ -24,8 +24,9 @@ export function novoProduto(e, nome, dados) {
 const UNIDADES = [["g", "g"], ["kg", "kg"], ["ml", "ml"], ["cl", "cl"], ["L", "L"], ["un", "unidades"], ["dose", "doses"], ["rolo", "rolos"], ["peso", "vendido a peso"]];
 export const resumoDoCodigo = (c) => [c.nome, c.marca, tamanho(c.embalagem, c.a_peso), c.propria && `marca própria do ${loja(c.propria).nome}`].filter(Boolean).join(" · ");
 
-/** `artigo`: o que se sabe deste código; `daLoja`: de que loja é a marca própria. `procurar` e `lerOutro` voltam aos ecrãs anteriores. */
-export function confirmarCodigo({ codigo, artigo = {}, p = null, variante = null, daLoja = null, nota = "", procurar, lerOutro }) {
+/** `artigo`: o que se sabe deste código; `daLoja`: de que loja é a marca própria. `procurar` e `lerOutro` voltam aos ecrãs anteriores.
+ * `sugestoes(texto, loja)`: produtos da app e artigos das lojas com esse nome, enquanto se escreve. */
+export function confirmarCodigo({ codigo, artigo = {}, p = null, variante = null, daLoja = null, nota = "", procurar, lerOutro, sugestoes = () => [], ladrilho, carregar = async () => {}, escolherArtigo }) {
   const guardado = estado.db.codigos.find((x) => x.id === codigo);
   const propria0 = daLoja ?? (artigo.loja && eMarcaPropria({ loja: artigo.loja, marca: artigo.marca }) ? artigo.loja : "");
   const partes = partesDaEmbalagem(artigo.embalagem, artigo.a_peso);
@@ -45,6 +46,7 @@ export function confirmarCodigo({ codigo, artigo = {}, p = null, variante = null
       ${guardado?.confirmado ? html`<p class="nota">✓ Já confirmado em ${dataPt(guardado.confirmado)}.</p>` : nota ? html`<p class="nota">${nota}</p>` : ""}
       <p class="nota">Compara com a embalagem que tens na mão e corrige o que não bater certo.</p>
       ${campo("Produto", "nome", artigo.nome ?? "")}
+      <div data-sugestoes></div>
       ${campo("Marca", "marca", artigo.marca ?? "")}
       ${escolha("É marca própria?", "propria", [["", "Não, vende-se em vários supermercados"], ...estado.db.lojas.map((l) => [l.id, `Sim, do ${l.nome}`])], propria0)}
       <div class="lado">${campo("Tamanho", "valor", partes.valor ?? "", { tipo: "numero" })}${escolha("Em", "unidade", UNIDADES, partes.unidade)}</div>
@@ -57,6 +59,30 @@ export function confirmarCodigo({ codigo, artigo = {}, p = null, variante = null
       vigiarImagens(form);
       form.querySelector("[data-outro]").addEventListener("click", () => { outro = true; form.querySelector("[type=submit]").click(); });
       form.querySelector("[data-procurar]").addEventListener("click", () => { j.fechar(); procurar(form.elements.nome.value.trim(), form.elements.marca.value.trim(), artigo.loja ? null : p); });
+      // Enquanto se escreve o nome, sugere o que já existe na app e nas lojas.
+      const caixa = form.querySelector("[data-sugestoes]");
+      let vistos = [];
+      let escrito = false;
+      const sugerirNome = () => {
+        const t = form.elements.nome.value.trim();
+        vistos = escrito && t.length > 1 ? sugestoes(t, form.elements.propria.value) : [];
+        caixa.innerHTML = vistos.length ? html`<h3>É algum destes?</h3><ul class="ladrilhos">${vistos.map(ladrilho)}</ul><button type="button" class="btn largo" data-nenhum>Nenhum destes</button>` : "";
+      };
+      form.elements.nome.addEventListener("input", () => { escrito = true; sugerirNome(); });
+      form.elements.propria.addEventListener("change", sugerirNome);
+      caixa.addEventListener("click", (ev) => {
+        const x = vistos[ev.target.closest("[data-i]")?.dataset.i];
+        if (!x && !ev.target.closest("[data-nenhum]")) return;
+        escrito = false;
+        if (x?.a) { j.fechar(); return escolherArtigo(x.a); }
+        if (x) {
+          form.elements.nome.value = x.p.nome;
+          form.elements.existente.value = x.p.id;
+          form.querySelector("[data-tipo]").innerHTML = String(tipos(x.p.id));
+        }
+        sugerirNome();
+      });
+      carregar().then(() => { if (form.isConnected) sugerirNome(); });
       form.elements.existente.addEventListener("change", (ev) => { form.querySelector("[data-tipo]").innerHTML = String(tipos(ev.target.value)); });
     },
     guardar: (f) => {
