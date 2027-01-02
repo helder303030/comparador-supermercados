@@ -1,0 +1,95 @@
+// O equivalente de marca própria: a "Cebola aos Cubos" do Pingo Doce é a "Cebola Picada" do Auchan.
+// Só entre marcas das lojas, com o mesmo tamanho e sem nenhuma palavra que conte a mais de um dos lados.
+import { aguaLisa, palavras, raiz } from "./procura.js";
+import { eMarcaPropria, MARCAS_PROPRIAS, tipoDoOvo } from "./escolhas.js";
+import { conteudo, mesma, tiposDe } from "./mesmo-artigo.js";
+
+const limpo = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+const lista = (t) => t.split(" ").map(raiz);
+// Embalagens e maneiras de dizer. Aqui "bolacha", "sumo" ou "molho" contam sempre: sem a marca, o nome é tudo o que se sabe.
+const SEM_PESO = new Set(lista("a o as os ao aos na no nas nos ou por p c s un uni unid unidade unidades kg g gr grs l lt lts litro ml cl emb embalagem embalado embalada pack multipack saco saqueta pacote frasco lata garrafa boiao bisnaga tetra brick vacuo uht ge lavado lavada selecionado selecionada congelado congelada ultracongelado ultracongelada aroma sabor formato msc essencial sticks riscado riscada marinho galinha galinhas classe aprox aproximadamente granel balcao"));
+const IGUAIS = Object.fromEntries(Object.entries({ choco: "chocolate", chocolates: "chocolate", spaghetti: "esparguete", espirais: "fusilli", hamburgueres: "hamburguer", proteico: "proteina", proteica: "proteina", novilho: "vaca", bovino: "vaca", cubos: "picado", picada: "picado", frutas: "fruta", frutos: "fruta", lava: "detergente", mozzarela: "mozarela", mozzarella: "mozarela", mozarella: "mozarela" }).map(([k, v]) => [raiz(k), raiz(v)]));
+const MASSAS = new Set(lista("conchas conchinhas macarronete macarrao esparguete fusilli penne lacos cotovelos cotovelinhos tagliatelle fettuccine rigatoni farfalle aletria letras estrelinhas pevide bucatini linguine tortiglioni"));
+// Gamas que uma loja escreve no nome e que não dizem nada do produto.
+const GAMAS = /\b((as )?nossas planicies|cultivamos o bom|pingo doce|auchan|continente|a nossa|o nosso|os nossos|as nossas)\b/g;
+
+const memoria = new WeakMap();
+function ler(a) {
+  if (memoria.has(a)) return memoria.get(a);
+  const nome = (aguaLisa(a.nome) ?? limpo(a.nome)).replace(GAMAS, " ");
+  const gama = new Set((MARCAS_PROPRIAS[a.loja] ?? []).filter((m) => limpo(m) === limpo(a.marca)).flatMap((m) => palavras(m).map(raiz)));
+  let w = [...new Set(palavras(nome).filter((p) => !/\d/.test(p) && p.length > 1).map(raiz).map((p) => IGUAIS[p] ?? p))].filter((p) => !gama.has(p));
+  if (w.some((p) => MASSAS.has(p))) w = w.filter((p) => p !== "massa");
+  // O feijão em lata é sempre cozido; o leite condensado, só às vezes.
+  if (/\b(feijao|grao|lentilhas)\b/.test(nome)) w = w.filter((p) => p !== "cozido");
+  if (/\bmilho doce\b/.test(nome)) w = w.filter((p) => p !== raiz("grao"));
+  if (/^gelatina\b/.test(nome.trim())) w = w.filter((p) => p !== "po");
+  if (/\bcream cracker/.test(nome)) w = w.filter((p) => p !== raiz("bolacha"));
+  const congelado = /(^|[/-])(ultra)?congelad[oa]s?[/-]/.test(a.url ?? "") || /congelad/.test(nome.replace(/descongelad/g, ""));
+  const r = { palavras: w.filter((p) => !SEM_PESO.has(p)),
+    tipos: [...new Set([...tiposDe(a), ...(congelado ? ["congelado"] : []), ...(/ovos?\b/.test(nome) ? [tipoDoOvo(a), nome.match(/\b(m ?\/ ?l|xl|[sml])\b(?! ?\d)/)?.[1]] : []),
+      ...(/\/animais\/|activpet|kitty/i.test(`${a.url} ${a.marca}`) ? ["animais"] : []),
+      ...[...nome.matchAll(/(?:\bsem|\bs\/|\b0%) ?([a-z]{3,})/g)].map((m) => `sem ${raiz(m[1])}`)])].sort().join(),
+    // Nos sacos do lixo, os litros são o tamanho do saco.
+    numeros: /\bsacos?\b.*\blixo\b/.test(nome) ? nome.match(/(\d+) ?l/)?.[1] ?? "" : [...nome.replace(/\d+([.,]\d+)?\s*(\(|x|\*|kg|gr?s?|lt?s?|ml|cl|un[a-z]*|doses?|rolos?|m|metros|folhas|saquetas|capsulas)\b.*$/, "").matchAll(/\bt ?\d\+?|\d+([.,]\d+)?/g)].map((m) => m[0].replace(/\s/g, "").replace(",", ".")).sort().join() };
+  memoria.set(a, r);
+  return r;
+}
+const pesos = (a) => (a.a_peso ? [] : [a.embalagem?.peso_escorrido_kg, a.embalagem?.peso_kg].filter((x) => x > 0));
+const propria = new WeakMap();
+export function eDaLoja(a) {
+  if (!propria.has(a)) propria.set(a, eMarcaPropria(a));
+  return propria.get(a);
+}
+/** Com o dobro do preço não é o mesmo: frango assado e frango cru, balde e balde com espremedor. */
+const precoPerto = (a, b) => Math.max(a.preco_normal, b.preco_normal) < 2 * Math.min(a.preco_normal, b.preco_normal);
+function mesmoTamanho(a, b) {
+  const [x, y] = [conteudo(a), conteudo(b)];
+  for (const m of ["un", "rolo", "dose"]) if (x[m] > 1 && y[m] > 1 && Math.abs(x[m] / y[m] - 1) > 0.1) return false;
+  // As conservas ora dizem o peso total, ora o escorrido.
+  // Com um só peso escrito, quase sempre é o escorrido: "520 g" é a lata de 820 (520) g, e não o frasco de 540 (400) g.
+  const perto = (p, q) => p > 0 && q > 0 && Math.abs(p / q - 1) <= 0.1;
+  const [p, q] = [pesos(a), pesos(b)];
+  if (perto(p[0], q[0])) return 2;
+  if (p.some((i) => q.some((j) => perto(i, j)))) return 1;
+  const m = ["L", "kg", "dose", "rolo", "m", "un"].find((k) => x[k] > 0 && y[k] > 0);
+  return m ? m !== "kg" && Math.abs(x[m] / y[m] - 1) <= 0.1 && 2 : !!a.a_peso && !!b.a_peso && 2;
+}
+const costela = (w) => /^costel/.test(w); // costela não é costeleta
+const igual = (x, y) => (costela(x) && costela(y) ? x === y : mesma(x, y));
+/** 0 se não for o equivalente; 2 se o tamanho também bater mesmo certo. */
+function grauDe(a, b) {
+  const t = eDaLoja(a) && eDaLoja(b) && precoPerto(a, b) && mesmoTamanho(a, b);
+  if (!t) return 0;
+  const [x, y] = [ler(a), ler(b)];
+  if (x.tipos !== y.tipos || x.numeros !== y.numeros || !x.palavras.length || !y.palavras.length) return 0;
+  const cabe = (p, q) => p.palavras.every((w) => q.palavras.some((z) => igual(w, z)));
+  return cabe(x, y) && cabe(y, x) ? t : 0;
+}
+/** O equivalente de marca própria em cada uma das outras lojas: { loja: artigo }. Com vários iguais, o mais barato. */
+export function marcaIgual(a, artigos, { lojas = null, fora = null } = {}) {
+  const por = {};
+  if (!eDaLoja(a)) return por;
+  const preco = (x) => x.preco_imediato ?? x.preco_normal;
+  for (const b of artigos) {
+    if (b.loja === a.loja || !(preco(b) > 0) || (lojas && !lojas(b.loja)) || fora?.has(`${b.loja}|${b.id}`)) continue;
+    const grau = grauDe(a, b);
+    if (!grau) continue;
+    const ja = por[b.loja];
+    if (!ja || (b.esgotado ? 1 : 0) - (ja.b.esgotado ? 1 : 0) < 0 || (!!ja.b.esgotado === !!b.esgotado && (grau - ja.grau || preco(ja.b) - preco(b)) > 0)) por[b.loja] = { b, grau };
+  }
+  return Object.fromEntries(Object.entries(por).map(([l, x]) => [l, x.b]));
+}
+
+/** O produto criado chama-se como este artigo da loja: "Cebola aos Cubos Congelada Pingo Doce". */
+const nomes = new WeakMap();
+const chave = (t) => [...new Set(palavras(t).filter((x) => !/\d/.test(x)).map(raiz))].sort().join(" ");
+export function mesmoNome(nome, a) {
+  if (!nomes.has(a)) nomes.set(a, chave(`${a.nome} ${a.marca ?? ""}`));
+  return nomes.get(a) === chaveDoNome(nome);
+}
+const doNome = new Map();
+function chaveDoNome(nome) {
+  if (!doNome.has(nome)) doNome.set(nome, chave(nome));
+  return doNome.get(nome);
+}

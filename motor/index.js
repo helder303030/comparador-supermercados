@@ -16,6 +16,7 @@ export { escreverPedido, lerPedido, PEDIDO_INCOMPLETO, POR_PEDIDO } from "./pedi
 export { porAtualizar, porComprar } from "./por-atualizar.js";
 export { nasLojas } from "./nas-lojas.js";
 export { equivalentes, parecenca } from "./equivalentes.js";
+export { marcaIgual } from "./marca-igual.js";
 export { completarJuntos, mesmoArtigo, talvezEste } from "./mesmo-artigo.js";
 export { emMetrica, lerPack, packDaOferta, packsDe, unidadePack, unidadeValida, vezesNoCodigo } from "./packs.js";
 export { completarEscorrido, ofertasDaMarca } from "./ofertas-lidas.js";

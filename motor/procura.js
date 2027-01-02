@@ -24,6 +24,12 @@ export function aguaLisa(nome) {
   return /^agua\b/.test(t) && t.search(AGUA) > 0 && !OUTRA_AGUA.test(t) ? `${t.replace(AGUA, " ").replace(/\s+/g, " ").trim()} lisa` : null;
 }
 
+/** Embalagem do artigo. Na polpa de tomate umas lojas dizem litros e outras quilos, e é praticamente o mesmo: ficam as duas medidas. */
+export function comPolpa({ nome, embalagem: e }) {
+  if (!e || (e.peso_kg > 0) === (e.volume_l > 0) || !/^(polpa|passata)\b.*\btomate/.test(semAcentos(nome).trim())) return e;
+  return { ...e, peso_kg: e.peso_kg ?? e.volume_l, volume_l: e.volume_l ?? e.peso_kg };
+}
+
 /** Preços do artigo por todas as medidas que a embalagem indica: { kg: 2.5, un: 0.3 }. */
 export function precosPorMedida(a) {
   const preco = a.preco_imediato ?? a.preco_normal;
@@ -121,7 +127,7 @@ export function ofertasPorNome(produtos, artigos, hoje) {
     return servem.filter((a) => (a.preco_imediato ?? a.preco_normal) > 0 && (!certas.has(a.loja) || juntos.has(`${a.loja}|${a.id}`) || eEsteMesmo(p, a))).flatMap((a) => {
       const variante = p.variantes?.length ? p.variantes.find((v) => contem(palavrasDe(a), palavras(v).map(raiz))) : null;
       if (variante === undefined) return [];
-      const embalagem = { ...a.embalagem };
+      const embalagem = { ...(juntos.has(`${a.loja}|${a.id}`) ? comPolpa(a) : a.embalagem) };
       if (p.metrica === "un" && !a.a_peso) embalagem.unidades ??= 1;
       return [{ id: `auto-${a.loja}-${a.id}-${p.id}`, loja: a.loja, produto_id: p.id, variante, marca: a.marca ?? "", nome: a.nome, data: a.lido ?? hoje, preco_normal: a.preco_normal, preco_imediato: a.preco_imediato,
         retorno_cartao: 0, embalagem, a_peso: a.a_peso, promocao_quantidade: null, esgotado: Boolean(a.esgotado), patrocinado: false, url: a.url, imagem: a.imagem ?? null, automatico: true, por_nome: true }];

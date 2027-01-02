@@ -1,7 +1,10 @@
 // O artigo igual ou mais parecido em cada uma das outras lojas, e o mais barato deles por medida.
-import { aguaLisa, palavras, precosPorMedida, raiz, semAnimais } from "./procura.js";
+import { aguaLisa, comPolpa, palavras, precosPorMedida as porMedida, raiz, semAnimais } from "./procura.js";
 import { MARCAS_PROPRIAS } from "./escolhas.js";
 import { mesmoArtigo } from "./mesmo-artigo.js";
+import { marcaIgual } from "./marca-igual.js";
+
+const precosPorMedida = (a) => porMedida({ ...a, embalagem: comPolpa(a) });
 
 const DAS_LOJAS = /^(pingo doce( .*)?|auchan( .*)?|continente( .*)?|gama|home 7|origens bio)$/;
 const RUIDO = new Set(["pack", "un", "uni", "unid", "kg", "g", "gr", "l", "lt", "cl", "ml", "emb", "embalagem", "familiar", "economico", "formato", "promocional", "poupanca", "gratis", "novo", "extra", "auchan", "pingo", "doce", "polegar", "uht", "airfryer", "forno", "ao", "a", "o", "as", "os", "no", "na", "ou", "aos", "congelado", "ultracongelado", "congelada", "ultracongelada", "floretes", "lata", "latas", "frasco", "saqueta", "sec", "seco", "seca", "ge"]);
@@ -70,7 +73,8 @@ export function equivalentes(artigo, artigos, { mesmoTamanho = false } = {}) {
   const medida = MEDIDAS.find((m) => meu[m]);
   if (!medida) return [];
   const lojas = {};
-  const certos = mesmoArtigo(artigo, artigos.filter((b) => !b.esgotado && (b.preco_imediato ?? b.preco_normal) > 0 || b.loja === artigo.loja));
+  const comPreco = artigos.filter((b) => !b.esgotado && (b.preco_imediato ?? b.preco_normal) > 0 || b.loja === artigo.loja);
+  const certos = { ...mesmoArtigo(artigo, comPreco), ...marcaIgual(artigo, comPreco) };
   for (const b of semAnimais(artigos, artigo.nome)) {
     if (b.loja === artigo.loja || b.esgotado || !((b.preco_imediato ?? b.preco_normal) > 0)) continue;
     const certo = certos[b.loja] === b;

@@ -1,7 +1,8 @@
 // O mesmo artigo de marca em lojas diferentes, embora cada uma lhe escreva o nome à sua maneira.
 // Compara marca, tamanho e as palavras que contam; as que não distinguem nada ("torrado", "UHT", "multipack") não pesam.
-import { palavras, precosPorMedida, raiz } from "./procura.js";
+import { comPolpa, palavras, precosPorMedida, raiz } from "./procura.js";
 import { MARCAS_PROPRIAS } from "./escolhas.js";
+import { eDaLoja, marcaIgual, mesmoNome } from "./marca-igual.js";
 
 const limpo = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 const lista = (t) => t.split(" ").map(raiz);
@@ -36,6 +37,7 @@ function ler(a) {
   memoria.set(a, r);
   return r;
 }
+export const tiposDe = (a) => ler(a).tipos;
 /** Uma letra a mais, a menos ou trocada. */
 function quase(x, y) {
   if (Math.abs(x.length - y.length) > 1 || Math.min(x.length, y.length) < 5) return false;
@@ -43,7 +45,7 @@ function quase(x, y) {
   while (i < x.length && x[i] === y[i]) i++;
   return x.slice(i + 1) === y.slice(i + 1) || x.slice(i) === y.slice(i + 1) || x.slice(i + 1) === y.slice(i);
 }
-function mesma(x, y) {
+export function mesma(x, y) {
   if (x === y || quase(x, y)) return true;
   const [c, l] = x.length < y.length ? [x, y] : [y, x];
   let i = 0;
@@ -62,8 +64,8 @@ function marcaComum(x, y) {
 }
 const MEDIDAS = ["dose", "rolo", "kg", "L", "m", "un"];
 const tamanhos = new WeakMap(); // primeiro o tamanho, que é só uma conta: assim quase nenhum nome tem de ser lido
-function conteudo(a) {
-  if (!tamanhos.has(a)) tamanhos.set(a, a.a_peso ? {} : Object.fromEntries(Object.entries(precosPorMedida({ embalagem: a.embalagem, preco_normal: 1 })).map(([m, v]) => [m, 1 / v])));
+export function conteudo(a) {
+  if (!tamanhos.has(a)) tamanhos.set(a, a.a_peso ? {} : Object.fromEntries(Object.entries(precosPorMedida({ embalagem: comPolpa(a), preco_normal: 1 })).map(([m, v]) => [m, 1 / v])));
   return tamanhos.get(a);
 }
 function mesmoTamanho(a, b) {
@@ -154,11 +156,14 @@ function juntar(produtos, artigos) {
   // Os criados só com o nome do artigo de uma loja ("Conchas milaneza") também têm de onde partir.
   const nomes = produtos.filter((p) => !p.artigos_juntos?.length && palavras(p.nome).length > 1).map((p) => [p.id, new RegExp(`^${limpo(p.nome).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}( [\\d(].*)?$`)]);
   if (!procurados.size && !nomes.length) return produtos;
+  const proprios = produtos.filter((p) => !p.artigos_juntos?.length && palavras(p.nome).length > 1);
   const bases = new Map();
   const porNome = new Map();
   for (const a of artigos) {
     if (procurados.has(numero(a))) bases.set(numero(a), a);
-    if (nomes.length && !ePropria(limpo(a.marca))) {
+    if (nomes.length && eDaLoja(a)) {
+      for (const p of proprios) if (mesmoNome(p.nome, a)) porNome.set(p.id, [...(porNome.get(p.id) ?? []), a]);
+    } else if (nomes.length) {
       const n = limpo(a.nome);
       for (const [id, r] of nomes) if (r.test(n)) porNome.set(id, [...(porNome.get(id) ?? []), a]);
     }
@@ -169,7 +174,7 @@ function juntar(produtos, artigos) {
     if (!de.length || de.length > 6) return p;
     const ja = new Set((p.artigos_juntos ?? []).map((n) => n.split("|")[0]));
     const fora = new Set(p.artigos_fora ?? []);
-    const novos = new Set(de.flatMap((a) => Object.values(mesmoArtigo(a, artigos, { lojas: (l) => !ja.has(l), fora })).map(numero)));
+    const novos = new Set(de.flatMap((a) => Object.values((eDaLoja(a) ? marcaIgual : mesmoArtigo)(a, artigos, { lojas: (l) => !ja.has(l), fora })).map(numero)));
     return novos.size ? { ...p, artigos_juntos: [...(p.artigos_juntos ?? []), ...novos] } : p;
   });
 }

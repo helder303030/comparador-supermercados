@@ -54,3 +54,36 @@ test("na dúvida, a app mostra os que podem ser e a pessoa escolhe", () => {
   assert.deepEqual(talvezEste(a, l, "pingo-doce").map((x) => x.id), ["2"]);
   assert.deepEqual(talvezEste(a, l, "pingo-doce", new Set(["pingo-doce|2"])), []);
 });
+test("marca própria: o equivalente da marca da outra loja conta; o que for diferente não", async () => {
+  const { marcaIgual, ofertasPorNome } = await import("../motor/index.js");
+  const gel = "https://x/pt/congelados/legumes/";
+  const l = [
+    { ...art("pingo-doce", "1", "Cebola aos Cubos Congelada", "Pingo Doce", 0.99, { peso_kg: 0.4 }), url: gel },
+    { ...art("auchan", "1", "CEBOLA AUCHAN PICADA 400G", "AUCHAN", 0.99, { peso_kg: 0.4 }), url: gel },
+    art("auchan", "2", "CEBOLA CHALOTA AUCHAN PICADA 400G", "AUCHAN", 0.9, { peso_kg: 0.4 }),
+    art("pingo-doce", "3", "Feijão Encarnado em Lata", "Pingo Doce", 1.15, { peso_kg: 0.52 }),
+    art("auchan", "3", "FEIJÃO ENCARNADO AUCHAN COZIDO 820(520)G", "AUCHAN", 1.15, { peso_kg: 0.82, peso_escorrido_kg: 0.52 }),
+    art("auchan", "4", "FEIJÃO ENCARNADO AUCHAN FRASCO 540(400)G", "AUCHAN", 0.85, { peso_kg: 0.54, peso_escorrido_kg: 0.4 }),
+    art("pingo-doce", "5", "Polpa de Tomate com Cebola e Alho", "Pingo Doce", 1.39, { volume_l: 0.5 }),
+    art("auchan", "5", "POLPA DE TOMATE AUCHAN COM CEBOLA E ALHO 500G", "AUCHAN", 1.39, { peso_kg: 0.5 }),
+    art("auchan", "6", "POLPA DE TOMATE AUCHAN 500G", "AUCHAN", 0.99, { peso_kg: 0.5 }),
+    art("pingo-doce", "7", "Azeite Virgem Extra As Nossas Planícies", "Pingo Doce", 3.65, { volume_l: 0.75 }),
+    art("auchan", "7", "AZEITE VIRGEM EXTRA AUCHAN 750 ML", "AUCHAN", 3.69, { volume_l: 0.75 }),
+    art("auchan", "8", "AZEITE VIRGEM EXTRA GALLO 750 ML", "GALLO", 2, { volume_l: 0.75 }),
+    art("pingo-doce", "9", "Costeletas de Porco", "Nosso Talho", 4.99, { peso_kg: 1 }),
+    art("auchan", "9", "COSTELA DE PORCO AUCHAN KG", "AUCHAN", 3.99, { peso_kg: 1 }),
+    art("pingo-doce", "10", "Ovos de Solo Classe L", "Pingo Doce", 3.19, { unidades: 12 }),
+    art("auchan", "10", "OVOS GALINHAS SOLO AUCHAN CLASSE M 12UN", "AUCHAN", 2.99, { unidades: 12 }),
+    art("pingo-doce", "11", "Sacos de Lixo com Atilho 100L", "Pingo Doce", 1.39, { unidades: 10 }),
+    art("auchan", "11", "SACOS DE LIXO POLEGAR COM ATILHO 30L 10UN", "POLEGAR", 0.9, { unidades: 10 }),
+  ];
+  const de = (id) => marcaIgual(l.find((a) => a.loja === "pingo-doce" && a.id === id), l).auchan?.id ?? null;
+  assert.deepEqual(["1", "3", "5", "7", "9", "10", "11"].map(de), ["1", "3", "5", "7", null, null, null]);
+  assert.equal(marcaIgual(l[1], l)["pingo-doce"].id, "1", "ao contrário também");
+  // Criado pelo nome, sem artigo escolhido, e a polpa em kg conta num produto em litros.
+  const p = (nome, x) => ({ id: "p", nome, variantes: [], metrica: "kg", ...x });
+  assert.deepEqual(completarJuntos([p("Cebola aos Cubos Congelada Pingo Doce")], l)[0].artigos_juntos, ["auchan|1"]);
+  const polpa = completarJuntos([p("Polpa de Tomate com Cebola e Alho Pingo Doce", { metrica: "L", so_juntos: true, artigos_juntos: ["pingo-doce|5"] })], l);
+  assert.equal(ofertasPorNome(polpa, l, "2027-01-02").find((o) => o.loja === "auchan").embalagem.volume_l, 0.5);
+  assert.deepEqual(completarJuntos([p("x", { artigos_juntos: ["pingo-doce|7"], artigos_fora: ["auchan|7"] })], l)[0].artigos_juntos, ["pingo-doce|7"]);
+});
