@@ -131,3 +131,11 @@ test("imagens do Continente: resposta verdadeira, pelo nome e pelo número", () 
   assert.deepEqual(lerPedido(t).artigos, []);
   assert.deepEqual(lerImagens(PEDIDO_IMAGENS), []);
 });
+test("imagens com a marca no nome: liga pelo nome, sem trocar artigos da mesma marca", () => {
+  const i = ["Massa Conchas Milaneza", "Massa Laços Farfalle Milaneza", "Cápsulas de Café Cappuccino Nescafé Dolce Gusto"].map((nome, k) => ({ n: k + 1, nome, imagem: `i${k}` }));
+  assert.equal(imagemPara(i, "Massa Conchas", null, "Milaneza"), "i0");
+  assert.equal(imagemPara(i, "Massa Laços Farfalle", null, "Milaneza"), "i1");
+  assert.equal(imagemPara(i, "Cápsulas de Café Cappuccino Dolce Gusto", null, "Nescafé Dolce Gusto"), "i2");
+  assert.equal(imagemPara(i, "Massa Esparguete", null, "Milaneza"), null);
+  assert.equal(imagemPara(i, "Massa Conchas", null, "Continente"), null, "de outra marca não serve");
+});

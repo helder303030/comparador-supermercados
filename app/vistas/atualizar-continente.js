@@ -48,7 +48,7 @@ function juntarImagens(texto) {
   if (u) try { localStorage.setItem(ULTIMA, JSON.stringify({ ...u, texto: `${u.texto}\n${imagens.map((x) => `${x.n ?? "-"} | ${x.nome} | ${x.imagem}`).join("\n")}` })); } catch { /* vê-se na mesma nos guardados */ }
   const doContinente = estado.db.ofertas.filter((o) => o.loja === "continente" && o.nome);
   const marcas = (nome) => new Set(doContinente.filter((o) => o.nome === nome).map((o) => o.marca || "")).size;
-  const novas = new Map(doContinente.flatMap((o) => { const i = imagemPara(imagens, o.nome); return i && marcas(o.nome) === 1 && i !== o.imagem ? [[o.id, i]] : []; }));
+  const novas = new Map(doContinente.flatMap((o) => { const i = imagemPara(imagens, o.nome, null, o.marca); return i && marcas(o.nome) === 1 && i !== o.imagem ? [[o.id, i]] : []; }));
   if (novas.size) alterar((e) => { for (const o of e.db.ofertas) if (novas.has(o.id)) o.imagem = novas.get(o.id); }, { contas: false });
   return imagens.length;
 }

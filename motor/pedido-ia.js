@@ -49,10 +49,13 @@ export const lerImagens = (texto) => String(texto).slice(0, 60000).split(/\r?\n/
   const imagem = imagemDe(c.slice(1).join(" | "));
   return imagem && c[0] ? [{ n, nome: c[0], imagem }] : [];
 });
-/** A imagem deste artigo: pelo nome, às vezes cortado no fim, ou pelo número, se o nome também começar igual. */
-export function imagemPara(imagens, nome, n = null) {
+/** A imagem deste artigo: pelo nome, às vezes cortado no fim ou com a marca a mais ("Massa Conchas Milaneza"), ou pelo número, se o nome também começar igual. */
+export function imagemPara(imagens, nome, n = null, marca = "") {
   const k = chave(nome);
-  const iguais = imagens.filter((x) => chave(x.nome) === k);
+  const daMarca = new Set(chave(marca).split("-"));
+  const semMarca = (t) => chave(t).split("-").filter((w) => !daMarca.has(w)).join("-");
+  let iguais = imagens.filter((x) => chave(x.nome) === k);
+  if (!iguais.length && semMarca(nome)) iguais = imagens.filter((x) => semMarca(x.nome) === semMarca(nome));
   const perto = iguais.length ? iguais : imagens.filter((x) => { const y = chave(x.nome); return y.length >= 8 && k.startsWith(y); });
   const [a] = perto.length > 1 ? perto.filter((x) => x.n === n) : perto;
   return (a ?? imagens.find((x) => n && x.n === n && chave(x.nome).split("-")[0] === k.split("-")[0]))?.imagem ?? null;
@@ -95,7 +98,7 @@ export function lerPedido(texto, quem = []) {
     const endereco = link.match(/https:\/\/www\.continente\.pt\/produto\/[^\s"'<>)\]?#]+/)?.[0] ?? null;
     const id = endereco?.match(/-(\d{3,})\.html$/)?.[1] ?? `ia-${simples(`${nome} ${marca} ${quantidade}`).slice(0, 80)}`;
     artigos.push({ loja: "continente", id, nome: nome.slice(0, 300), marca: /^[-—–]?$/.test(marca) ? "" : marca.slice(0, 100), preco, preco_normal: null, medida: ao_peso ? null : quantidade.slice(0, 100) || null,
-      por_medida: ao_peso ? null : por, por_kg: ao_peso, endereco, imagem: imagemPara(imagens, nome, n), quem: (n && !DO_CARRINHO.test(link) && quem[n - 1]) || null });
+      por_medida: ao_peso ? null : por, por_kg: ao_peso, endereco, imagem: imagemPara(imagens, nome, n, marca), quem: (n && !DO_CARRINHO.test(link) && quem[n - 1]) || null });
   }
   return { artigos, fora, nao_ha };
 }
