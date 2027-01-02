@@ -305,7 +305,7 @@ const PALPITES = [
   [/^papel higienico humido|^compressas/, "higiene-pessoal", "un", 60],
   [/^gel intimo|^agua micelar|^alcool/, "higiene-pessoal", "L", 0.4],
   [/^gel sanitario/, "limpeza-casa", "L", 1], [/^bloco sanitario/, "limpeza-casa", "un", 2], [/^percarbonato/, "limpeza-casa", "kg", 0.75],
-  [/^pizza/, "mercearia", "kg", 0.4], [/^pao|^tortilha|^argolas|^madalena/, "padaria", "kg", 0.5],
+  [/^pizza/, "mercearia", "kg", 0.4], [/^pao|^broa|^tortilha|^argolas|^madalena/, "padaria", "kg", 0.5],
   [/^fiambre|^bacon|^vitelao|^entrecosto|^tiras de entrecosto|^douradinhos|^perninhas|^paloco/, "talho-peixaria", "kg", 0.5],
   [/^(cebola|feijao verde|brocolos|ervilhas|espinafres).*congelad|^milho cozido|^feijao verde|^cogumelos|^ameixa|^framboesa|^mirtilo|^curgete|^couve|^pera|^tomate mini/, "fruta-legumes", "kg", 0.5],
   [/^cola\b/, "bebidas", "L", 1.75],

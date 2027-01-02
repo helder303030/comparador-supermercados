@@ -558,6 +558,14 @@ test("queijos: cada tipo vai para o seu produto (página de queijos do Continent
   ]) assert.equal(de(nome), certo, nome);
 });
 
+test("pães: cada tipo vai para o seu produto (página de pão do Continente, 02/01/2027)", async () => {
+  const { reconhecerNome: r } = await import("../motor/regras.js");
+  for (const [nome, certo] of [["Pão de Forma com Côdea Continente", "pao-forma|Trigo"], ["Pão de Forma 12 Cereais e Sementes Continente", "pao-forma|Cereais"], ["Pão de Forma Integral com Côdea Continente", "pao-forma|Integral"],
+    ["Pão de Forma com Côdea Especial Torradas Continente", "pao-forma|Trigo"], ["Pão Rústico Massa Mãe Fatiado The Rustik Bakery", "pao-rustico|Trigo"], ["Pão Rústico Cereais Massa Mãe Fatiado Continente", "pao-rustico|Cereais"],
+    ["Pão de Forma sem Côdea Bimbo", "pao-de-forma-sem-codea|"], ["Pão de Hambúrguer Brioche", "pao-de-hamburguer|Brioche"], ["Pão para Hot Dog", "pao-de-cachorro|Normal"], ["Broa de Milho", "broa-de-milho|"], ["Pão Integral", "pao-integral|"],
+    ["Pão de Forma Proteico Continente", ""], ["Pão de Forma sem Glúten", ""], ["Pão de Ló Húmido", ""], ["Pão com Chouriço", ""]]) assert.equal(r(nome).map((x) => `${x.produto_id}|${x.variante ?? ""}`).join(), certo, nome);
+});
+
 test("regras novas: os artigos já trazidos do Continente passam a contar, só nos produtos que mudaram", async () => {
   const { ofertasRevistas } = await import("../motor/ofertas-lidas.js");
   const { readFileSync } = await import("node:fs");

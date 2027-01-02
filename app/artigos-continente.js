@@ -70,17 +70,22 @@ export async function guardarArtigos(artigos) {
 }
 
 // Quando a app aprende a reconhecer mais artigos: versão do catálogo em que mudou e os produtos a rever.
-const REVER = { versao: 8, produtos: ["queijo-curado", "queijo-fatiado", "queijo-ilha"] };
+const REVER = {
+  8: ["queijo-curado", "queijo-fatiado", "queijo-ilha"],
+  9: ["pao-forma", "pao-rustico", "pao-de-cereais", "pao-integral", "pao-de-centeio", "pao-de-hamburguer", "pao-de-cachorro", "pao-de-leite", "broa-de-milho"],
+};
 /** Os que já cá estavam só pelo nome passam a contar no seu produto, sem a pessoa ter de os trazer outra vez. Uma só vez. */
 export async function reverArtigos() {
   await abrir();
   const d = estado.db.definicoes;
-  if (!mapa.size || (d.continente_revisto ?? 0) >= REVER.versao || (d.catalogo_versao ?? 1) < REVER.versao) return;
+  const ultima = Math.max(...Object.keys(REVER));
+  const faltam = Object.entries(REVER).filter(([v]) => v > (d.continente_revisto ?? 0)).flatMap(([, ids]) => ids);
+  if (!mapa.size || !faltam.length || (d.catalogo_versao ?? 1) < ultima) return;
   const ja = new Set(estado.db.ofertas.map((o) => o.id));
-  const novas = ofertasRevistas(artigosDoAtalho(), REVER.produtos, new Map(estado.db.produtos.map((p) => [p.id, p]))).filter((o) => !ja.has(o.id));
+  const novas = ofertasRevistas(artigosDoAtalho(), faltam, new Map(estado.db.produtos.map((p) => [p.id, p]))).filter((o) => !ja.has(o.id));
   alterar((e) => {
     novas.forEach((o) => gravarOferta(e, o, { soSeMudou: true }));
-    e.db.definicoes.continente_revisto = REVER.versao;
+    e.db.definicoes.continente_revisto = ultima;
   });
 }
 

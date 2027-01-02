@@ -625,7 +625,9 @@
       "quantidade_padrao": 0.5,
       "variantes": [
         "Trigo",
-        "Integral"
+        "Integral",
+        "Cereais",
+        "Centeio"
       ],
       "variante_padrao": "Trigo",
       "usa_peso_escorrido": false,
@@ -2771,6 +2773,122 @@
       "excluido_campanha": false,
       "enchimento_patamar": false,
       "permite_congelar": false
+    },
+    {
+      "id": "pao-rustico",
+      "nome": "Pão rústico",
+      "categoria": "padaria",
+      "metrica": "kg",
+      "quantidade_padrao": 0.5,
+      "variantes": [
+        "Trigo",
+        "Cereais",
+        "Integral",
+        "Centeio",
+        "Alentejano"
+      ],
+      "variante_padrao": "Trigo",
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": true
+    },
+    {
+      "id": "pao-de-cereais",
+      "nome": "Pão de cereais",
+      "categoria": "padaria",
+      "metrica": "kg",
+      "quantidade_padrao": 0.4,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": true
+    },
+    {
+      "id": "pao-integral",
+      "nome": "Pão integral",
+      "categoria": "padaria",
+      "metrica": "kg",
+      "quantidade_padrao": 0.4,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": true
+    },
+    {
+      "id": "pao-de-centeio",
+      "nome": "Pão de centeio",
+      "categoria": "padaria",
+      "metrica": "kg",
+      "quantidade_padrao": 0.4,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": true
+    },
+    {
+      "id": "pao-de-hamburguer",
+      "nome": "Pão de hambúrguer",
+      "categoria": "padaria",
+      "metrica": "kg",
+      "quantidade_padrao": 0.3,
+      "variantes": [
+        "Normal",
+        "Brioche"
+      ],
+      "variante_padrao": "Normal",
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": true
+    },
+    {
+      "id": "pao-de-cachorro",
+      "nome": "Pão de cachorro",
+      "categoria": "padaria",
+      "metrica": "kg",
+      "quantidade_padrao": 0.3,
+      "variantes": [
+        "Normal",
+        "Brioche"
+      ],
+      "variante_padrao": "Normal",
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": true
+    },
+    {
+      "id": "pao-de-leite",
+      "nome": "Pão de leite",
+      "categoria": "padaria",
+      "metrica": "kg",
+      "quantidade_padrao": 0.35,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": true
+    },
+    {
+      "id": "broa-de-milho",
+      "nome": "Broa de milho",
+      "categoria": "padaria",
+      "metrica": "kg",
+      "quantidade_padrao": 0.5,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": true
     }
   ],
   "perfis": [
@@ -3239,6 +3357,25 @@
         ],
         "queijo-ilha": [
           "Outras ilhas"
+        ]
+      }
+    },
+    {
+      "versao": 9,
+      "produtos": [
+        "pao-rustico",
+        "pao-de-cereais",
+        "pao-integral",
+        "pao-de-centeio",
+        "pao-de-hamburguer",
+        "pao-de-cachorro",
+        "pao-de-leite",
+        "broa-de-milho"
+      ],
+      "variantes": {
+        "pao-forma": [
+          "Cereais",
+          "Centeio"
         ]
       }
     }
