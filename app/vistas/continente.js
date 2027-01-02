@@ -81,6 +81,9 @@ const instalar = (aberto) => html`<details ${aberto ? html`open` : ""}><summary>
     <li>Toca em <b>Editar</b>. No nome escreve <b>precos</b>. Em URL apaga tudo e cola o atalho. Volta atrás para guardar.</li></ol>
   <button type="button" class="btn principal" data-copiar-atalho>Copiar atalho</button></details>`;
 
+/** Este preço já está na app, igual ao de hoje? */
+const guardado = (o) => estado.db.ofertas.some((x) => x.id === o.id && x.data === hoje() && precoDe(x) === precoDe(o));
+
 /** `aoGuardar`: chamado depois de guardar, para quem abriu a janela se atualizar. `recebido`: o que o atalho trouxe. */
 export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = null, semAtalho = false, { alvo = null, seguinte = null } = {}) {
   let lidos = []; // [{ a, ofertas }]
@@ -101,6 +104,9 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
       <div data-lidos aria-live="polite"></div>`,
     aoAbrir: (form, { erro, fechar }) => {
       form.querySelector("[data-seguinte]")?.addEventListener("click", () => { fechar(); seguinte(); });
+      form.addEventListener("change", (e) => {
+        if (e.target.dataset.guardado != null) e.target.closest(".visto").querySelector("[data-retirar]").hidden = e.target.checked;
+      });
       const mostrar = (artigos) => {
         erro("");
         lidos = reconhecidos(artigos);
@@ -116,7 +122,6 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
         for (const x of semHaver) semResposta.splice(semResposta.indexOf(x), 1);
         const naLista = (o) => estado.lista.some((i) => i.produto_id === o.produto_id && (i.variante ?? null) === o.variante);
         ofertas.sort((a, b) => eAlvo(b) - eAlvo(a) || naLista(b) - naLista(a));
-        const guardado = (o) => estado.db.ofertas.some((x) => x.id === o.id && x.data === hoje() && precoDe(x) === precoDe(o));
         // O ChatGPT não manda imagens: mostra-se a do teu produto, vista noutra loja.
         const minha = (o, p, item) => (!imagemSegura(o.imagem) && recebido?.pedidos ? mini({ imagem: imagemDoSite(p, item) }) : mini(o));
         const mini = (x) => (imagemSegura(x.imagem) ? html`<img class="mini" src="${x.imagem}" alt="" referrerpolicy="no-referrer">` : "");
@@ -132,7 +137,7 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
             const item = estado.lista.find((x) => x.produto_id === o.produto_id && (x.variante ?? null) === o.variante);
             const outroTamanho = item && !escolherVencedor(semPreferencia(item, p), p, [o]);
             const quem = [o.marca && !semAcentos(o.nome).includes(semAcentos(o.marca)) ? o.marca : "", tamanho(o.embalagem, o.a_peso)].filter(Boolean).join(", ");
-            return html`<label class="visto"><input type="checkbox" name="o${i}" ${guardado(o) ? html`checked disabled` : duvidas.has(o) ? "" : html`checked`}>${minha(o, p, item)}<span>${o.nome}${quem ? ` (${quem})` : ""}<small>→ ${nomeCompleto(p, o.variante)}${guardado(o) ? " · ✓ já guardado" : duvidas.has(o) ? " (será este?)" : naLista(o) ? " · na lista" : ""} · ${euro(precoDe(o))}${o.a_peso ? "/kg" : ""}${u && !o.a_peso ? ` · ${euro(u.valor)}/${MEDIDA[u.medida]}` : ""}</small>${outroTamanho ? html`<small class="outro-tamanho">⚠ Não é o tamanho que tens na lista: fica guardado, mas não conta nesta compra.</small>` : ""}${recebido?.pedidos ? html`<small><a href="${noChrome(`https://www.continente.pt/pesquisa/?q=${encodeURIComponent(`${o.nome} ${o.marca ?? ""}`.trim())}`)}" target="_blank" rel="noopener noreferrer">Ver no Continente</a></small>` : ""}</span></label>`;
+            return html`<label class="visto"><input type="checkbox" name="o${i}" ${guardado(o) ? html`checked data-guardado` : duvidas.has(o) ? "" : html`checked`}>${minha(o, p, item)}<span>${o.nome}${quem ? ` (${quem})` : ""}<small>→ ${nomeCompleto(p, o.variante)}${guardado(o) ? " · ✓ já guardado" : duvidas.has(o) ? " (será este?)" : naLista(o) ? " · na lista" : ""} · ${euro(precoDe(o))}${o.a_peso ? "/kg" : ""}${u && !o.a_peso ? ` · ${euro(u.valor)}/${MEDIDA[u.medida]}` : ""}</small>${outroTamanho ? html`<small class="outro-tamanho">⚠ Não é o tamanho que tens na lista: fica guardado, mas não conta nesta compra.</small>` : ""}${guardado(o) ? html`<small class="outro-tamanho" data-retirar hidden>Sem visto: ao guardar, este preço sai da app.</small>` : ""}${recebido?.pedidos ? html`<small><a href="${noChrome(`https://www.continente.pt/pesquisa/?q=${encodeURIComponent(`${o.nome} ${o.marca ?? ""}`.trim())}`)}" target="_blank" rel="noopener noreferrer">Ver no Continente</a></small>` : ""}</span></label>`;
           })}
           ${porDizer.length && opcoes.length ? html`<details ${ofertas.length && !faltaAlvo ? "" : html`open`}><summary>${porDizer.length === 1 ? "Um que não reconheci" : `${porDizer.length} que não reconheci`}</summary>
             ${porDizer.map((a, i) => html`<div class="foto">${mini(a)}<label class="campo"><span>${a.nome} · ${euro(a.preco)}${a.por_kg ? "/kg" : ""}</span><select name="m${i}"><option value="">Não guardar</option>${opcoes.map((x, k) => html`<option value="${k}">É ${x.nome}</option>`)}</select></label></div>`)}</details>` : ""}`;
@@ -168,9 +173,13 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
         const x = opcoes[f.elements[`m${i}`]?.value || -1];
         if (x) novas.push(...ofertasDe(a, [x], produtos, hoje()).map((o) => ({ ...o, id: mesmoId(o), url: a.endereco ?? null })));
       });
-      if (!novas.length) return "Ainda não há preços para guardar. Usa o atalho numa página do Continente.";
-      alterar((e) => novas.forEach((o) => gravarOferta(e, o)));
-      toast(`${novas.length} ${novas.length === 1 ? "preço guardado" : "preços guardados"}`);
+      const fora = new Set(ofertas.filter((o, i) => guardado(o) && f.elements[`o${i}`]?.checked === false && !novas.some((x) => x.id === o.id)).map((o) => o.id));
+      if (!novas.length && !fora.size) return "Ainda não há preços para guardar. Usa o atalho numa página do Continente.";
+      alterar((e) => {
+        if (fora.size) e.db.ofertas = e.db.ofertas.filter((o) => !fora.has(o.id));
+        novas.forEach((o) => gravarOferta(e, o));
+      });
+      toast([novas.length || !fora.size ? `${novas.length} ${novas.length === 1 ? "preço guardado" : "preços guardados"}` : "", fora.size ? `${fora.size} ${fora.size === 1 ? "retirado" : "retirados"}` : ""].filter(Boolean).join(", "));
       aoGuardar();
     },
   });

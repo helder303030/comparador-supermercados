@@ -35,7 +35,7 @@
       "certos": 6
     },
     "continente-precos": {
-      "certos": 21
+      "certos": 27
     },
     "dividir-por-lojas": {
       "certos": 5
@@ -112,6 +112,6 @@
   "nuvem": {
     "nuvem/dois-telemoveis": 19,
     "nuvem/migrar": 8,
-    "nuvem/sincronizacao": 25
+    "nuvem/sincronizacao": 27
   }
 }

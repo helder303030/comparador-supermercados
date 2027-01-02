@@ -23,6 +23,9 @@ await nPreco(A,'arroz-agulha','pingo-doce','1,00','PD');await marcar(A,'arroz-ag
 await nPreco(B,'arroz-agulha','continente','1,10','CNT');await marcar(B,'leite');
 await entrar(A);await entrar(B);
 await ate(async()=>(await est(B)).db.ofertas.length===2&&(await est(A)).db.ofertas.length===2,'preços dos dois aparelhos juntos');
+await A.p.evaluate(async()=>{const e=await import('/app/estado.js');e.alterar(x=>{x.db.ofertas.push({id:'auto-continente-ia-sal',loja:'continente',produto_id:'sal',variante:'Fino',nome:'Sal Fino',marca:'Continente',preco_normal:.35,preco_imediato:null,retorno_cartao:0,embalagem:{peso_kg:1},data:'2027-01-02',imagem:'https://www.continente.pt/dw/image/x.jpg'})})});
+await ate(async()=>{const o=(await est(B)).db.ofertas.find(y=>y.id==='auto-continente-ia-sal');return o?.preco_normal===.35&&o.marca==='Continente'&&/x\.jpg/.test(o.imagem)},'preço do Continente chega ao outro telemóvel, com imagem');
+await A.p.evaluate(async()=>{const e=await import('/app/estado.js');e.alterar(x=>{x.db.ofertas=x.db.ofertas.filter(o=>o.id!=='auto-continente-ia-sal')})});await ate(async()=>!(await est(B)).db.ofertas.some(y=>y.id==='auto-continente-ia-sal'),'retirado, sai também do outro');
 await ate(async()=>await item(A,'leite')&&await item(B,'arroz-agulha'),'listas juntas');
 eq([(await est(A)).db.produtos.length,(await est(B)).db.produtos.length],[176,176],'catálogo sem duplicados');
 await marcar(A,'ovos');await ate(()=>item(B,'ovos'),'A -> B em tempo real',3000);

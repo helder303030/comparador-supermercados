@@ -34,7 +34,7 @@ ok(/Não há no Continente: Cebola/.test(X)&&!/respondeu a[^.]*Cebola/.test(X),'
 await p.locator('dialog [type=submit]').click();await w(2500);console.log((await D()).slice(0,420));ok(/Não há no Continente: Cebola/.test(await D()),'a janela seguinte diz o que não há');await p.click('[data-copiar]');await w(300);const T3=await p.evaluate(()=>navigator.clipboard.readText());console.log(T3.split('Como')[0]);ok(!/Cebola/.test(T3),'não volta a pedir a cebola hoje');
 
 await p.click('dialog [data-rever]');await w(900);const RV=await D();ok((RV.match(/já guardado/g)||[]).length===7-1&&/Penne[^>]*→[^>]*será este/.test(RV),'volta a ver a resposta, com os guardados marcados');
-await p.locator('dialog .visto input:not([disabled])').check();await p.locator('dialog [type=submit]').click();await w(1500);
+await p.locator('dialog .visto input:not(:checked)').check();await p.locator('dialog [type=submit]').click();await w(1500);
 const G=await p.evaluate(async()=>(await import('/app/estado.js')).estado.db.ofertas.filter(o=>o.loja==='continente').map(o=>o.nome));ok(G.filter(x=>/Penne/.test(x)).length===1&&G.length===7,'o visto posto depois ficou guardado, sem repetir');
 ok(await p.evaluate(()=>{const d=document.documentElement;return d.scrollWidth<=d.clientWidth}),'sem transbordar');
 
@@ -66,4 +66,12 @@ await p.locator('input[type=search]').first().fill('queijo fundido');await w(150
 ok(dl.some(x=>/ERU Queru/.test(x))&&await p.locator('#das-lojas li').filter({hasText:'ERU Queru'}).locator('img[src*=salesforce]').count()===1,'pesquisa do Catálogo mostra o do Continente com foto');
 await p.locator('#das-lojas').scrollIntoViewIfNeeded();await p.screenshot({path:process.env.ENSAIOS_ECRAS+'/pesq.png'});
 await p.locator('#das-lojas li').filter({hasText:'ERU Queru'}).locator('button').click();await w(700);console.log('JT',(await D()).slice(0,200));ok(/eru para barrar classic/i.test(await D()),'ao tocar, abre o produto certo');
+
+// o visto pode tirar-se a um já guardado, e voltar a pôr-se
+const CF=()=>p.evaluate(async()=>(await import('/app/estado.js')).estado.db.ofertas.filter(o=>o.loja==='continente').map(o=>o.nome).sort());
+await p.reload();await p.waitForSelector('.grupo');const antes=await CF();ok(antes.length===7,'os preços do Continente continuam depois de fechar a app');
+await abre();await w(400);await p.click('dialog [data-rever]');await w(700);const vz=p.locator('dialog .visto').filter({hasText:'Farfalle'});
+ok(await vz.locator('input').isChecked()&&await vz.locator('[data-retirar]').isHidden(),'já guardado, com visto livre');await vz.locator('input').uncheck();ok(await vz.locator('[data-retirar]').isVisible(),'avisa que sai da app');
+ok((await CF()).length===7,'só sai ao guardar');await p.locator('dialog [type=submit]').click();await w(1200);ok((await CF()).join()===antes.filter(x=>!/Farfalle/.test(x)).join(),'saiu só esse');
+await abre();await w(400);await p.click('dialog [data-rever]');await w(700);await p.locator('dialog .visto').filter({hasText:'Farfalle'}).locator('input').check();await p.locator('dialog [type=submit]').click();await w(1200);ok((await CF()).join()===antes.join(),'volta a entrar');
 await b.close();s.close()})().catch(e=>{console.log('PAROU',e.message.slice(0,300));process.exit(1)});
