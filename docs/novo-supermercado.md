@@ -27,6 +27,7 @@ O `id` da loja é em minúsculas, com hífen (`pingo-doce`), e nunca muda depois
 | `app/leitura.js` | reconhecer a loja nas faturas (`const loja`) e nos prints de cupões (`const lojas`); a zona dos artigos da fatura, se for diferente |
 | `motor/escolhas.js` | `MARCAS_PROPRIAS`: todas as marcas próprias, incluindo as que não levam o nome da loja |
 | `motor/marca-propria.js` | `COMECOS`: os 7 primeiros algarismos dos códigos de barras da marca própria, vistos em produtos reais |
+| `motor/mesmo-artigo.js` | nada é obrigatório; ver a regra "O mesmo artigo com outro nome", na secção 3 |
 | `motor/equivalentes.js` | `DAS_LOJAS` e `RUIDO`: o nome da loja não conta para comparar produtos |
 | `motor/na-hora.js`, `app/vistas/confirmar-codigo.js` | o `id` nas expressões que tiram o número do artigo |
 | `index.html`, `app/precos.js` | endereço das fotografias, em `img-src` e em `imagemSegura` |
@@ -70,6 +71,7 @@ Se o site publicar códigos de barras, os ficheiros `ean/` só têm hoje o Aucha
 - A região é a mesma em todos os telemóveis e nunca vai para o leitor público, que lê sempre todas as regiões.
 - Antes de publicar, comparar à vista algumas páginas de **cada** região com o que foi lido: o desenho muda de uma para outra.
 - Ainda não se lê: "até 25% em toda a marca" e artigos sem preço antigo.
+- **O mesmo artigo com outro nome:** `motor/mesmo-artigo.js` compara qualquer loja com qualquer outra, sem lista de lojas. Ao juntar uma loja: medir em todos os artigos de marca quantos se ligam às outras, ver à mão 50 ligações e 50 falhas, e juntar as palavras que essa loja usa e não distinguem nada (`SEM_PESO`, `IGUAIS`, `DONOS`). Uma diferença que muda o produto entra em `TIPOS`.
 
 ## 4. Erros que já aconteceram (verificar um a um)
 
@@ -103,8 +105,7 @@ Se o site publicar códigos de barras, os ficheiros `ean/` só têm hoje o Aucha
 | Artigo sem tamanho escrito que desaparecia | aparece na mesma, sem preço por medida |
 | Página que não abria em iPhones antigos | nada de `(?<!` nem `(?<=`; iOS a partir do 15.4 |
 | Preços que só mudavam num telemóvel | tudo passa por `alterar()` e pelo Firestore |
-
-- **O mesmo artigo com o nome trocado:** "Massa Conchas" + marca à parte é "CONCHAS MILANEZA"; a marca pode vir no nome ("NESTLÉ GOLDEN GRAHAMS"). Ver com 20 artigos de marca se a loja nova os liga aos das outras (`completarJuntos`, `motor/equivalentes.js`), e que T3 nunca se liga a T1.
+| "Sem preço" num artigo que a loja tem com o nome trocado (massas, barras, queijo) | `mesmo-artigo.js`; medir em todos os artigos de marca, não só nos da lista |
 
 ## 5. Ordem do trabalho
 

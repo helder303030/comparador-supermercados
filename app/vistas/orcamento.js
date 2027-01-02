@@ -4,7 +4,7 @@ import { estado, alterar, loja, produto } from "../estado.js";
 import { calculo } from "../calculo.js";
 import { lidos, ofertaPorId } from "../precos.js";
 import { toast } from "../dialogos.js";
-import { formPreco } from "./catalogo.js";
+import { formEsteArtigo } from "./este-artigo.js";
 import { colarContinente } from "./continente.js";
 import { atualizarContinente, quantosFaltam } from "./atualizar-continente.js";
 import { carrinhoContinente, listaParaOCarrinho } from "./carrinho-continente.js";
@@ -156,7 +156,7 @@ export function desenhar(ui) {
       ${completude(l)}
       ${l.linhas.length ? valores(l, ui, l.loja) : ""}
       ${l.loja === "continente" ? botaoContinente() : ""}
-      ${l.em_falta.length ? html`<details data-det="falta-${l.loja}" ${l.em_falta.length <= 6 || ui.abertos.has(`falta-${l.loja}`) ? html`open` : ""}><summary>Sem preço aqui (${l.em_falta.length})</summary><div class="chips">${l.em_falta.map((i) => html`<button class="chip" data-acao="preco-em-falta" data-id="${i.produto_id}" data-v="${i.variante ?? ""}" data-loja="${l.loja}">+ ${nomeItem(i)}</button>`)}</div></details>` : ""}
+      ${l.em_falta.length ? html`<details data-det="falta-${l.loja}" ${l.em_falta.length <= 6 || ui.abertos.has(`falta-${l.loja}`) ? html`open` : ""}><summary>Sem preço aqui (${l.em_falta.length})</summary>${l.loja === "continente" ? "" : html`<p class="nota">Toca num para ver se é algum dos artigos do ${loja(l.loja).nome}.</p>`}<div class="chips">${l.em_falta.map((i) => html`<button class="chip" data-acao="preco-em-falta" data-id="${i.produto_id}" data-v="${i.variante ?? ""}" data-loja="${l.loja}">+ ${nomeItem(i)}</button>`)}</div></details>` : ""}
       ${l.fora.some((x) => !x.comprado) ? html`<p class="nota">Faltam aqui artigos que só compras noutra loja: ${l.fora.filter((x) => !x.comprado).map((x) => `${nomeItem(x)} (${loja(x.loja).nome}, ${x.valor == null ? "sem preço" : euro(x.valor)})`).join(", ")}.</p>` : ""}
       ${l.avisos.map(aviso)}
       ${l.linhas.length ? html`<details data-det="orc-${l.loja}" ${ui.abertos.has(`orc-${l.loja}`) ? html`open` : ""}><summary>Contas e artigos escolhidos</summary>
@@ -181,7 +181,7 @@ export const acoes = {
   },
   "preco-em-falta": (el) => {
     const p = produto(el.dataset.id);
-    formPreco({ ...p, variante_padrao: el.dataset.v || null }, el.dataset.loja);
+    formEsteArtigo(p, el.dataset.v || null, el.dataset.loja);
   },
 };
 export const mudancas = {

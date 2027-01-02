@@ -15,7 +15,8 @@ export { encherCarrinho, escreverCarrinho, lerCarrinho, LER_CARRINHO } from "./c
 export { escreverPedido, lerPedido, PEDIDO_INCOMPLETO, POR_PEDIDO } from "./pedido-ia.js";
 export { porAtualizar, porComprar } from "./por-atualizar.js";
 export { nasLojas } from "./nas-lojas.js";
-export { completarJuntos, equivalentes, parecenca } from "./equivalentes.js";
+export { equivalentes, parecenca } from "./equivalentes.js";
+export { completarJuntos, mesmoArtigo, talvezEste } from "./mesmo-artigo.js";
 export { emMetrica, lerPack, packDaOferta, packsDe, unidadePack, unidadeValida, vezesNoCodigo } from "./packs.js";
 export { completarEscorrido, ofertasDaMarca } from "./ofertas-lidas.js";
 export { reconhecerNome } from "./regras.js";

@@ -1,6 +1,7 @@
 // O artigo igual ou mais parecido em cada uma das outras lojas, e o mais barato deles por medida.
 import { aguaLisa, palavras, precosPorMedida, raiz, semAnimais } from "./procura.js";
 import { MARCAS_PROPRIAS } from "./escolhas.js";
+import { mesmoArtigo } from "./mesmo-artigo.js";
 
 const DAS_LOJAS = /^(pingo doce( .*)?|auchan( .*)?|continente( .*)?|gama|home 7|origens bio)$/;
 const RUIDO = new Set(["pack", "un", "uni", "unid", "kg", "g", "gr", "l", "lt", "cl", "ml", "emb", "embalagem", "familiar", "economico", "formato", "promocional", "poupanca", "gratis", "novo", "extra", "auchan", "pingo", "doce", "polegar", "uht", "airfryer", "forno", "ao", "a", "o", "as", "os", "no", "na", "ou", "aos", "congelado", "ultracongelado", "congelada", "ultracongelada", "floretes", "lata", "latas", "frasco", "saqueta", "sec", "seco", "seca", "ge"]);
@@ -69,17 +70,22 @@ export function equivalentes(artigo, artigos, { mesmoTamanho = false } = {}) {
   const medida = MEDIDAS.find((m) => meu[m]);
   if (!medida) return [];
   const lojas = {};
+  const certos = mesmoArtigo(artigo, artigos.filter((b) => !b.esgotado && (b.preco_imediato ?? b.preco_normal) > 0 || b.loja === artigo.loja));
   for (const b of semAnimais(artigos, artigo.nome)) {
     if (b.loja === artigo.loja || b.esgotado || !((b.preco_imediato ?? b.preco_normal) > 0)) continue;
-    const grau = parecenca(artigo, b);
+    const certo = certos[b.loja] === b;
+    const grau = certo ? 1.3 : parecenca(artigo, b);
     const mesma = mesmaMarca(perfil(artigo), perfil(b));
-    if (grau < (mesma ? 0.6 : 0.7)) continue;
+    if (!certo && grau < (mesma ? 0.6 : 0.7)) continue;
     const valor = precosPorMedida(b)[medida];
-    if (valor) (lojas[b.loja] ??= []).push({ loja: b.loja, artigo: b, grau, medida, valor, mesma_marca: mesma });
+    if (valor) (lojas[b.loja] ??= []).push({ loja: b.loja, artigo: b, grau, medida, valor, mesma_marca: mesma || certo, ...(certo && { certo }) });
   }
   const conteudo = (a) => (a.a_peso ? null : (a.preco_imediato ?? a.preco_normal) / precosPorMedida(a)[medida]);
   const tamanho = conteudo(artigo);
   return Object.values(lojas).map((l) => {
+    // Quem quer só este artigo fica com o mesmo, se se souber qual é.
+    const certo = mesmoTamanho && l.find((x) => x.certo);
+    if (certo) return certo;
     // Embalagens até ao dobro ou metade; só se não houver é que se olha para as outras.
     const perto = l.filter((x) => { const c = conteudo(x.artigo); return !tamanho || !c || (c / tamanho <= 2.05 && c / tamanho >= 0.48); });
     const iguais = mesmoTamanho && tamanho ? l.filter((x) => Math.abs(conteudo(x.artigo) / tamanho - 1) <= 0.05) : [];
@@ -87,33 +93,4 @@ export function equivalentes(artigo, artigos, { mesmoTamanho = false } = {}) {
     const melhor = Math.max(...servem.map((x) => x.grau));
     return servem.filter((x) => x.grau >= melhor - 0.12).reduce((a, b) => (b.valor < a.valor ? b : a));
   }).sort((a, b) => a.valor - b.valor);
-}
-
-/**
- * Produtos feitos a partir de um artigo: nas lojas onde ainda não têm nenhum, junta o que for mesmo o igual (marca, nome e tamanho).
- * Assim um produto criado quando a app não o encontrava passa a ter preço sozinho. O que a pessoa disse que não é, não volta.
- */
-export function completarJuntos(produtos, artigos) {
-  const com = produtos.filter((p) => p.artigos_juntos?.length);
-  if (!com.length) return produtos;
-  const numero = (a) => `${a.loja}|${a.id}`;
-  const procurados = new Set(com.map((p) => p.artigos_juntos[0]));
-  const bases = new Map(artigos.filter((a) => procurados.has(numero(a))).map((a) => [numero(a), a]));
-  return produtos.map((p) => {
-    const base = bases.get(p.artigos_juntos?.[0]);
-    const medida = base && !base.a_peso && MEDIDAS.find((m) => precosPorMedida({ ...base, preco_normal: 1, preco_imediato: null })[m]);
-    if (!medida) return p;
-    const conteudo = (a) => 1 / precosPorMedida({ embalagem: a.embalagem, preco_normal: 1 })[medida];
-    const meu = conteudo(base);
-    const ja = new Set(p.artigos_juntos.map((n) => n.split("|")[0]));
-    const fora = new Set(p.artigos_fora ?? []);
-    const novos = {};
-    for (const b of artigos) {
-      if (ja.has(b.loja) || b.a_peso || fora.has(numero(b)) || !(Math.abs(conteudo(b) / meu - 1) <= 0.05)) continue;
-      const grau = mesmaMarca(perfil(base), perfil(b)) ? parecenca(base, b) : 0;
-      if (grau >= 1.2 && !(novos[b.loja]?.grau >= grau)) novos[b.loja] = { grau, n: numero(b) };
-    }
-    const mais = Object.values(novos).map((x) => x.n);
-    return mais.length ? { ...p, artigos_juntos: [...p.artigos_juntos, ...mais] } : p;
-  });
 }
