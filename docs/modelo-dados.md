@@ -80,6 +80,7 @@ A divisão de talões é exata para 2 cartões quando não há cupões. Com cup�
 
 - No produto: `so_lojas` (ids; vazio = qualquer) e `so_marca` (`null`, `"propria"` ou o nome de uma marca). Num artigo da lista, os mesmos campos valem só dessa vez. Só o ecrã "Onde compras isto?" escreve no produto; juntar à lista escreve no artigo.
 - `espera` no produto: `{ variante, quantidade, unidade, desde, ate, comprado }`, e `so_lojas`/`so_marca` se foram escolhidas só para essa vez. Aparece à parte enquanto não estiver na lista nem comprado. Riscar na loja põe `comprado: true`.
+- `fora_atualizacao` no produto: variantes retiradas da lista de atualização do Continente (`""` quando não há variantes).
 - `favorito` no produto: `[{ variante, quantidade, unidade }]`, o que entra numa lista nova feita com os favoritos (menos o que estiver à espera de promoção).
 - `comprado_em` não se guarda: é posto só para as contas, a partir dos riscados, para um artigo já comprado não mudar de loja.
 - Avisos com a app fechada: `sw-avisos.js` lê os preços públicos e os produtos à espera, que ficam na cache `avisos` do aparelho.

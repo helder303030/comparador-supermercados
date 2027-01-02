@@ -5,7 +5,7 @@ import { abrirDialogo, toast } from "../dialogos.js";
 import { imagemSegura, ofertas } from "../precos.js";
 import { colarContinente, noChrome } from "./continente.js";
 import { tamanhoDoItem } from "../../motor/escolhas.js";
-import { PEDIDO_IMAGENS, imagemPara, lerImagens, PEDIDO_INCOMPLETO, POR_PEDIDO, eProprio, daMarcaDaLoja, daMarcaDoProduto, outrosNomes, escreverPedido, lerPedido, porAtualizar, precoDe } from "../../motor/index.js";
+import { PEDIDO_IMAGENS, imagemPara, lerImagens, PEDIDO_INCOMPLETO, POR_PEDIDO, eProprio, daMarcaDaLoja, daMarcaDoProduto, outrosNomes, escreverPedido, lerPedido, habituais, porAtualizar, precoDe } from "../../motor/index.js";
 
 // Por onde se vai, só neste telemóvel e só hoje: não é uma escolha. O preço guardado, esse, passa para todos.
 const CHAVE = "continente-abertos";
@@ -41,7 +41,7 @@ function ultima() {
   try { const x = JSON.parse(localStorage.getItem(ULTIMA)); return x?.dia === hoje() && typeof x.texto === "string" && Array.isArray(x.quem) ? x : null; } catch { return null; }
 }
 /** Há artigos da lista com preço de hoje no Continente e sem a imagem de lá? */
-const semImagem = () => ofertas().filter((o) => o.loja === "continente" && o.nome && o.data === hoje() && !imagemSegura(o.imagem) && estado.lista.some((i) => i.produto_id === o.produto_id && (i.variante ?? null) === (o.variante ?? null)));
+const semImagem = (usuais = false) => ofertas().filter((o) => o.loja === "continente" && o.nome && o.data === hoje() && !imagemSegura(o.imagem) && (usuais || estado.lista.some((i) => i.produto_id === o.produto_id && (i.variante ?? null) === (o.variante ?? null))));
 /** As imagens ficam nos artigos já guardados e na última resposta, para se verem também os que ficaram sem visto. Devolve quantas. */
 function juntarImagens(texto) {
   const imagens = lerImagens(texto);
@@ -55,9 +55,9 @@ function juntarImagens(texto) {
 }
 export const haResposta = () => !!ultima();
 /** Primeiro os que ainda não se abriram hoje. */
-function fila(todos = false) {
+function fila(todos = false, usuais = false) {
   const vistos = abertos();
-  return porAtualizar(estado, "continente", hoje(), { todos }).map((x) => ({ ...x, igual: igualNoContinente(x.produto, x.item), nao_ha: naoHa().includes(chaveItem(x.item)), k: chaveItem(x.item), nome: nomeCompleto(x.produto, x.item.variante) }))
+  return porAtualizar(estado, "continente", hoje(), { todos, usuais }).map((x) => ({ ...x, igual: igualNoContinente(x.produto, x.item), nao_ha: naoHa().includes(chaveItem(x.item)), k: chaveItem(x.item), nome: nomeCompleto(x.produto, x.item.variante) }))
     .map((x) => ({ ...x, visto: vistos.indexOf(x.k) })).sort((a, b) => a.visto - b.visto);
 }
 /** Os que vale a pena pedir agora. */
@@ -66,7 +66,7 @@ export const quantosFaltam = () => porPedir().length;
 /** O que se abriu há pouco e ainda não tem preço de hoje: o que se espera que o atalho traga. */
 export const esperado = () => { const k = abertos().at(-1); return fila().find((x) => x.k === k) ?? null; };
 /** Ainda há algum que hoje não se abriu? */
-export const haSeguinte = () => fila().some((x) => x.visto < 0) && abertos().length > 0;
+export const haSeguinte = (usuais = false) => fila(false, usuais).some((x) => x.visto < 0) && abertos().length > 0;
 
 const endereco = (x) => noChrome(`https://www.continente.pt/pesquisa/?q=${encodeURIComponent(x.oferta?.nome || (x.igual && `${x.igual.nome} continente`) || [x.produto.nome, x.item.variante].filter(Boolean).join(" "))}`);
 const estadoDe = (x) => (x.oferta ? `${euro(precoDe(x.oferta))}, visto em ${dataPt(x.oferta.data)}` : "Ainda sem preço");
@@ -76,16 +76,38 @@ const PEDIDO = "continente-pedido";
 function pedidos() {
   try { const x = JSON.parse(localStorage.getItem(PEDIDO)); return x?.dia === hoje() && Array.isArray(x.itens) ? x.itens : []; } catch { return []; }
 }
-function pedidoDeTodos() {
-  try { return pedidos().length > 0 && !!JSON.parse(localStorage.getItem(PEDIDO)).todos; } catch { return false; }
+function pedidoCom(k) {
+  try { return pedidos().length > 0 && !!JSON.parse(localStorage.getItem(PEDIDO))[k]; } catch { return false; }
 }
 
-export function atualizarContinente(aoMudar = () => {}) {
+/** Quantos há na lista de atualização. */
+export const quantosHabituais = () => habituais(estado).length;
+function mudarHabitual(id, variante, fora) {
+  alterar((e) => {
+    const p = e.db.produtos.find((x) => x.id === id);
+    const l = new Set(p.fora_atualizacao ?? []);
+    if (fora) l.add(variante); else l.delete(variante);
+    p.fora_atualizacao = [...l];
+  }, { contas: false });
+}
+function listaDosHabituais(abertos) {
+  const linha = (x, fora) => {
+    const o = ofertas().filter((y) => y.loja === "continente" && y.produto_id === x.produto.id && (y.variante ?? null) === x.item.variante).sort((a, b) => b.data.localeCompare(a.data))[0];
+    return html`<li class="linha"><span>${nomeCompleto(x.produto, x.item.variante)}<small>${[o ? `Continente: preço de ${dataPt(o.data)}` : "Ainda sem preço do Continente", x.listas > 1 && `em ${x.listas} listas`].filter(Boolean).join(" · ")}</small></span>
+      <button type="button" class="btn" data-habitual="${x.produto.id}" data-variante="${x.item.variante ?? ""}" data-fora="${fora ? "" : "1"}">${fora ? "Voltar a pôr" : "Retirar"}</button></li>`;
+  };
+  const dentro = habituais(estado), fora = habituais(estado, { retirados: true });
+  return html`<details data-produtos ${abertos[0] ? html`open` : ""}><summary>Ver os produtos (${dentro.length})</summary><ul>${dentro.map((x) => linha(x))}</ul></details>
+    ${fora.length ? html`<details data-retirados ${abertos[1] ? html`open` : ""}><summary>Retirados (${fora.length})</summary><ul>${fora.map((x) => linha(x, true))}</ul></details>` : ""}`;
+}
+
+/** Com `usuais`, é a lista de atualização (em Dados): tudo o que se costuma comprar, e não só a lista aberta. */
+export function atualizarContinente(aoMudar = () => {}, usuais = false) {
   let primeiro = null;
-  let todos = pedidoDeTodos(); // um pedido da lista toda que ainda espera pela resposta
+  let todos = pedidoCom("todos") && pedidoCom("usuais") === usuais; // um pedido da lista toda que ainda espera pela resposta
   abrirDialogo({
-    titulo: "Atualizar Continente",
-    corpo: html`<div data-ia></div>
+    titulo: usuais ? "Lista de atualização" : "Atualizar Continente",
+    corpo: html`${usuais ? html`<p class="nota">O que costumas comprar: enche-se sozinha com as tuas listas, os favoritos e os talões. Primeiro vão os da lista aberta.</p>` : ""}<div data-ia></div>${usuais ? html`<div data-habituais></div>` : ""}
       <details data-um><summary>Um de cada vez, com o atalho</summary><div data-fila></div>
         <div class="acoes"><button type="button" class="btn" data-atalho>Ainda não tenho o atalho</button></div></details>`,
     aoAbrir: (form, d) => {
@@ -98,8 +120,8 @@ export function atualizarContinente(aoMudar = () => {}) {
         } catch { /* só não se pode voltar a ver */ }
         const lido = lerPedido(texto, quem);
         try { if (lido.nao_ha.length) localStorage.setItem(NAO_HA, JSON.stringify({ dia: hoje(), itens: [...new Set([...naoHa(), ...lido.nao_ha.map(chaveItem)])] })); } catch { /* volta-se a pedir */ }
-        const seguinte = () => setTimeout(() => atualizarContinente(aoMudar), 300);
-        colarContinente([], () => { aoMudar(); if (haSeguinte() || porPedir().length) seguinte(); }, { ...lido, pedidos: quem, texto: "" }, false, { seguinte });
+        const seguinte = () => setTimeout(() => atualizarContinente(aoMudar, usuais), 300);
+        colarContinente([], () => { aoMudar(); if (haSeguinte(usuais) || porPedir(fila(false, usuais)).length) seguinte(); }, { ...lido, pedidos: quem, texto: "" }, false, { seguinte });
       };
       /** Preços, ou só as imagens pedidas a seguir. */
       const entregar = (t) => {
@@ -110,11 +132,11 @@ export function atualizarContinente(aoMudar = () => {}) {
         if (ultima()) receber(ultima().texto, ultima().quem); else mostrar();
       };
       const copiar = async () => {
-        const f = fila(todos);
+        const f = fila(todos, usuais);
         const itens = (!todos && porPedir(f).length ? porPedir(f) : f).slice(0, POR_PEDIDO);
         const texto = escreverPedido(itens.map((x) => ({ ...x, certo: artigoCerto(x.produto, x.item), tipo: TIPO[tamanhoDoItem(x.item, x.produto)] })));
         try { await navigator.clipboard.writeText(texto); } catch { return d.erro("O telemóvel não deixou copiar o pedido."); }
-        try { localStorage.setItem(PEDIDO, JSON.stringify({ dia: hoje(), todos, itens: itens.map((x) => ({ produto_id: x.produto.id, variante: x.item.variante ?? null })) })); } catch { /* reconhece-se pelo nome */ }
+        try { localStorage.setItem(PEDIDO, JSON.stringify({ dia: hoje(), todos, usuais, itens: itens.map((x) => ({ produto_id: x.produto.id, variante: x.item.variante ?? null })) })); } catch { /* reconhece-se pelo nome */ }
         itens.forEach((x) => marcar(x.k));
         toast("Pedido copiado. Agora abre o ChatGPT");
         form.querySelector("[data-copiar]").classList.remove("principal");
@@ -131,8 +153,9 @@ export function atualizarContinente(aoMudar = () => {}) {
         caixa.focus();
       };
       const mostrar = () => {
-        const f = fila(todos);
-        const inteira = todos ? 0 : fila(true).length;
+        const f = fila(todos, usuais);
+        const inteira = todos ? 0 : fila(true, usuais).length;
+        if (usuais) form.querySelector("[data-habituais]").innerHTML = listaDosHabituais(["produtos", "retirados"].map((k) => !!form.querySelector(`[data-${k}]`)?.open));
         const pedirTodos = inteira > f.length ? html`<button type="button" class="btn largo" data-todos>↻ Pedir a lista toda outra vez (${inteira})</button>` : "";
         const [x, ...resto] = f;
         primeiro = x;
@@ -143,12 +166,12 @@ export function atualizarContinente(aoMudar = () => {}) {
         const n = Math.min(pedir.length || f.length, POR_PEDIDO);
         const pedido = pedidos().length > 0;
         form.querySelector("[data-um]").hidden = !x;
-        const fotos = semImagem().length || (ultima() && lerPedido(ultima().texto).artigos.some((a) => !a.imagem));
+        const fotos = semImagem(usuais).length || (ultima() && lerPedido(ultima().texto).artigos.some((a) => !a.imagem));
         const verImagens = fotos ? html`<details><summary>Trazer as imagens do Continente</summary><p class="nota">Depois dos preços: copia esta mensagem, cola-a na <b>mesma conversa</b> do ChatGPT e envia. Copia a resposta e toca em “Colar imagens”. Só é preciso uma vez por artigo.</p>
           <button type="button" class="btn largo" data-imagens>Copiar mensagem das imagens</button><button type="button" class="btn largo" data-colar-resposta>Colar imagens</button></details>` : "";
         const caixaTexto = html`<label class="campo" data-caixa hidden><span>Cola aqui o texto</span><textarea name="resposta" rows="4"></textarea></label>`;
-        form.querySelector("[data-ia]").innerHTML = !x ? html`<p><b>✓ Está tudo atualizado.</b></p><p class="nota">Os artigos da tua lista já têm preço de hoje no Continente.</p>${pedirTodos}${ultima() ? html`<button type="button" class="btn largo" data-rever>↩ Ver outra vez a última resposta</button>` : ""}${verImagens}${caixaTexto}`
-          : html`<p class="nota">${todos ? `A lista toda: ${f.length === 1 ? "1 artigo" : `${f.length} artigos`}, também os que já têm preço de hoje.` : !pedir.length ? "Está tudo pedido." : pedir.length === 1 ? "Falta 1 artigo da tua lista." : `Faltam ${pedir.length} artigos da tua lista.`}${comEspera}${sem.length ? ` Não há no Continente: ${sem.map((y) => y.nome).join(", ")}.` : ""}${pedir.length > n ? ` Vão ${n} de cada vez.` : ""}</p>
+        form.querySelector("[data-ia]").innerHTML = !x ? html`<p><b>✓ Está tudo atualizado.</b></p><p class="nota">${usuais ? "Tudo o que costumas comprar já tem" : "Os artigos da tua lista já têm"} preço de hoje no Continente.</p>${pedirTodos}${ultima() ? html`<button type="button" class="btn largo" data-rever>↩ Ver outra vez a última resposta</button>` : ""}${verImagens}${caixaTexto}`
+          : html`<p class="nota">${todos ? `A lista toda: ${f.length === 1 ? "1 artigo" : `${f.length} artigos`}, também os que já têm preço de hoje.` : !pedir.length ? "Está tudo pedido." : pedir.length === 1 ? (usuais ? "Falta o preço de hoje de 1 produto." : "Falta 1 artigo da tua lista.") : usuais ? `Falta o preço de hoje de ${pedir.length} produtos.${pedir.length > POR_PEDIDO ? ` São ${Math.ceil(pedir.length / POR_PEDIDO)} pedidos, um de cada vez; podes parar e continuar depois.` : ""}` : `Faltam ${pedir.length} artigos da tua lista.`}${comEspera}${sem.length ? ` Não há no Continente: ${sem.map((y) => y.nome).join(", ")}.` : ""}${pedir.length > n ? ` Vão ${n} de cada vez.` : ""}</p>
           <h3>Todos de uma vez, com o ChatGPT</h3>
           <button type="button" class="btn largo ${pedido || !pedir.length ? "" : "principal"}" data-copiar>${pedir.length ? "1. Copiar pedido" : "Perguntar outra vez"} (${n})</button>
           ${pedirTodos}
@@ -170,6 +193,8 @@ export function atualizarContinente(aoMudar = () => {}) {
       form.addEventListener("click", (ev) => {
         const a = ev.target.closest("[data-abrir]");
         if (a) marcar(a.dataset.abrir);
+        const h = ev.target.closest("[data-habitual]");
+        if (h) { mudarHabitual(h.dataset.habitual, h.dataset.variante, !!h.dataset.fora); mostrar(); aoMudar(); }
         if (ev.target.closest("[data-todos]")) { todos = true; try { localStorage.removeItem(PEDIDO); } catch { /* nada */ } mostrar(); }
         if (ev.target.closest("[data-copiar]")) copiar();
         if (ev.target.closest("[data-insistir]")) navigator.clipboard.writeText(PEDIDO_INCOMPLETO).then(() => toast("Mensagem copiada. Cola-a na mesma conversa"), () => d.erro("O telemóvel não deixou copiar a mensagem."));

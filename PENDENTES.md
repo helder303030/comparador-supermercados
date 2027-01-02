@@ -124,6 +124,8 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Continente: o visto pode tirar-se também aos já guardados (02/01/2027)
 - [x] Ensaios da app guardados no projeto, para se poderem repetir todos (02/01/2027)
 - [x] Continente: pedir a lista toda outra vez (02/01/2027)
+- [x] Lista de atualização do Continente, em Dados (02/01/2027)
+- [ ] Mensagem das imagens só com os artigos que nunca as tiveram: texto enviado ao utilizador para experimentar
 - [x] Diz quando a conta sobe só porque se traz mais quantidade (02/01/2027)
 - [x] Pedido ao Continente com os outros nomes do mesmo produto, experimentado com a cebola picada (02/01/2027)
 - [x] Produtos à espera de promoção entram no pedido ao Continente, e as promoções de lá são assinaladas (02/01/2027)
