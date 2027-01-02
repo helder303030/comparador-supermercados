@@ -14,6 +14,7 @@ export { codigoValido, comExtras, corrigirPreco, juntarPrecos, codigoSemPeso, ti
 export { encherCarrinho, escreverCarrinho, lerCarrinho, LER_CARRINHO } from "./carrinho-ia.js";
 export { escreverPedido, lerPedido, PEDIDO_INCOMPLETO, POR_PEDIDO } from "./pedido-ia.js";
 export { porAtualizar, porComprar } from "./por-atualizar.js";
+export { metasDoBonus } from "./meta.js";
 export { nasLojas } from "./nas-lojas.js";
 export { equivalentes, parecenca } from "./equivalentes.js";
 export { marcaIgual } from "./marca-igual.js";

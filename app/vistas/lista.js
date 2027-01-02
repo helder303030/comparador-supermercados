@@ -4,6 +4,7 @@ import { imagem } from "../imagem.js";
 import { abrirDialogo, toast } from "../dialogos.js";
 import { formProduto } from "./catalogo.js";
 import { faixaLista } from "./listas.js";
+import { metas } from "./meta.js";
 import { acoes as acoesCodigo, filtrarComLojas, geralFavorito } from "./juntar-codigo.js";
 import { unidades } from "../precos.js";
 import { emMetrica, lerPack } from "../../motor/index.js";
@@ -61,7 +62,7 @@ export function desenhar(ui) {
       <button class="btn" data-acao="novo-produto">+ Novo</button></div>
     <div class="barra dois"><button class="btn" data-acao="codigo-lista">📷 Ler código</button>
       <button class="btn" data-ir="procurar">🔍 Comparar preços</button></div>
-    <div id="fora-da-pesquisa">${faixaLista()}${seccaoEspera(ui)}</div>
+    <div id="fora-da-pesquisa">${faixaLista()}<div id="metas" aria-live="polite">${metas()}</div>${seccaoEspera(ui)}</div>
     ${filtroLista(ui, n, estado.db.produtos.filter((p) => p.favorito?.length).length)}
     ${ui.pesquisa.trim() ? "" : botaoEncolher(ui)}
     ${atalhos(ui)}

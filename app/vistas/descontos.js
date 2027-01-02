@@ -29,13 +29,13 @@ function descrever({ k, d }) {
 }
 const TIPOS = [["percentagem_imediato", "% de desconto imediato"], ["percentagem_cartao", "% em cartão"],
   ["valor_fixo_imediato", "€ de desconto imediato"], ["valor_fixo_cartao", "€ em cartão"]];
-function descreverCupao(c) {
+export function descreverCupao(c) {
   const onde = c.ambito === "categoria" ? estado.db.categorias.find((x) => x.id === c.alvo)?.nome
     : c.ambito === "produto_especifico" ? [produto(c.alvo.produto_id)?.nome, c.alvo.nome, c.alvo.marca].filter(Boolean).join(" ") : "toda a loja";
   return `${c.tipo.startsWith("percentagem") ? `${numero(c.valor)}%` : euro(c.valor)} ${c.tipo.endsWith("cartao") ? "em cartão" : "imediato"} · ${onde}`;
 }
 
-const nomePromocao = (d) => (d.valores_variaveis ? `Promoção ${numero(d.retorno_loja)}/${numero(d.retorno_combustivel)}` : d.nome || "Desconto");
+export const nomePromocao = (d) => (d.valores_variaveis ? `Promoção ${numero(d.retorno_loja)}/${numero(d.retorno_combustivel)}` : d.nome || "Desconto");
 const interruptor = (p, c) => html`<label class="visto"><input type="checkbox" role="switch" data-muda="camada" data-perfil="${p.id}" data-c="${c.k}" data-i="${c.i}" ${c.d.ativo !== false ? html`checked` : ""}>
   <span>${nomePromocao(c.d)}<small>${descrever(c)}</small></span></label>`;
 

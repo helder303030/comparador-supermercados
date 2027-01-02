@@ -6,6 +6,7 @@ import { atualizarContinente, esperado, haSeguinte } from "./vistas/atualizar-co
 import { carregar, aoMudar, estado, alterar, juntarEm, atualizarCatalogo } from "./estado.js";
 import { lerLigacao, abrirLista } from "./listas.js";
 import { calculo, garantirCalculo } from "./calculo.js";
+import { contarMetas, metasProntas } from "./vistas/meta.js";
 import { html } from "./util.js";
 import { toast, abrirDialogo } from "./dialogos.js";
 import { nuvem, aoMudarNuvem, iniciarNuvem, emDia } from "./nuvem.js";
@@ -44,6 +45,8 @@ const identidade = (el) => el && el !== document.body && raiz.contains(el) ? JSO
 
 /** As contas chegam em duas partes: a da Loja e, a seguir, a comparação. No Orçamento já aberto espera-se pela segunda, para o ecrã não saltar. */
 function calculado(parte) {
+  // Na Lista a conta só mexe no aviso dos 200 €: não se redesenha o que se está a tocar ou a escrever.
+  if (ui.vista === "lista") return parte === "comparacao" ? undefined : metasProntas();
   const orcamento = ui.vista === "orcamento";
   if (parte === "comparacao" ? orcamento : !orcamento || raiz.dataset.vista !== ui.vista || !calculo.resultado) desenhar();
 }
@@ -62,6 +65,7 @@ function desenhar(remoto = false) {
   raiz.dataset.vista = ui.vista;
   raiz.innerHTML = v.desenhar(ui);
   v.depois?.(raiz, ui);
+  if (ui.vista === "lista") contarMetas(calculado, () => ui.vista === "lista");
   document.getElementById("titulo").textContent = v.titulo;
   nav.innerHTML = html`${NAV.map(([k, t]) => html`<button data-ir="${k}" ${k === (ui.vista === "listas" ? "lista" : ui.vista) ? html`aria-current="page"` : ""}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TRACOS[k]}"/></svg>${t}</button>`)}`;

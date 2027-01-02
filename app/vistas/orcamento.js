@@ -147,6 +147,18 @@ function botaoContinente() {
   return html`${n ? html`<button class="btn principal" data-acao="atualizar-continente">Atualizar Continente (${n})</button>` : html`<p class="nota">✓ Preços do Continente vistos hoje</p><button class="btn" data-acao="colar-continente">Trazer mais preços</button>`}
     ${listaParaOCarrinho().length ? html`<button class="btn largo" data-acao="carrinho-continente">🛒 Encher o carrinho do Continente</button>` : ""}`;
 }
+/** O valor que se pode comparar entre lojas: só os artigos que há em todas. */
+function contaJusta(r, l) {
+  const so = r.comparacao.opcoes.filter((o) => o.loja);
+  const o = so.find((x) => x.loja === l.loja);
+  if (!o || so.length < 2 || !r.comparacao.sem_par.length) return "";
+  const min = so.reduce((a, b) => (b.valor_caixa < a.valor_caixa ? b : a));
+  const d = o.valor_caixa - min.valor_caixa;
+  const n = r.comparacao.artigos;
+  return html`<div class="justa"><small>Para comparar: ${n === 1 ? "só o artigo que há em todos" : `só os ${n} artigos que há em todos`}</small><strong>${euro(o.valor_caixa)}</strong>
+    <small class="${d < 0.005 ? "melhor-opcao" : ""}">${d < 0.005 ? "o mais barato" : `mais ${euro(d)} do que no ${loja(min.loja).nome}`}</small></div>
+    <p class="nota">Com tudo o que há aqui (${l.linhas.length} de ${l.linhas.length + l.em_falta.length + l.fora.filter((x) => !x.comprado).length} artigos):</p>`;
+}
 /** Se a conta desta loja tem a lista toda ou não. */
 function completude(l) {
   const faltam = l.em_falta.length + l.fora.filter((x) => !x.comprado).length;
@@ -165,6 +177,7 @@ export function desenhar(ui) {
     ${r.comparacao.lojas.toSorted((a, b) => b.linhas.length - a.linhas.length).map((l) => html`<section class="cartao ${ganha === l.loja ? "melhor" : ""}">
       <h2 class="loja ${l.loja}">${loja(l.loja).nome}${ganha === l.loja ? html` <span class="selo">Mais barato</span>` : ""}</h2>
       ${completude(l)}
+      ${contaJusta(r, l)}
       ${l.linhas.length ? valores(l, ui, l.loja) : ""}
       ${l.loja === "continente" ? botaoContinente() : ""}
       ${l.em_falta.length ? html`<details data-det="falta-${l.loja}" ${l.em_falta.length <= 6 || ui.abertos.has(`falta-${l.loja}`) ? html`open` : ""}><summary>Sem preço aqui (${l.em_falta.length})</summary>${l.loja === "continente" ? "" : html`<p class="nota">Toca num para ver se é algum dos artigos do ${loja(l.loja).nome}.</p>`}<div class="chips">${l.em_falta.map((i) => html`<button class="chip" data-acao="preco-em-falta" data-id="${i.produto_id}" data-v="${i.variante ?? ""}" data-loja="${l.loja}">+ ${nomeItem(i)}</button>`)}</div></details>` : ""}

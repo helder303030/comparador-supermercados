@@ -105,6 +105,10 @@ button.linha { cursor: pointer; }
 .qual-lista span > b, .qual-lista span > small { display: block; overflow-wrap: anywhere; }
 dialog .listas { list-style: none; margin: 0; padding: 0; } dialog .listas li { border: 0; padding: 4px 0; } dialog .listas .btn { display: block; text-align: left; } dialog .listas small { display: block; font-weight: 400; color: var(--suave); }
 .qual-loja { margin: 18px 0 0; font-size: 1.1rem; } .uma-so .chips { margin-bottom: 4px; }
+.justa { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--tom); border: 1px solid var(--linha); } .justa > * { display: block; } .justa strong { font-size: 1.5rem; } .justa .melhor-opcao { color: var(--acento); font-weight: 650; }
+#metas { display: grid; gap: 8px; } #metas:empty { display: none; } #metas .nota { margin: 0; }
+.meta { display: grid; gap: 4px; padding: 12px; border-radius: 10px; background: var(--alerta-fundo); color: var(--alerta); } .meta small { font-size: .85rem; }
+.meta.chegou { background: var(--papel); color: var(--acento); border: 1px solid var(--acento); }
 .sem-par { margin: 6px 0 0; padding-left: 18px; list-style: disc; } .sem-par li { border: 0; padding: 2px 0; }
 .titulo-lojas { margin: 12px 0 0; font-size: 1.15rem; } .titulo-lojas small { display: block; font-weight: 400; font-size: .9rem; color: var(--suave); }
 .completa { margin: 0; font-weight: 650; color: var(--acento); } .completa.falta { color: var(--suave); }
