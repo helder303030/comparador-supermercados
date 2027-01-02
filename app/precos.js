@@ -53,7 +53,11 @@ export function refrescarPrecos() {
     .finally(() => { emCurso = null; });
   return emCurso;
 }
-export async function iniciarPrecos() {
+let ligacaoPronta = async () => {};
+/** `esperar`: promessa de que já há ligação aos outros telemóveis, para os ficheiros grandes não a atrasarem. */
+export async function iniciarPrecos(esperar) {
+  if (esperar) ligacaoPronta = esperar;
+  nome.guardada = await guardado("proprias.json", "./");
   usar(await guardado("precos.json"));
   await refrescarPrecos();
 }
@@ -131,8 +135,23 @@ function comVistos(autos) {
 }
 
 let memoria = {};
+/** Os preços de um produto, sem percorrer todos de cada vez. */
+const indice = { de: null, id: null, produto: null };
+function indexar() {
+  const todas = ofertas();
+  if (indice.de !== todas) {
+    Object.assign(indice, { de: todas, id: new Map(), produto: new Map() });
+    for (const o of todas) {
+      if (!indice.id.has(o.id)) indice.id.set(o.id, o);
+      const l = indice.produto.get(o.produto_id);
+      if (l) l.push(o); else indice.produto.set(o.produto_id, [o]);
+    }
+  }
+  return indice;
+}
+export const ofertasDoProduto = (id) => indexar().produto.get(id) ?? [];
 /** Um artigo preso a esta compra leva a sua própria cópia do preço. */
-export const ofertaPorId = (id) => estado.lista.find((i) => i.oferta?.id === id)?.oferta ?? ofertas().find((o) => o.id === id);
+export const ofertaPorId = (id) => estado.lista.find((i) => i.oferta?.id === id)?.oferta ?? indexar().id.get(id);
 /** Até onde já foi a leitura de todos os artigos: [{ nome, quando, seccoes }]. */
 export async function progressoDaLeitura() {
   const r = await Promise.all(estado.db.lojas.filter((l) => l.id !== "continente").map(async (l) => {
@@ -200,9 +219,9 @@ function semRepetir(proprias) {
 export function ofertas() {
   carregarRegioes();
   const proprias = ofertasProprias();
-  if (memoria.db !== estado.db || memoria.lidas !== lidos.ofertas || memoria.regioes !== lidos.regioes || memoria.regiao !== regiaoAtual() || memoria.proprias !== proprias || memoria.vistos !== versaoVistos || memoria.dia !== hoje()) {
+  if (memoria.ofertas !== estado.db.ofertas || memoria.produtos !== estado.db.produtos || memoria.lidas !== lidos.ofertas || memoria.regioes !== lidos.regioes || memoria.regiao !== regiaoAtual() || memoria.proprias !== proprias || memoria.vistos !== versaoVistos || memoria.dia !== hoje()) {
     const autos = naRegiao(comVistos(proprias.length ? [...lidos.ofertas, ...semRepetir(proprias)] : lidos.ofertas), lidos.regioes, regiaoAtual(), hoje(), "ofertas");
-    memoria = { db: estado.db, lidas: lidos.ofertas, regioes: lidos.regioes, regiao: regiaoAtual(), proprias, autos, vistos: versaoVistos, dia: hoje(), lista: juntarOfertas(estado.db, autos) };
+    memoria = { ofertas: estado.db.ofertas, produtos: estado.db.produtos, lidas: lidos.ofertas, regioes: lidos.regioes, regiao: regiaoAtual(), proprias, autos, vistos: versaoVistos, dia: hoje(), lista: juntarOfertas(estado.db, autos) };
   }
   return memoria.lista;
 }
@@ -211,7 +230,7 @@ export const automaticas = () => { ofertas(); return memoria.autos; };
 
 // Produtos criados pela pessoa: os artigos encontram-se pelo nome, neste aparelho. O leitor dos sites não sabe quais são.
 const NADA = [];
-const nome = { db: null, prontos: null, chave: "", lista: NADA, aPreparar: false, tentou: 0 };
+const nome = { produtos: null, daLista: null, prontos: null, guardada: null, chave: "", lista: NADA, aPreparar: false, tentou: 0 };
 const assinatura = (ps, marcas) => JSON.stringify([ps.map((p) => [p.id, p.nome, p.variantes, p.metrica, p.categoria, p.artigos_fora, p.artigos_juntos, p.so_juntos]), marcas.map((x) => [x.produto.id, x.marca])]);
 /** Produtos do catálogo em que se escolheu uma marca, no produto ou só na lista. */
 function comMarca() {
@@ -220,35 +239,57 @@ function comMarca() {
 }
 function ofertasProprias() {
   if (!estado) return NADA;
+  const mudou = nome.produtos !== estado.db.produtos || nome.daLista !== estado.lista;
+  if (!mudou && (nome.prontos ? nome.gerado : nome.servida) === lidos.gerado && lidos.gerado) return nome.lista;
   const ps = estado.db.produtos.filter((p) => eProprio(p) && p.nome);
   const marcas = comMarca();
   if (!ps.length && !marcas.length) return NADA;
-  if (!nome.prontos || nome.gerado !== lidos.gerado) prepararProprias();
-  if (nome.prontos && nome.db !== estado.db) {
-    nome.db = estado.db;
+  if (!nome.prontos || nome.gerado !== lidos.gerado) {
+    // Ao abrir: o que se encontrou da última vez serve, sem voltar a ler todos os artigos das lojas.
+    const g = nome.guardada;
+    const chave = g && mudou ? assinatura(ps, marcas) : nome.chave;
+    if (g && g.chave === chave && g.regiao === (regiaoAtual() ?? null)) {
+      if (nome.lista !== g.lista && !nome.prontos) Object.assign(nome, { chave, lista: g.lista });
+      if (!nome.prontos) Object.assign(nome, { produtos: estado.db.produtos, daLista: estado.lista });
+      if (g.gerado === lidos.gerado && Date.now() - g.quando < HORAS_NOMES * 36e5 && !eIlha(regiaoAtual())) {
+        nome.servida = lidos.gerado;
+        return nome.lista;
+      }
+    }
+    prepararProprias();
+  }
+  if (nome.prontos && (nome.produtos !== estado.db.produtos || nome.daLista !== estado.lista)) {
+    Object.assign(nome, { produtos: estado.db.produtos, daLista: estado.lista });
     const chave = assinatura(ps, marcas);
-    if (chave !== nome.chave) Object.assign(nome, { chave, lista: [...ofertasPorNome(completarJuntos(ps, nome.prontos), nome.prontos, lidos.artigos.gerado.slice(0, 10)),
-      ...(marcas.length ? ofertasDaMarca(marcas, nome.prontos, new Map(estado.db.produtos.map((p) => [p.id, p])), lidos.artigos.gerado.slice(0, 10)).map((o) => ({ ...o, automatico: true, da_marca: true })) : [])] });
+    if (chave !== nome.chave) { Object.assign(nome, { chave, lista: [...ofertasPorNome(completarJuntos(ps, nome.prontos), nome.prontos, lidos.artigos.gerado.slice(0, 10)),
+      ...(marcas.length ? ofertasDaMarca(marcas, nome.prontos, new Map(estado.db.produtos.map((p) => [p.id, p])), lidos.artigos.gerado.slice(0, 10)).map((o) => ({ ...o, automatico: true, da_marca: true })) : [])] }); guardarProprias(); }
   }
   return nome.lista;
 }
-function esquecerProprias() { Object.assign(nome, { prontos: null, db: null, chave: "", lista: NADA, tentou: 0 }); }
+const PROPRIAS = "./proprias.json"; // só neste telemóvel
+async function guardarProprias() {
+  const g = { chave: nome.chave, lista: nome.lista, gerado: nome.gerado, quando: Date.now(), regiao: regiaoAtual() ?? null };
+  nome.guardada = g;
+  try { await (await caches.open(CACHE)).put(PROPRIAS, new Response(JSON.stringify(g))); } catch { /* sem espaço: volta a procurar-se */ }
+}
+function esquecerProprias() { Object.assign(nome, { prontos: null, guardada: null, servida: null, produtos: null, chave: "", lista: NADA, tentou: 0 }); }
 /** Vai buscar os artigos em segundo plano e refaz as contas quando estiverem prontos. */
 async function prepararProprias() {
   if (nome.aPreparar || !lidos.gerado || Date.now() - nome.tentou < 60000) return;
   Object.assign(nome, { aPreparar: true, tentou: Date.now() });
   try {
+    await ligacaoPronta(); // são ficheiros grandes: primeiro a ligação aos outros telemóveis
     const gerado = lidos.gerado;
     await carregarArtigos();
     await carregarNomes();
     const prontos = todosArtigos();
     await prepararNomes(prontos);
-    Object.assign(nome, { prontos, gerado, db: null, chave: "" });
+    Object.assign(nome, { prontos, gerado, produtos: null, chave: "" });
     recalcular();
   } catch { /* sem internet: tenta-se outra vez daqui a pouco */ } finally { nome.aPreparar = false; }
 }
 /** Já se foram buscar os artigos para os produtos criados pela pessoa? */
-export const propriasProntas = () => Boolean(nome.prontos);
+export const propriasProntas = () => Boolean(nome.prontos || (nome.guardada && nome.produtos === estado.db.produtos));
 /**
  * Artigo que corresponde à loja e marca escolhidas, com imagem se houver: o mesmo que o orçamento escolheria.
  * Undefined se tanto faz a loja e a marca; null se foi escolhida uma mas ainda não se conhece o artigo.
@@ -257,7 +298,7 @@ export function artigoEscolhido(p, item) {
   if (item?.oferta) return item.oferta;
   if (!lojasDoItem(item, p) && !marcaDoItem(item, p) && !tamanhoDoItem(item, p)) return undefined;
   const pedido = { quantidade: p.quantidade_padrao || 1, unidade: p.metrica, ...item, produto_id: p.id, variante: item?.variante ?? p.variante_padrao ?? null };
-  const servem = ofertas().filter((o) => o.produto_id === p.id && (o.variante ?? null) === pedido.variante && podeNaLoja(pedido, p, o.loja) && marcaServe(pedido, p, o));
+  const servem = ofertasDoProduto(p.id).filter((o) => (o.variante ?? null) === pedido.variante && podeNaLoja(pedido, p, o.loja) && marcaServe(pedido, p, o));
   return (escolherVencedor(pedido, p, servem.filter((o) => o.imagem)) ?? escolherVencedor(pedido, p, servem))?.oferta ?? null;
 }
 /** Artigo do site que se mostra: o da loja e marca escolhidas (null se não se conhece) ou, se tanto faz, o mais barato da variante. */
@@ -283,7 +324,7 @@ export function artigosPorLoja(p, item) {
   const pedido = { quantidade: p.quantidade_padrao || 1, unidade: p.metrica, ...item, produto_id: p.id, variante: item?.variante ?? p.variante_padrao ?? null };
   delete pedido.oferta;
   delete pedido.real;
-  const suas = ofertas().filter((o) => o.produto_id === p.id && (o.variante ?? null) === pedido.variante);
+  const suas = ofertasDoProduto(p.id).filter((o) => (o.variante ?? null) === pedido.variante);
   const nome = [p.nome, pedido.variante].filter(Boolean).join(" ");
   const lojas = estado.db.lojas.map((l) => {
     const eEste = mostrado?.loja === l.id;

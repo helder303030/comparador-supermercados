@@ -39,12 +39,15 @@ function reconstruir(chegou, valores, s) {
 /**
  * Divide os grupos pelos cartões para maximizar o retorno dos patamares, e não para igualar
  * talões. Em empate usa menos talões. Exata para 2 cartões; muito próxima do ótimo para mais.
- * @param elegiveis cêntimos elegíveis de cada grupo
+ * @param centimos cêntimos elegíveis de cada grupo
  * @returns lista de talões, cada um com os índices dos grupos
  */
-export function dividirTaloes(elegiveis, numCartoes, patamares, usarCombustivel = true) {
+export function dividirTaloes(centimos, numCartoes, patamares, usarCombustivel = true) {
+  // Parcelas certas de 1 € não precisam de se experimentar cêntimo a cêntimo.
+  const passo = centimos.reduce((a, b) => { while (b) [a, b] = [b, a % b]; return a; }, 0) || 1;
+  const elegiveis = passo > 1 ? centimos.map((v) => v / passo) : centimos;
   const beneficio = (e) => soma(patamares, (p) => {
-    const r = retornoPatamar(p, e);
+    const r = retornoPatamar(p, e * passo);
     return r.loja + (usarCombustivel ? r.combustivel : 0);
   });
   const resolver = (indices, k) => {

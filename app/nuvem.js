@@ -1,7 +1,7 @@
 // Ligação ao Firebase: login Google e sincronização em tempo real.
 import * as config from "../firebase-config.js";
 import { estado, receber, aoAlterar } from "./estado.js";
-import { COLECOES, fatias, aplicarOps, parcial, paraEstado, temDados, fundir, vazio } from "./sincronizacao.js";
+import { COLECOES, iguais, fatias, aplicarOps, parcial, paraEstado, temDados, fundir, vazio } from "./sincronizacao.js";
 
 const LIGADO = "comparador-ligado"; // este aparelho já juntou os seus dados aos do servidor
 const FILA = "comparador-fila"; // alterações feitas antes de a ligação estar pronta
@@ -13,6 +13,15 @@ export const aoMudarNuvem = (f) => { ouvintes.add(f); return () => ouvintes.dele
 let recebeu = false; // já chegaram os dados desta ligação
 /** Pode mexer-se sozinha nos dados: já tem os da conta, ou este aparelho nunca teve conta. */
 export const emDia = () => recebeu || (nuvem.fase === "sem_conta" && !localStorage.getItem(LIGADO));
+/** Espera que a ligação esteja feita (ou que se saiba que não há), no máximo 8 segundos. */
+export const ligacaoPronta = () => new Promise((fim) => {
+  let parar = () => {};
+  const acabar = () => { clearTimeout(relogio); parar(); fim(); };
+  const relogio = setTimeout(acabar, 8000);
+  const ver = () => { if (!["a_abrir", "a_ligar"].includes(nuvem.fase)) acabar(); };
+  parar = aoMudarNuvem(ver);
+  ver();
+});
 const mudar = (x) => { Object.assign(nuvem, x); ouvintes.forEach((f) => f()); };
 
 let fb, auth, bd;
@@ -147,6 +156,11 @@ function ouvir(minha) {
     const { fromCache } = snap.metadata;
     if (c === "config") mudar({ fase: fromCache ? "sem_internet" : "ligado" });
     if (fromCache && snap.empty && !prontas.has(c)) return; // cache vazia não significa servidor vazio
+    // O eco do que se acabou de mudar aqui não traz nada de novo: não se volta a comparar tudo.
+    if (recebeu && prontas.has(c)) {
+      const mudancas = snap.docChanges();
+      if (!mudancas.length || (c !== "historico" && mudancas.every(({ type, doc }) => (type === "removed" ? !remoto[c].has(doc.id) : remoto[c].has(doc.id) && iguais(remoto[c].get(doc.id), doc.data()))))) return;
+    }
     novo[c] = documentos(c, snap);
     if (prontas.has(c)) remoto[c] = novo[c];
     else {

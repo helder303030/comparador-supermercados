@@ -1,11 +1,12 @@
 import { estado, revisao } from "./estado.js";
+import { idAberta } from "./listas.js";
 import { hoje } from "./util.js";
 import { ofertas } from "./precos.js";
 import { chaveProduto, comExtras } from "../motor/index.js";
 
 let worker = null;
 let emCurso = null;
-export const calculo = { resultado: null, erro: null, revisao: -1, dia: null };
+export const calculo = { resultado: null, erro: null, revisao: -1, dia: null, lista: null };
 
 /** As compras podem ser em dias diferentes: o que já foi riscado fica preso à loja onde se comprou, mesmo que os preços mudem. */
 export function comComprados(lista, riscados) {
@@ -26,10 +27,11 @@ export function garantirCalculo(aoTerminar) {
   const dia = hoje();
   if (calculo.revisao === revisao && calculo.dia === dia) return true;
   if (emCurso?.revisao === revisao) return false;
-  worker?.terminate(); // os dados mudaram: o cálculo antigo já não interessa
-  worker = new Worker(new URL("./calculo.worker.js", import.meta.url), { type: "module" });
-  const pedido = emCurso = { revisao };
-  const acabou = () => { emCurso = null; worker.terminate(); worker = null; };
+  if (emCurso) { worker?.terminate(); worker = null; } // os dados mudaram: o cálculo antigo já não interessa
+  // Fica pronto entre contas: abri-lo de cada vez demorava mais do que a conta.
+  worker ??= new Worker(new URL("./calculo.worker.js", import.meta.url), { type: "module" });
+  const pedido = emCurso = { revisao, lista: idAberta(estado) };
+  const acabou = (mal) => { emCurso = null; if (mal) { worker.terminate(); worker = null; } };
   const fim = (dados) => {
     if (pedido !== emCurso) return;
     if (dados.mais) {
@@ -37,8 +39,8 @@ export function garantirCalculo(aoTerminar) {
       acabou();
       return aoTerminar("comparacao");
     }
-    Object.assign(calculo, { resultado: dados.resultado ?? null, erro: dados.erro ?? null, revisao: pedido.revisao, dia });
-    if (dados.erro) acabou();
+    Object.assign(calculo, { resultado: dados.resultado ?? null, erro: dados.erro ?? null, revisao: pedido.revisao, dia, lista: pedido.lista });
+    if (dados.erro) acabou(true);
     aoTerminar();
   };
   worker.onmessage = (e) => fim(e.data);

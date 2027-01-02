@@ -27,7 +27,14 @@ export const dataHora = (iso) => {
   const [d, h] = new Date(iso).toLocaleString("sv-SE", { timeZone: "Europe/Lisbon" }).split(" ");
   return `${dataPt(d)} às ${h.slice(0, 5)}`;
 };
-export const hoje = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Lisbon" });
+let minuto = null;
+let dia = "";
+/** Pergunta-se centenas de vezes por ecrã: só se faz a conta uma vez por minuto. */
+export function hoje() {
+  const m = Math.floor(Date.now() / 60000);
+  if (m !== minuto) { minuto = m; dia = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Lisbon" }); }
+  return dia;
+}
 export const semAcentos = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 export function novoId(nome, existentes) {
   const base = semAcentos(nome).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "item";

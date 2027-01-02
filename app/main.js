@@ -9,7 +9,7 @@ import { calculo, garantirCalculo } from "./calculo.js";
 import { contarMetas, metasProntas } from "./vistas/meta.js";
 import { html } from "./util.js";
 import { toast, abrirDialogo } from "./dialogos.js";
-import { nuvem, aoMudarNuvem, iniciarNuvem, emDia } from "./nuvem.js";
+import { nuvem, aoMudarNuvem, iniciarNuvem, emDia, ligacaoPronta } from "./nuvem.js";
 import * as lista from "./vistas/lista.js";
 import * as catalogo from "./vistas/catalogo.js";
 import * as descontos from "./vistas/descontos.js";
@@ -187,7 +187,7 @@ try {
 }
 const botaoDados = document.querySelector("[data-acao=dados]");
 aoMudarNuvem(() => { botaoDados.dataset.fase = nuvem.fase; document.getElementById("ligacao").innerHTML = dados.faixaLigacao(); quandoPronta(); });
-if (estado) { iniciarNuvem(); vigiarImagens(raiz); iniciarPrecos(); iniciarNaHora(); }
+if (estado) { iniciarNuvem(); vigiarImagens(raiz); iniciarPrecos(ligacaoPronta); iniciarNaHora(); }
 const registo = registarSw();
 registo?.catch(() => {});
 if (registo) vigiarVersao(registo, () => ui.vista);

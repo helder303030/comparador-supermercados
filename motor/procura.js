@@ -44,6 +44,7 @@ export function precosPorMedida(a) {
  * Quanto se paga de facto por cada euro de compras nesta loja, com as promoções, os cupões de loja inteira
  * e a forma de pagamento ligados. `compras` é o valor de compras com que se fez a conta.
  */
+const taxasFeitas = new Map(); // só muda com os descontos: não se repete por cada artigo
 export function taxaDaLoja(db, loja, hoje, { excluido = false } = {}) {
   const perfil = { ...perfilAtivo(db, loja, hoje), cartoes: carteira(db, hoje) };
   const patamares = (perfil.camada_c?.patamares ?? []).filter((p) => p.ativo !== false);
@@ -51,6 +52,8 @@ export function taxaDaLoja(db, loja, hoje, { excluido = false } = {}) {
   const compras = teto ?? (Math.max(0, ...patamares.map((p) => limiteDoBonus(perfil, p) ?? 0)) || Math.max(0, ...patamares.map((p) => p.limiar)) || 100);
   const criterio = db.definicoes?.criterio_comparacao ?? "com_combustivel";
   const cupoes = (db.cupoes ?? []).filter((c) => c.ambito === "loja_inteira" && cupaoValido(c, loja, hoje));
+  const chave = JSON.stringify([loja, hoje, excluido, perfil, teto, criterio, cupoes]);
+  if (taxasFeitas.has(chave)) return taxasFeitas.get(chave);
   const produto = { id: "", categoria: "", excluido_campanha: excluido };
   const taxaPara = (valor) => {
     // Compras em parcelas de 1 €, para se poderem dividir pelos cartões como numa compra a sério.
@@ -65,7 +68,10 @@ export function taxaDaLoja(db, loja, hoje, { excluido = false } = {}) {
   const fixo = cupoes.some((c) => c.tipo.startsWith("valor_fixo")) || (perfil.camada_a ?? []).some((d) => d.ativo !== false && d.modo === "valor");
   const qualquer = fixo ? [] : [{ taxa: taxaPara(10), compras: 0 }];
   const valores = [...new Set([...(teto ? [] : patamares.map((p) => p.limiar).filter((v) => v > 0 && v < compras)), compras])].sort((a, b) => a - b);
-  return [...qualquer, ...valores.map((v) => ({ taxa: taxaPara(v), compras: v }))].reduce((a, b) => (b.taxa < a.taxa - 1e-9 ? b : a));
+  const r = Object.freeze([...qualquer, ...valores.map((v) => ({ taxa: taxaPara(v), compras: v }))].reduce((a, b) => (b.taxa < a.taxa - 1e-9 ? b : a)));
+  if (taxasFeitas.size > 60) taxasFeitas.clear();
+  taxasFeitas.set(chave, r);
+  return r;
 }
 
 // Muitos congelados não o dizem no nome ("ERVILHAS AUCHAN 1KG"): sabe-se pelo corredor. "Descongelado" não conta.

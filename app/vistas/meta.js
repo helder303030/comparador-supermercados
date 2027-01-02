@@ -25,9 +25,10 @@ function texto(m) {
     ${vezes}${onde}${m.tudo ? html`<small>Se comprares a lista toda lá, são ${euro(m.tudo)}.</small>` : ""}</div>`;
 }
 
-const pronto = () => calculo.resultado && !calculo.erro;
-/** O que se sabe agora; enquanto se refaz a conta fica a anterior. */
+const pronto = () => calculo.resultado && !calculo.erro && calculo.lista === idAberta(estado);
+/** O que se sabe agora; enquanto se refaz a conta fica a anterior, mas nunca a de outra lista. */
 export function metas() {
+  if (estado.lista.length && !calculo.erro && !pronto() && haPromocao()) return html`<div class="meta a-contar"><span>A fazer as contas desta lista…</span></div>`;
   const l = estado.lista.length && pronto() ? metasDoBonus(estado.db, calculo.resultado, hoje()) : [];
   const sem = calculo.resultado?.sem_preco?.length ?? 0;
   return l.length ? html`${l.map(texto)}<p class="nota">Conta o valor das compras, antes do cartão presente, dos vales e do que recebes de volta.${sem ? ` ${sem === 1 ? "1 artigo sem preço não conta" : `${sem} artigos sem preço não contam`}.` : ""}</p>` : "";
@@ -52,5 +53,5 @@ const haPromocao = () => estado.db.perfis.some((p) => Object.values(estado.db.de
 export function contarMetas(calculado, naLista) {
   clearTimeout(relogio);
   if (!estado.lista.length || !haPromocao()) return;
-  relogio = setTimeout(() => { if (naLista() && garantirCalculo(calculado)) metasProntas(); }, 400);
+  relogio = setTimeout(() => { if (naLista() && garantirCalculo(calculado)) metasProntas(); }, pronto() ? 400 : 0);
 }

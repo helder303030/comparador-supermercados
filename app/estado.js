@@ -96,6 +96,18 @@ export function limparRiscados(antes, novo) {
     for (const k of Object.keys(novo.riscados)) if (k.endsWith(`|${chaveItem(i)}`)) delete novo.riscados[k];
   }
 }
+const texto = (x) => JSON.stringify(x);
+/** O que não mudou fica com o mesmo objeto de antes, para não se refazerem as contas que dependem só dele. */
+export function aproveitar(antes, novo, mesmo = (a, b) => texto(a) === texto(b)) {
+  const lista = (a, b) => {
+    if (!Array.isArray(a) || !Array.isArray(b)) return mesmo(a, b) ? a : b;
+    const r = b.map((x, i) => (i < a.length && mesmo(a[i], x) ? a[i] : x));
+    return r.length === a.length && r.every((x, i) => x === a[i]) ? a : r;
+  };
+  for (const k of Object.keys(novo.db)) novo.db[k] = lista(antes.db[k], novo.db[k]);
+  novo.lista = lista(antes.lista, novo.lista);
+  return novo;
+}
 /** `contas: false` quando a mudança não afeta preços (ex.: riscar artigos). Único ponto de escrita: guarda no aparelho e sincroniza. */
 export function alterar(fn, { contas = true } = {}) {
   const novo = structuredClone(estado);
@@ -104,7 +116,7 @@ export function alterar(fn, { contas = true } = {}) {
   gravarSozinha(estado, novo);
   localStorage.setItem(CHAVE, JSON.stringify(novo)); // se falhar (sem espaço), nada muda no ecrã
   const antes = estado;
-  estado = novo;
+  estado = aproveitar(antes, novo);
   avisar(contas);
   enviar(JSON.parse(JSON.stringify(diferencas(antes, novo))));
 }
@@ -114,7 +126,7 @@ export function receber(x) {
   if (iguais(novo, estado)) return;
   const contas = !iguais([novo.db, novo.lista], [estado.db, estado.lista]);
   localStorage.setItem(CHAVE, JSON.stringify(novo));
-  estado = novo;
+  estado = aproveitar(estado, novo, (a, b) => texto(a) === texto(b) || iguais(a, b));
   avisar(contas, true);
 }
 export const substituir = (x) => { const n = normalizar(x); alterar((e) => Object.assign(e, n)); };

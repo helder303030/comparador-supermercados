@@ -7,7 +7,7 @@ const CONFIG = ["categorias", "lojas", "definicoes"];
 const cod = encodeURIComponent; // os ids do Firestore não aceitam "/"
 const canonico = (v) => JSON.stringify(v, (_, x) => (x && typeof x === "object" && !Array.isArray(x)
   ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
-export const iguais = (a, b) => a === b || canonico(a) === canonico(b);
+export const iguais = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b) || canonico(a) === canonico(b);
 const chaveRegisto = (h) => `${h.oferta_id}_${h.data}`;
 
 /** Estado -> { coleção: Map(id -> documento) }. No histórico o id é "produto/registo". */
