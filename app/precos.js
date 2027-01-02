@@ -2,7 +2,7 @@
 // ficam neste aparelho e não entram na sincronização nem nos backups.
 import { estado, recalcular } from "./estado.js";
 import { hoje } from "./util.js";
-import { eIlha, naRegiao, artigosDoCodigo, completarEscorrido, lojaDaMarcaPropria, chaveArtigo, comPrecoVisto, eProprio, escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, ofertasDaMarca, ofertasPorNome, packsDe, podeNaLoja, prepararNomes, tamanhoDoItem, unidadeValida } from "../motor/index.js";
+import { eIlha, naRegiao, artigosDoCodigo, completarEscorrido, lojaDaMarcaPropria, chaveArtigo, comPrecoVisto, eProprio, escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, ofertasDaMarca, completarJuntos, ofertasPorNome, packsDe, podeNaLoja, prepararNomes, tamanhoDoItem, unidadeValida } from "../motor/index.js";
 import { lerOpenFoodFacts } from "./leitura.js";
 
 const BASE = "https://raw.githubusercontent.com/helder303030/comparador-supermercados/precos/";
@@ -227,7 +227,7 @@ function ofertasProprias() {
   if (nome.prontos && nome.db !== estado.db) {
     nome.db = estado.db;
     const chave = assinatura(ps, marcas);
-    if (chave !== nome.chave) Object.assign(nome, { chave, lista: [...ofertasPorNome(ps, nome.prontos, lidos.artigos.gerado.slice(0, 10)),
+    if (chave !== nome.chave) Object.assign(nome, { chave, lista: [...ofertasPorNome(completarJuntos(ps, nome.prontos), nome.prontos, lidos.artigos.gerado.slice(0, 10)),
       ...(marcas.length ? ofertasDaMarca(marcas, nome.prontos, new Map(estado.db.produtos.map((p) => [p.id, p])), lidos.artigos.gerado.slice(0, 10)).map((o) => ({ ...o, automatico: true, da_marca: true })) : [])] });
   }
   return nome.lista;

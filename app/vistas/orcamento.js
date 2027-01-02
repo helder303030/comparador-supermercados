@@ -97,13 +97,14 @@ function quantoSai(r) {
   if (opcoes.length < 2) return "";
   const bonus = opcoes.some((o) => Math.abs(o.com_bonus - o.valor_caixa) >= 0.005);
   const n = (x) => `${x} ${x === 1 ? "artigo" : "artigos"}`;
+  const naCaixa = (d) => (Math.abs(d) < 0.005 ? "o mesmo" : `${d > 0 ? "mais" : "menos"} ${euro(Math.abs(d))}`);
   const titulo = (o) => (!o.loja ? "Dividir pelo mais barato" : o.faltam ? `Quase tudo no ${loja(o.loja).nome}` : `Tudo no ${loja(o.loja).nome}`);
   return html`<section class="cartao"><h2>Quanto sai em cada opção</h2><ul class="opcoes">
     ${opcoes.map((o, i) => html`<li class="linha"><span><b>${titulo(o)}</b>
         ${o.partes.length > 1 ? o.partes.toSorted((a, b) => (b.loja === o.loja) - (a.loja === o.loja)).map((x) => html`<small>${o.loja && x.loja !== o.loja ? "+ " : ""}${loja(x.loja).nome}: ${euro(x.valor_caixa)} (${n(x.artigos)}${o.loja && x.loja !== o.loja ? ` que lá falta${x.artigos === 1 ? "" : "m"}` : ""})</small>`) : ""}
-        ${bonus ? html`<small>Contando com os bónus: ${euro(o.com_bonus)}</small>` : ""}</span>
-      <b>${euro(o.valor_caixa)}<small class="${i && o.mais >= 0.01 ? "a-mais" : "melhor-opcao"}">${i && o.mais >= 0.01 ? `mais ${euro(o.mais)}` : i ? "o mesmo" : "o mais barato"}</small></b></li>`)}</ul>
-    <p class="nota">${artigos === 1 ? "É sempre o mesmo artigo." : `São sempre os mesmos ${artigos} artigos.`}${bonus ? " O valor grande é o que pagas na caixa. A diferença já conta com os bónus." : ""}</p>
+        ${bonus ? html`<small>Contando com os bónus: ${euro(o.com_bonus)}${i && o.mais >= 0.01 ? ` (mais ${euro(o.mais)})` : ""}</small>` : ""}</span>
+      <b>${euro(o.valor_caixa)}<small class="${i ? "a-mais" : "melhor-opcao"}">${i ? naCaixa(o.valor_caixa - opcoes[0].valor_caixa) : "o mais barato"}</small></b></li>`)}</ul>
+    <p class="nota">${artigos === 1 ? "É sempre o mesmo artigo." : `São sempre os mesmos ${artigos} artigos.`}${bonus ? " O valor grande é o que pagas na caixa; a ordem já conta com os bónus." : ""}</p>
     ${r.sem_preco.length ? html`<p class="nota">Não conta${r.sem_preco.length === 1 ? "" : "m"} ${n(r.sem_preco.length)} sem preço em nenhuma loja.</p>` : ""}
     ${por_ler.map((x) => html`<p class="nota">Tudo no ${loja(x.loja).nome} não dá para comparar: só há preço de ${x.tem} de ${n(artigos)}.</p>`)}</section>`;
 }

@@ -104,6 +104,8 @@ Se o site publicar códigos de barras, os ficheiros `ean/` só têm hoje o Aucha
 | Página que não abria em iPhones antigos | nada de `(?<!` nem `(?<=`; iOS a partir do 15.4 |
 | Preços que só mudavam num telemóvel | tudo passa por `alterar()` e pelo Firestore |
 
+- **O mesmo artigo com o nome trocado:** "Massa Conchas" + marca à parte é "CONCHAS MILANEZA"; a marca pode vir no nome ("NESTLÉ GOLDEN GRAHAMS"). Ver com 20 artigos de marca se a loja nova os liga aos das outras (`completarJuntos`, `motor/equivalentes.js`), e que T3 nunca se liga a T1.
+
 ## 5. Ordem do trabalho
 
 1. Ramo próprio. Loja no `data/db.json` e correr `npm test`: a lista de faltas é o plano.
