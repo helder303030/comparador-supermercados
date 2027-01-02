@@ -102,7 +102,7 @@ export function ofertasDe(artigo, quais, produtos, data, c = lerConteudo(artigo)
     // Um tubo de 75 ml escrito "0.75 L".
     if (p.id === "pasta-dentes" && embalagem.volume_l / (embalagem.unidades || 1) > 0.4) embalagem.volume_l = arred(embalagem.volume_l / 10);
     // Polpa de tomate: umas dizem litros e outras quilos, e é praticamente o mesmo.
-    if (/tomate-(conserva|com-)/.test(p.id)) {
+    if (/tomate-(conserva|com-)/.test(p.id) || /^(polpa|passata|tomate (triturado|passado))\b/i.test(p.nome ?? "")) {
       if (p.metrica === "kg" && !embalagem.peso_kg) embalagem.peso_kg = embalagem.volume_l;
       if (p.metrica === "L" && !embalagem.volume_l) embalagem.volume_l = embalagem.peso_kg;
       for (const k of ["peso_kg", "volume_l"]) if (embalagem[k] == null) delete embalagem[k];

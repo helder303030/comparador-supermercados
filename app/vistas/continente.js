@@ -8,6 +8,7 @@ import { chaveProduto, eProprio, ofertasPorNome, precoDe } from "../../motor/ind
 import { favoritos } from "../listas.js";
 import { imagemSegura } from "../precos.js";
 import { atalho } from "../atalho-continente.js";
+import { afinidade } from "../leitura.js";
 
 const endereco = (p, variante) => `https://www.continente.pt/pesquisa/?q=${encodeURIComponent(`${p.nome} ${variante ?? ""}`.trim())}`;
 const MEDIDA = { peso_kg: "kg", volume_l: "L", doses: "dose", rolos: "rolo", unidades: "un" };
@@ -47,7 +48,9 @@ function reconhecidos(artigos) {
     let ofertas = a.quem ? ofertasDe(a, [a.quem], produtos, hoje()) : [];
     // O nome diz que é outro produto: mostra-se, mas sem o visto.
     const peloNome = criarOfertas(a, produtos, hoje());
-    const duvida = !!a.duvida || ofertas.length > 0 && peloNome.length > 0 && !peloNome.some((o) => o.produto_id === a.quem.produto_id && o.variante === ofertas[0].variante);
+    // "Feijão Encarnado Cozido Continente" é o par do "Feijão Encarnado em Lata Pingo Doce", embora também sirva para "Feijão".
+    const doPar = a.quem && ofertas.length > 0 && eProprio(produtos.get(a.quem.produto_id)) && afinidade(a.nome, produtos.get(a.quem.produto_id).nome, produtos.get(a.quem.produto_id).nome) >= 0.5;
+    const duvida = !!a.duvida || !doPar && ofertas.length > 0 && peloNome.length > 0 && !peloNome.some((o) => o.produto_id === a.quem.produto_id && o.variante === ofertas[0].variante);
     if (!ofertas.length) ofertas = peloNome;
     const pronto = !ofertas.length && proprios.length && criarArtigo(a);
     if (pronto) ofertas = ofertasPorNome(proprios, [pronto], hoje()).map(({ automatico, por_nome, ...o }) => o);

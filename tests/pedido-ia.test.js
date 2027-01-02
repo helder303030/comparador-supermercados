@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PEDIDO_INCOMPLETO, POR_PEDIDO, escreverPedido, lerPedido } from "../motor/index.js";
+import { PEDIDO_INCOMPLETO, POR_PEDIDO, daMarcaDaLoja, escreverPedido, lerPedido } from "../motor/index.js";
 import { ofertasDe } from "../motor/ofertas-lidas.js";
 
 test("pedido ao ChatGPT: numerado, com a marca e o artigo que já se conhece", () => {
@@ -64,4 +64,26 @@ test("resposta do ChatGPT: a segunda verdadeira, com artigos vendidos a peso", (
 1 | Batata Branca Média | Vitacress | - | - | - | -`);
   assert.deepEqual(fora, []);
   assert.deepEqual(artigos.map((a) => [a.preco, a.por_kg]), [[1.69, true], [1.99, true], [1.29, false], [2.44, false], [1.69, false], [10.99, true], [0.91, false], [3.09, false], [2, false]]);
+});
+test("marca de outra loja: pede-se o da marca Continente, e a resposta verdadeira de 02/01/2027 fica no produto", () => {
+  const p = (id, nome, m = {}) => ({ id, nome, metrica: "kg", variantes: [], categoria: "mercearia", ...m });
+  const o = (produto_id, nome, embalagem) => ({ id: `auto-pingo-doce-1-${produto_id}`, loja: "pingo-doce", produto_id, nome, marca: "Pingo Doce", embalagem });
+  const feijao = p("f", "Feijão Encarnado em Lata Pingo Doce");
+  const polpa = p("t", "Polpa de Tomate com Cebola e Alho Pingo Doce", { metrica: "L" });
+  const ofertas = [o("f", "Feijão Encarnado em Lata", { peso_kg: 0.26 }), o("t", "Polpa de Tomate com Cebola e Alho", { volume_l: 0.5 })];
+  assert.equal(daMarcaDaLoja(feijao, ofertas, "continente").nome, "Feijão Encarnado em Lata");
+  assert.equal(daMarcaDaLoja(feijao, [], "continente").nome, "Feijão Encarnado em Lata", "sem os artigos ainda prontos");
+  assert.equal(daMarcaDaLoja(p("a", "Azeite As Nossas Planícies", { so_juntos: true, artigos_juntos: ["pingo-doce|1"] }), [o("a", "Azeite Virgem Extra As Nossas Planícies", {})], "continente").nome, "Azeite Virgem Extra");
+  assert.equal(daMarcaDaLoja(p("c", "Conchas Milaneza"), [{ ...o("c", "Massa Conchas", {}), marca: "Milaneza" }], "continente"), null);
+  const t = escreverPedido([{ item: { variante: null }, produto: feijao, oferta: null, igual: { nome: "Feijão Encarnado em Lata", tamanho: "260 g" } }]);
+  assert.match(t, /1\. Feijão Encarnado em Lata, 260 g, da marca Continente/);
+  assert.doesNotMatch(t, /Pingo Doce/);
+  const quem = [{ produto_id: "f", variante: null }, { produto_id: "x", variante: null }, { produto_id: "t", variante: null }];
+  const { artigos, fora } = lerPedido(`1 | Feijão Encarnado Cozido Continente | Continente | 420 g (260 g escorrido) | 0,84 € | - | 3,23 €/kg
+3 | Polpa de Tomate com Cebola e Alho Continente | Continente | 500 g | 1,39 € | - | 2,78 €/kg`, quem);
+  assert.deepEqual(fora, []);
+  const r = artigos.flatMap((a) => ofertasDe(a, [a.quem], new Map([feijao, polpa].map((x) => [x.id, x])), "2027-01-02"));
+  assert.deepEqual(r.map((x) => [x.produto_id, x.preco_normal]), [["f", 0.84], ["t", 1.39]]);
+  assert.ok(Math.abs((r[0].embalagem.peso_escorrido_kg ?? r[0].embalagem.peso_kg) - 0.26) < 0.001);
+  assert.equal(r[1].embalagem.volume_l, 0.5);
 });

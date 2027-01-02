@@ -3,6 +3,7 @@
 import { aguaLisa, palavras, raiz } from "./procura.js";
 import { eMarcaPropria, MARCAS_PROPRIAS, tipoDoOvo } from "./escolhas.js";
 import { conteudo, mesma, tiposDe } from "./mesmo-artigo.js";
+import { escolherVencedor } from "./ofertas.js";
 
 const limpo = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 const lista = (t) => t.split(" ").map(raiz);
@@ -79,6 +80,22 @@ export function marcaIgual(a, artigos, { lojas = null, fora = null } = {}) {
     if (!ja || (b.esgotado ? 1 : 0) - (ja.b.esgotado ? 1 : 0) < 0 || (!!ja.b.esgotado === !!b.esgotado && (grau - ja.grau || preco(ja.b) - preco(b)) > 0)) por[b.loja] = { b, grau };
   }
   return Object.fromEntries(Object.entries(por).map(([l, x]) => [l, x.b]));
+}
+
+/** O nome sem a loja, a gama nem o tamanho: "FEIJÃO ENCARNADO AUCHAN COZIDO 420(260)G" → "FEIJÃO ENCARNADO COZIDO". */
+const semLoja = (t) => String(t).replace(/(^|\s)((as )?nossas plan[ií]cies|cultivamos o bom|pingo doce|auchan|continente)(?=\s|$)/gi, " ").replace(/\s\d+([.,]\d+)?\s*(\(\d+\)\s*)?(kg|gr?|lt?|ml|cl|un)\b.*$/i, "").replace(/\s+/g, " ").trim();
+/**
+ * Um produto criado a partir de um artigo da marca de uma loja, para se procurar noutra: { nome, oferta }, ou null.
+ * O Continente não vende "Feijão Encarnado em Lata Pingo Doce": lá procura-se o da marca Continente.
+ */
+export function daMarcaDaLoja(p, ofertas, loja, item = null) {
+  const primeiro = (p.artigos_juntos ?? []).find((n) => !p.artigos_fora?.includes(n));
+  const servem = ofertas.filter((o) => o.produto_id === p.id && o.loja !== loja && o.nome && eMarcaPropria(o) && (mesmoNome(p.nome, o) || (p.so_juntos && primeiro && o.id.startsWith(`auto-${primeiro.replace("|", "-")}-`))));
+  // Com o mesmo nome em dois tamanhos, o que se compra para a quantidade pedida.
+  const oferta = (item && servem.length > 1 && escolherVencedor(item, p, servem)?.oferta) || servem[0];
+  if (oferta) return { nome: semLoja(oferta.nome), oferta };
+  const nome = semLoja(p.nome);
+  return new RegExp(`\\b(pingo doce|auchan)\\b`, "i").test(p.nome) && loja === "continente" && nome ? { nome, oferta: null } : null;
 }
 
 /** O produto criado chama-se como este artigo da loja: "Cebola aos Cubos Congelada Pingo Doce". */

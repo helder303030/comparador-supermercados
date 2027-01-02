@@ -12,9 +12,10 @@ export const POR_PEDIDO = 30;
 const FORMATO = "número | nome | marca | quantidade da embalagem | preço normal | preço com promoção (ou -) | preço por kg, litro, dose, rolo ou unidade";
 const MEDIDA = { kg: "kg", L: "litro", dose: "dose", rolo: "rolo", un: "unidade" };
 
-/** `itens`: [{ item, produto, oferta }], de `porAtualizar`. */
+/** `itens`: [{ item, produto, oferta, igual }], de `porAtualizar`. `igual`: { nome, tamanho } do artigo da marca de outra loja, para pedir o da marca Continente (experimentado em 02/01/2027). */
 export function escreverPedido(itens) {
-  const linhas = itens.map(({ item, produto, oferta }, i) => {
+  const linhas = itens.map(({ item, produto, oferta, igual }, i) => {
+    if (igual) return `${i + 1}. ${[igual.nome, igual.tamanho, "da marca Continente"].filter(Boolean).join(", ")} (o mais parecido em nome e tamanho)${oferta?.nome ? `; inclui também "${oferta.nome}"` : ""}`;
     const marca = marcaDoItem(item, produto);
     return `${i + 1}. ${[produto.nome, item.variante].filter(Boolean).join(" ")}${marca ? `, só ${marca === "propria" ? "marca Continente" : `da marca ${marca}`}` : ""} (mais baratos por ${MEDIDA[produto.metrica] ?? "unidade"})${oferta?.nome ? `; inclui também "${oferta.nome}"` : ""}`;
   });

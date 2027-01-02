@@ -1,10 +1,10 @@
 // "Atualizar Continente": todos de uma vez pelo ChatGPT (ligação oficial do Continente), copiando o pedido e colando a resposta; ou um artigo da lista de cada vez. A app abre a pesquisa certa; quem lê a página é a pessoa, com o atalho.
-import { html, dataPt, euro, hoje, nomeCompleto } from "../util.js";
+import { html, dataPt, euro, hoje, nomeCompleto, tamanho } from "../util.js";
 import { estado, chaveItem } from "../estado.js";
 import { abrirDialogo, toast } from "../dialogos.js";
-import { imagemSegura } from "../precos.js";
+import { imagemSegura, ofertas } from "../precos.js";
 import { colarContinente, noChrome } from "./continente.js";
-import { PEDIDO_INCOMPLETO, POR_PEDIDO, escreverPedido, lerPedido, porAtualizar, precoDe } from "../../motor/index.js";
+import { PEDIDO_INCOMPLETO, POR_PEDIDO, eProprio, daMarcaDaLoja, escreverPedido, lerPedido, porAtualizar, precoDe } from "../../motor/index.js";
 
 // Por onde se vai, só neste telemóvel e só hoje: não é uma escolha. O preço guardado, esse, passa para todos.
 const CHAVE = "continente-abertos";
@@ -14,10 +14,16 @@ function abertos() {
 function marcar(k) {
   try { localStorage.setItem(CHAVE, JSON.stringify({ dia: hoje(), itens: [...abertos().filter((x) => x !== k), k] })); } catch { /* sem espaço: só se perde a ordem */ }
 }
+/** Um artigo da marca Pingo Doce ou Auchan procura-se no Continente pelo da marca Continente. */
+export function igualNoContinente(p, item) {
+  const x = eProprio(p) && daMarcaDaLoja(p, ofertas(), "continente", item);
+  const { volume_l, ...e } = x?.oferta?.embalagem ?? {};
+  return x ? { nome: x.nome, tamanho: x.oferta ? tamanho(e.peso_kg ? e : x.oferta.embalagem, x.oferta.a_peso) : "" } : null;
+}
 /** Primeiro os que ainda não se abriram hoje. */
 function fila() {
   const vistos = abertos();
-  return porAtualizar(estado, "continente", hoje()).map((x) => ({ ...x, k: chaveItem(x.item), nome: nomeCompleto(x.produto, x.item.variante) }))
+  return porAtualizar(estado, "continente", hoje()).map((x) => ({ ...x, igual: igualNoContinente(x.produto, x.item), k: chaveItem(x.item), nome: nomeCompleto(x.produto, x.item.variante) }))
     .map((x) => ({ ...x, visto: vistos.indexOf(x.k) })).sort((a, b) => a.visto - b.visto);
 }
 export const quantosFaltam = () => fila().length;
@@ -26,7 +32,7 @@ export const esperado = () => { const k = abertos().at(-1); return fila().find((
 /** Ainda há algum que hoje não se abriu? */
 export const haSeguinte = () => fila().some((x) => x.visto < 0) && abertos().length > 0;
 
-const endereco = (x) => noChrome(`https://www.continente.pt/pesquisa/?q=${encodeURIComponent(x.oferta?.nome || [x.produto.nome, x.item.variante].filter(Boolean).join(" "))}`);
+const endereco = (x) => noChrome(`https://www.continente.pt/pesquisa/?q=${encodeURIComponent(x.oferta?.nome || (x.igual && `${x.igual.nome} continente`) || [x.produto.nome, x.item.variante].filter(Boolean).join(" "))}`);
 const estadoDe = (x) => (x.oferta ? `${euro(precoDe(x.oferta))}, visto em ${dataPt(x.oferta.data)}` : "Ainda sem preço");
 
 /** O último pedido copiado, para os números da resposta dizerem de que produto são. */

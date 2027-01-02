@@ -7,6 +7,7 @@ import { ofertaPorId } from "../precos.js";
 import { abrirDialogo, toast } from "../dialogos.js";
 import { colarContinente, noChrome } from "./continente.js";
 import { afinidade } from "../leitura.js";
+import { igualNoContinente } from "./atualizar-continente.js";
 import { criarOfertas, ofertasDe } from "../../motor/ofertas-lidas.js";
 import { conteudo } from "../../motor/ofertas.js";
 import { marcaDoItem, tamanhoDoItem } from "../../motor/escolhas.js";
@@ -34,8 +35,9 @@ const TIPO = { solo: "do solo", "ar-livre": "de ar livre", bio: "biológicos", p
 /** A lista toda, com o que se quer de cada um. */
 export function listaParaOCarrinho() {
   return porComprar(estado, "continente").map(({ item, produto: p }) => {
-    const marca = marcaDoItem(item, p);
-    return { produto_id: p.id, variante: item.variante ?? null, nome: [p.nome, item.variante, TIPO[tamanhoDoItem(item, p)]].filter(Boolean).join(" "), quantidade: item.quantidade, unidade: item.unidade,
+    const igual = igualNoContinente(p, item);
+    const marca = igual ? "propria" : marcaDoItem(item, p);
+    return { produto_id: p.id, variante: item.variante ?? null, nome: [igual?.nome ?? p.nome, item.variante, TIPO[tamanhoDoItem(item, p)]].filter(Boolean).join(" "), quantidade: item.quantidade, unidade: item.unidade,
       quer: `${numero(item.quantidade)} ${nomeUnidade(item.unidade, item.quantidade)}`, marca: marca === "propria" ? "marca Continente" : marca ? `da marca ${marca}` : "", metrica: p.metrica };
   });
 }
