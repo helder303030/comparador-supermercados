@@ -134,7 +134,9 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
         opcoes = escolhas();
         const eAlvo = (x) => !!alvo && x.produto_id === alvo.item.produto_id && (x.variante ?? null) === (alvo.item.variante ?? null);
         opcoes.sort((a, b) => eAlvo(b) - eAlvo(a));
-        const faltaAlvo = !!alvo && !ofertas.some(eAlvo);
+        // Trouxe outra página (fiambre) sem ser a do artigo que se esperava (cebola): não se fala dele.
+        const doAlvo = alvo ? semAcentos(alvo.nome).split(/[^a-z0-9]+/)[0] : "";
+        const faltaAlvo = !!alvo && !ofertas.some(eAlvo) && (artigos.length < 30 || artigos.some((a) => semAcentos(a.nome).includes(doAlvo)));
         const semResposta = (recebido?.pedidos ?? []).filter((x) => !ofertas.some((o) => o.produto_id === x.produto_id && (o.variante ?? null) === (x.variante ?? null)) && produto(x.produto_id));
         const semHaver = (recebido?.nao_ha ?? []).filter((x) => semResposta.includes(x));
         for (const x of semHaver) semResposta.splice(semResposta.indexOf(x), 1);

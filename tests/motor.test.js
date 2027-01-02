@@ -566,6 +566,16 @@ test("pães: cada tipo vai para o seu produto (página de pão do Continente, 02
     ["Pão de Forma Proteico Continente", ""], ["Pão de Forma sem Glúten", ""], ["Pão de Ló Húmido", ""], ["Pão com Chouriço", ""]]) assert.equal(r(nome).map((x) => `${x.produto_id}|${x.variante ?? ""}`).join(), certo, nome);
 });
 
+test("fiambre, enchidos e pizzas: cada um no seu produto (página de fiambre do Continente, 02/01/2027)", async () => {
+  const { reconhecerNome: r } = await import("../motor/regras.js");
+  for (const [nome, certo] of [["Fiambre Essencial Fatiado Nobre", "fiambre|Outros"], ["Fiambre Italiano Continente Seleção", "fiambre|Outros"], ["Fiambre da Perna Extra Fatiado", "fiambre|Perna extra"],
+    ["Fiambre da Perna Extra em Cubos Continente", "cubos-de-fiambre|"], ["Peito de Peru Braseado 1954 ElPozo", "fiambre-de-peru|"], ["Peito de Frango Forno Lenha Campofrio Fatias", "fiambre|Frango"], ["Peito de Frango Embalado", "peito-frango|"],
+    ["Mini Pizzas de Fiambre e Queijo Buitoni Piccolinis", "mini-pizzas|Fiambre e queijo"], ["Pizza de Fiambre e Cogumelos Ristorante", "pizza-de-fiambre-e-cogumelos|"], ["Pizza 4 Queijos", "pizza-de-queijo|"], ["Pizza de Fiambre e Queijo", "pizza-de-fiambre-e-queijo|"],
+    ["Chouriço de Carne", "chourico|Carne"], ["Mortadela com Azeitonas", "mortadela|Porco"], ["Presunto Fatiado", "presunto|"],
+    ["Fatias Vegetarianas com Sabor a Frango Nobre Vegalia", ""], ["Quiche de Queijo e Fiambre", ""], ["Cordon Bleu de Porco, Fiambre e Queijo Mozzarella Iglo", ""], ["Crocantes de Frango Recheados Queijo e Fiambre Iglo", ""],
+    ["Salame de Chocolate", ""], ["Pizza de Atum", "pizza-de-atum-e-bacon|"], ["Massa de Pizza Fina Pasta do Dia", ""]]) assert.equal(r(nome).map((x) => `${x.produto_id}|${x.variante ?? ""}`).join(), certo, nome);
+});
+
 test("regras novas: os artigos já trazidos do Continente passam a contar, só nos produtos que mudaram", async () => {
   const { ofertasRevistas } = await import("../motor/ofertas-lidas.js");
   const { readFileSync } = await import("node:fs");

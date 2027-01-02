@@ -125,6 +125,7 @@ export async function guardarArtigos(artigos) {
 const REVER = {
   8: ["queijo-curado", "queijo-fatiado", "queijo-ilha"],
   9: ["pao-forma", "pao-rustico", "pao-de-cereais", "pao-integral", "pao-de-centeio", "pao-de-hamburguer", "pao-de-cachorro", "pao-de-leite", "broa-de-milho"],
+  10: ["fiambre", "fiambre-de-peru", "cubos-de-fiambre", "chourico", "chouricao", "presunto", "mortadela", "salame", "paio", "mini-pizzas", "pizza-de-fiambre-e-cogumelos", "pizza-de-queijo", "pizza-de-pepperoni"],
 };
 /** Os que já cá estavam só pelo nome passam a contar no seu produto, sem a pessoa ter de os trazer outra vez. Uma só vez. */
 export async function reverArtigos() {

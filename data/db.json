@@ -2507,7 +2507,8 @@
         "Perna extra",
         "Pá",
         "Frango",
-        "Corrente"
+        "Corrente",
+        "Outros"
       ],
       "variante_padrao": "Perna extra",
       "usa_peso_escorrido": false,
@@ -2889,6 +2890,162 @@
       "excluido_campanha": false,
       "enchimento_patamar": false,
       "permite_congelar": true
+    },
+    {
+      "id": "cubos-de-fiambre",
+      "nome": "Cubos de fiambre",
+      "categoria": "talho-peixaria",
+      "metrica": "kg",
+      "quantidade_padrao": 0.15,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "chourico",
+      "nome": "Chouriço",
+      "categoria": "talho-peixaria",
+      "metrica": "kg",
+      "quantidade_padrao": 0.2,
+      "variantes": [
+        "Carne",
+        "Corrente",
+        "Porco preto",
+        "Peru ou frango"
+      ],
+      "variante_padrao": "Carne",
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "chouricao",
+      "nome": "Chourição",
+      "categoria": "talho-peixaria",
+      "metrica": "kg",
+      "quantidade_padrao": 0.1,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "presunto",
+      "nome": "Presunto",
+      "categoria": "talho-peixaria",
+      "metrica": "kg",
+      "quantidade_padrao": 0.1,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "mortadela",
+      "nome": "Mortadela",
+      "categoria": "talho-peixaria",
+      "metrica": "kg",
+      "quantidade_padrao": 0.2,
+      "variantes": [
+        "Porco",
+        "Peru"
+      ],
+      "variante_padrao": "Porco",
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "salame",
+      "nome": "Salame",
+      "categoria": "talho-peixaria",
+      "metrica": "kg",
+      "quantidade_padrao": 0.1,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "paio",
+      "nome": "Paio",
+      "categoria": "talho-peixaria",
+      "metrica": "kg",
+      "quantidade_padrao": 0.15,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "mini-pizzas",
+      "nome": "Mini pizzas",
+      "categoria": "mercearia",
+      "metrica": "kg",
+      "quantidade_padrao": 0.27,
+      "variantes": [
+        "Fiambre e queijo",
+        "Queijo",
+        "Salame",
+        "Outras"
+      ],
+      "variante_padrao": "Fiambre e queijo",
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "pizza-de-fiambre-e-cogumelos",
+      "nome": "Pizza de fiambre e cogumelos",
+      "categoria": "mercearia",
+      "metrica": "kg",
+      "quantidade_padrao": 0.35,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "pizza-de-queijo",
+      "nome": "Pizza de queijo",
+      "categoria": "mercearia",
+      "metrica": "kg",
+      "quantidade_padrao": 0.35,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "pizza-de-pepperoni",
+      "nome": "Pizza de pepperoni ou salame",
+      "categoria": "mercearia",
+      "metrica": "kg",
+      "quantidade_padrao": 0.35,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
     }
   ],
   "perfis": [
@@ -3376,6 +3533,27 @@
         "pao-forma": [
           "Cereais",
           "Centeio"
+        ]
+      }
+    },
+    {
+      "versao": 10,
+      "produtos": [
+        "cubos-de-fiambre",
+        "chourico",
+        "chouricao",
+        "presunto",
+        "mortadela",
+        "salame",
+        "paio",
+        "mini-pizzas",
+        "pizza-de-fiambre-e-cogumelos",
+        "pizza-de-queijo",
+        "pizza-de-pepperoni"
+      ],
+      "variantes": {
+        "fiambre": [
+          "Outros"
         ]
       }
     }
