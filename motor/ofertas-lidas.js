@@ -144,16 +144,27 @@ export function ofertasDaMarca(pedidos, artigos, produtos, data) {
   });
 }
 
+/** A que produtos do catálogo pertence um artigo já trazido do Continente: [[produto_id, variante]]. */
+export function produtosDoArtigo(a) {
+  if (a.animais) return [];
+  const congelado = a.setor === "congelados" || undefined;
+  const r = reconhecerNome(a.nome, congelado);
+  return (r.length || !a.url ? r : reconhecer(a.url, congelado)).map((x) => [x.produto_id, x.variante ?? null]);
+}
 /**
- * Regras novas: artigos que a pessoa já tinha trazido do Continente e que agora têm produto no catálogo. Como ao guardar
- * uma página, só os mais baratos de cada um. `ids`: os produtos cujas regras mudaram.
+ * Artigos trazidos do Continente → ofertas. Não se guardam: fazem-se a partir dos artigos, que já lá estão uma vez.
+ * `ligacoes`: Map número → [[produto_id, variante]].
  */
-export function ofertasRevistas(artigos, ids, produtos) {
-  return escolher(artigos.flatMap((a) => {
-    if (!a.url || a.animais || !(a.embalagem?.peso_kg || a.embalagem?.volume_l || a.a_peso)) return [];
-    return ofertasDe({ ...a, preco: a.preco_normal, preco_normal: null }, reconhecer(a.url, a.setor === "congelados" || undefined).filter((r) => ids.includes(r.produto_id)), produtos, a.lido,
-      { embalagem: a.embalagem, a_peso: a.a_peso, garrafa: null });
-  }), produtos).ofertas;
+export function ofertasDosArtigos(artigos, ligacoes, produtos) {
+  return artigos.flatMap((a) => {
+    const quais = (ligacoes.get(a.id) ?? []).filter(([id]) => produtos.has(id));
+    if (!quais.length || a.animais) return [];
+    const e = a.embalagem ?? {};
+    // Uma unidade e mais nada é o que se põe quando não se sabe o tamanho.
+    const semTamanho = Object.keys(e).length === 1 && e.unidades === 1;
+    return ofertasDe({ ...a, preco: a.preco_normal, preco_normal: null }, quais.filter(([id]) => !semTamanho || produtos.get(id).metrica === "un").map(([produto_id, variante]) => ({ produto_id, variante })), produtos, a.lido,
+      { embalagem: e, a_peso: a.a_peso, garrafa: e.volume_l ? arred(e.volume_l / (e.unidades || 1)) : null, peca: a.peca ?? null });
+  });
 }
 
 /** Um artigo tal como aparece na procura por nome, sem ligação ao catálogo. */

@@ -28,7 +28,7 @@ export function habituais({ db, lista }, { retirados = false, todos = retirados 
   for (const l of db.listas ?? []) if (l.id !== db.definicoes?.lista_aberta) (l.artigos ?? []).forEach((i) => juntar(i, true));
   for (const p of db.produtos) (p.favorito ?? []).forEach((i) => juntar({ ...i, produto_id: p.id }));
   for (const p of db.produtos) if (p.espera) juntar(itemDeEspera(p));
-  db.ofertas.forEach((o) => juntar({ produto_id: o.produto_id, variante: o.variante }));
+  db.ofertas.filter((o) => !o.automatico).forEach((o) => juntar({ produto_id: o.produto_id, variante: o.variante }));
   if (todos) for (const p of db.produtos) (p.variantes.length ? p.variantes : [null]).forEach((variante) => juntar({ produto_id: p.id, variante }, false, false));
   return [...r.values()].sort((a, b) => b.usado - a.usado || b.listas - a.listas || a.produto.nome.localeCompare(b.produto.nome, "pt"));
 }

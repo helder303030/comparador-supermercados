@@ -133,3 +133,4 @@ Se o site publicar códigos de barras, os ficheiros `ean/` só têm hoje o Aucha
 - **Palavras dentro de palavras** (02/01/2027): "cao" também está em "seleção", "produção" e "proteção", e "porco" em "porções"; nas regras, palavras curtas levam sempre limites (`(^|-)cao(-|$)`). Depois de mudar regras, comparar o antes e o depois com todos os nomes das lojas, para nada se perder.
 - **Pesquisa que traz de tudo** (02/01/2027): usar a categoria que o site dá a cada artigo (`motor/setores.js`), e nunca só a palavra procurada.
 - **Palavras que enganam** (02/01/2027, massas): "massa folhada", "pasta do dia" e "massa à bolonhesa" não são massa nem pasta de dentes; biológico, integral e sem glúten são produtos à parte. Correr os nomes verdadeiros da loja por `reconhecerNome` e ver os que caem em dois produtos.
+- **Espaço da app** (02/01/2027): nunca guardar no estado os artigos lidos em grande quantidade; ficam à parte e os preços fazem-se a partir deles.

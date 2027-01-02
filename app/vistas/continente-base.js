@@ -110,6 +110,7 @@ function verArtigo(id, ui, lido = "") {
   abrirDialogo({
     titulo: "Produto do Continente", botao: "Guardar código",
     corpo: html`<div class="topo-espera">${foto(a)}<div><b>${descricao(a)}</b><small>${[tamanho(a.embalagem, a.a_peso), `${euro(a.preco_normal)}${a.a_peso ? "/kg" : ""}`, `preço de ${dataPt(a.lido)}`].filter(Boolean).join(" · ")}</small></div></div>
+      ${a.antigos ? html`<p class="nota">Antes: ${Object.entries(a.antigos).reverse().map(([d, x]) => `${euro(x)} (${dataPt(d)})`).join(", ")}</p>` : ""}
       ${certos.map((c) => html`<p class="linha"><span>✓ Código ${c}</span><button type="button" class="btn" data-tirar="${c}">Não é este</button></p>`)}
       ${provavel ? html`<p class="nota">O Auchan vende este artigo com o código ${provavel}. Se for igual ao da embalagem, guarda.</p>` : ""}
       <label class="campo"><span>${certos.length ? "Juntar outro código" : "Código de barras"}</span><input name="codigo" inputmode="numeric" autocomplete="off" value="${lido || provavel || ""}"></label>

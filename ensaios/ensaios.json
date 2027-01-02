@@ -28,6 +28,9 @@
     "continente-documento": {
       "certos": 7
     },
+    "continente-espaco": {
+      "certos": 8
+    },
     "continente-base": {
       "certos": 17
     },
@@ -116,7 +119,7 @@
     }
   },
   "nuvem": {
-    "nuvem/dois-telemoveis": 22,
+    "nuvem/dois-telemoveis": 26,
     "nuvem/migrar": 8,
     "nuvem/sincronizacao": 27
   }

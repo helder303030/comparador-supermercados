@@ -3,8 +3,8 @@
 import { html, dataPt, euro, hoje, nomeCompleto, semAcentos, tamanho } from "../util.js";
 import { estado, alterar, gravarOferta, produto } from "../estado.js";
 import { abrirDialogo, toast } from "../dialogos.js";
-import { guardarArtigos, temNumero } from "../artigos-continente.js";
-import { escolher, criarArtigo, criarOfertas, lerConteudo, lerTextoContinente, ofertasDe, precoUnitario } from "../../motor/ofertas-lidas.js";
+import { guardarArtigos, ofertaDoAtalho, temNumero } from "../artigos-continente.js";
+import { criarArtigo, criarOfertas, lerConteudo, lerTextoContinente, ofertasDe, precoUnitario } from "../../motor/ofertas-lidas.js";
 import { combina, SETORES, setorDe, chaveProduto, eProprio, escolherVencedor, ofertasPorNome, precoDe } from "../../motor/index.js";
 import { diferencas } from "../../motor/mesmo-artigo.js";
 import { eMarcaPropria, semPreferencia } from "../../motor/escolhas.js";
@@ -91,7 +91,11 @@ const instalar = (aberto) => html`<details ${aberto ? html`open` : ""}><summary>
 /** O produto deste artigo está à espera de promoção? */
 const aEspera = (o) => { const p = produto(o.produto_id); return !!p?.espera && !p.espera.comprado && (itemDeEspera(p).variante ?? null) === (o.variante ?? null); };
 /** Este preço já está na app, igual ao de hoje? */
-const guardado = (o) => estado.db.ofertas.some((x) => x.id === o.id && x.data === o.data && precoDe(x) === precoDe(o));
+const guardado = (o) => [...estado.db.ofertas.filter((x) => x.id === o.id), ofertaDoAtalho(o.id)].some((x) => x && x.data === o.data && precoDe(x) === precoDe(o));
+/** "continente|123", ou null se o artigo não trouxe número. */
+const numeroDaOferta = (o) => { const n = /^auto-continente-(\d+)-/.exec(o.id)?.[1]; return n ? `continente|${n}` : null; };
+/** A pessoa já disse que este artigo não é deste produto. */
+const retirado = (o) => !!produto(o.produto_id)?.artigos_fora?.includes(numeroDaOferta(o));
 
 /** `aoGuardar`: chamado depois de guardar, para quem abriu a janela se atualizar. `recebido`: o que o atalho trouxe. */
 export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = null, semAtalho = false, { alvo = null, seguinte = null } = {}) {
@@ -174,7 +178,7 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
             const item = estado.lista.find((x) => x.produto_id === o.produto_id && (x.variante ?? null) === o.variante);
             const outroTamanho = item && !escolherVencedor(semPreferencia(item, p), p, [o]);
             const quem = [o.marca && !semAcentos(o.nome).includes(semAcentos(o.marca)) ? o.marca : "", tamanho(o.embalagem, o.a_peso)].filter(Boolean).join(", ");
-            return html`${titulo ? html`<h3 data-do-setor="${setor}" ${entra({ setor }) ? "" : html`hidden`}>${titulo.sinal} ${titulo.nome}</h3>` : ""}<label class="visto" data-do-setor="${setor ?? ""}" ${entra({ setor }) ? "" : html`hidden`}><input type="checkbox" name="o${i}" ${guardado(o) ? html`checked data-guardado` : duvidas.has(o) ? "" : html`checked`}>${minha(o, p, item)}<span>${o.nome}${quem ? ` (${quem})` : ""}<small>→ ${nomeCompleto(p, o.variante)}${guardado(o) ? " · ✓ já guardado" : duvidas.has(o) ? " (será este?)" : naLista(o) ? " · na lista" : ""}${aEspera(o) ? " · à espera de promoção" : ""} · ${euro(precoDe(o))}${o.a_peso ? "/kg" : ""}${u && !o.a_peso ? ` · ${euro(u.valor)}/${MEDIDA[u.medida]}` : ""}</small>${outroTamanho ? html`<small class="outro-tamanho">⚠ Não é o tamanho que tens na lista: fica guardado, mas não conta nesta compra.</small>` : ""}${promocaoDoSite(o, hoje()) ? html`<small class="porque">🏷️ Em promoção: ${euro(precoDe(o))}, antes ${euro(o.antes)}</small>` : ""}${guardado(o) ? html`<small class="outro-tamanho" data-retirar hidden>Sem visto: ao guardar, este preço sai da app.</small>` : ""}${recebido?.pedidos ? html`<small><a href="${noChrome(`https://www.continente.pt/pesquisa/?q=${encodeURIComponent(`${o.nome} ${o.marca ?? ""}`.trim())}`)}" target="_blank" rel="noopener noreferrer">Ver no Continente</a></small>` : ""}</span></label>`;
+            return html`${titulo ? html`<h3 data-do-setor="${setor}" ${entra({ setor }) ? "" : html`hidden`}>${titulo.sinal} ${titulo.nome}</h3>` : ""}<label class="visto" data-do-setor="${setor ?? ""}" ${entra({ setor }) ? "" : html`hidden`}><input type="checkbox" name="o${i}" ${guardado(o) ? html`checked data-guardado` : duvidas.has(o) || retirado(o) ? "" : html`checked`}>${minha(o, p, item)}<span>${o.nome}${quem ? ` (${quem})` : ""}<small>→ ${nomeCompleto(p, o.variante)}${guardado(o) ? " · ✓ já guardado" : duvidas.has(o) ? " (será este?)" : naLista(o) ? " · na lista" : ""}${aEspera(o) ? " · à espera de promoção" : ""} · ${euro(precoDe(o))}${o.a_peso ? "/kg" : ""}${u && !o.a_peso ? ` · ${euro(u.valor)}/${MEDIDA[u.medida]}` : ""}</small>${outroTamanho ? html`<small class="outro-tamanho">⚠ Não é o tamanho que tens na lista: fica guardado, mas não conta nesta compra.</small>` : ""}${promocaoDoSite(o, hoje()) ? html`<small class="porque">🏷️ Em promoção: ${euro(precoDe(o))}, antes ${euro(o.antes)}</small>` : ""}${guardado(o) ? html`<small class="outro-tamanho" data-retirar hidden>Sem visto: ao guardar, este preço sai da app.</small>` : ""}${recebido?.pedidos ? html`<small><a href="${noChrome(`https://www.continente.pt/pesquisa/?q=${encodeURIComponent(`${o.nome} ${o.marca ?? ""}`.trim())}`)}" target="_blank" rel="noopener noreferrer">Ver no Continente</a></small>` : ""}</span></label>`;
           })}
           ${porDizer.length && opcoes.length ? html`<details ${ofertas.length && !faltaAlvo ? "" : html`open`}><summary>${outrosNaApp ? `${porDizer.length} só pelo nome (também ficam, com preço)` : porDizer.length === 1 ? "Um que não reconheci" : `${porDizer.length} que não reconheci`}</summary>
             <div data-por-dizer></div><button type="button" class="btn" data-mais-por-dizer hidden></button></details>` : ""}`;
@@ -225,11 +229,13 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
       const produtos = new Map(estado.db.produtos.map((p) => [p.id, p]));
       const marcadas = ofertas.filter((o, i) => f.elements[`o${i}`]?.checked && entra(donos.get(o)));
       const comNumero = lidos.map((x) => x.a).filter((a) => temNumero(a) && entra(a));
-      // Numa página inteira, só os mais baratos de cada produto entram nas contas de todos os dias; os já conhecidos atualizam-se sempre.
+      // Os já conhecidos atualizam-se sempre.
       const conhecidas = new Set(estado.db.ofertas.map((o) => o.id));
       const datas = new Map(estado.db.ofertas.map((o) => [o.id, o.data])); // um documento antigo não apaga um preço mais novo
-      const melhores = comNumero.length > 60 ? new Set(escolher(marcadas, produtos).ofertas) : null;
-      const novas = melhores ? marcadas.filter((o) => melhores.has(o) || conhecidas.has(o.id) || aEspera(o)) : marcadas;
+      // Os de uma página grande já ficam nos artigos do Continente, e as contas vão lá buscá-los: guardá-los outra vez enchia o espaço da app.
+      const novas = comNumero.length > 60 ? marcadas.filter((o) => conhecidas.has(o.id) || !numeroDaOferta(o)) : marcadas;
+      const fica = novas.length;
+      const mudam = ofertas.filter((o, i) => numeroDaOferta(o) && entra(donos.get(o)) && f.elements[`o${i}`] && f.elements[`o${i}`].checked === retirado(o));
       porDizer.forEach((a, i) => {
         const x = opcoes[f.elements[`m${i}`]?.value || -1];
         if (x) novas.push(...ofertasDe(a, [x], produtos, recebido?.dia ?? hoje()).map((o) => ({ ...o, id: mesmoId(o), url: a.endereco ?? null })));
@@ -241,12 +247,18 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
       const trocadas = new Set(estado.db.ofertas.filter((o) => o.id.startsWith("auto-continente-ia-") && o.nome && agora.has(nomeDe(o))).map((o) => o.id));
       if (!novas.length && !fora.size && !comNumero.length) return "Ainda não há preços para guardar. Usa o atalho numa página do Continente.";
       alterar((e) => {
+        for (const o of mudam) {
+          const p = e.db.produtos.find((x) => x.id === o.produto_id);
+          const n = numeroDaOferta(o);
+          p.artigos_fora = retirado(o) ? p.artigos_fora.filter((x) => x !== n) : [...(p.artigos_fora ?? []), n];
+        }
         if (fora.size || trocadas.size) e.db.ofertas = e.db.ofertas.filter((o) => !fora.has(o.id) && !trocadas.has(o.id));
         novas.forEach((o) => { if (!(datas.get(o.id) > o.data)) gravarOferta(e, o, { soSeMudou: true }); });
       });
+      const paraComparar = comNumero.length > 60 ? marcadas.length + novas.length - fica : novas.length;
       const promo = [...new Set(novas.filter((o) => aEspera(o) && promocaoDoSite(o, hoje())).map((o) => nomeCompleto(produto(o.produto_id), o.variante)))];
       if (comNumero.length) guardarArtigos(comNumero, recebido?.dia);
-      toast([comNumero.length ? `${comNumero.length} ${comNumero.length === 1 ? "artigo guardado" : "artigos guardados"}, com preço` : "", !comNumero.length && !fora.size || novas.length ? `${novas.length} ${comNumero.length ? "para comparar com as outras lojas" : novas.length === 1 ? "preço guardado" : "preços guardados"}` : "", fora.size ? `${fora.size} ${fora.size === 1 ? "retirado" : "retirados"}` : "", promo.length ? `🏷️ em promoção: ${promo.join(", ")}` : ""].filter(Boolean).join(", "));
+      toast([comNumero.length ? `${comNumero.length} ${comNumero.length === 1 ? "artigo guardado" : "artigos guardados"}, com preço` : "", !comNumero.length && !fora.size || paraComparar ? `${paraComparar} ${comNumero.length ? "para comparar com as outras lojas" : paraComparar === 1 ? "preço guardado" : "preços guardados"}` : "", fora.size ? `${fora.size} ${fora.size === 1 ? "retirado" : "retirados"}` : "", promo.length ? `🏷️ em promoção: ${promo.join(", ")}` : ""].filter(Boolean).join(", "));
       aoGuardar();
     },
   });

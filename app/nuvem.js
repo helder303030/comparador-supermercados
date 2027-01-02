@@ -81,14 +81,16 @@ function lotesDe(ops) {
   const lotes = [];
   for (let i = 0; i < ops.length; i += 400) {
     const lote = fb.writeBatch(bd);
+    const registos = {}; // todos os de um produto vão numa só escrita: o plano gratuito conta-as
     for (const { c, id, d, campos } of ops.slice(i, i + 400)) {
       if (c === "historico") {
         const [produto, registo] = id.split("/");
-        lote.set(fb.doc(bd, c, produto), { registos: { [registo]: d ?? fb.deleteField() } }, { merge: true });
+        (registos[produto] ??= {})[registo] = d ?? fb.deleteField();
       } else if (d && campos) lote.set(fb.doc(bd, c, id), parcial(d, campos, fb.deleteField()), { mergeFields: campos });
       else if (d) lote.set(fb.doc(bd, c, id), d);
       else lote.delete(fb.doc(bd, c, id));
     }
+    for (const [produto, r] of Object.entries(registos)) lote.set(fb.doc(bd, "historico", produto), { registos: r }, { merge: true });
     lotes.push(lote.commit());
   }
   return lotes;

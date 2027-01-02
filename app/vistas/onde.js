@@ -3,7 +3,7 @@ import { html, descricao, euro, numero, dataPt, hoje, nomeCompleto, nomeUnidade 
 import { estado, alterar, loja, produto, novoItem, chaveItem } from "../estado.js";
 import { abrirDialogo, campo, escolha, visto, valorNumero, toast } from "../dialogos.js";
 import { imagem, reduzirFoto } from "../imagem.js";
-import { artigoEscolhido, ofertas } from "../precos.js";
+import { artigoEscolhido, ofertas, ofertasDoProduto } from "../precos.js";
 import { colarContinente } from "./continente.js";
 import { avisos, ligarAvisos } from "../avisos.js";
 import { destaVez, diasAte, itemDeEspera, lojasDoItem, marcaDoItem, podeNaLoja, promocoesDe, QUASE, semCompra, tamanhoDoItem } from "../../motor/index.js";
@@ -132,7 +132,7 @@ export function seccaoEspera(ui) {
   const primeiro = todos.filter((x) => x.r.promocoes.length || (x.d != null && x.d <= QUASE));
   const resto = todos.filter((x) => !primeiro.includes(x));
   const lista = (l) => html`<ul>${l.map((x) => cartaoEspera(x.p, x.r))}</ul>`;
-  const semContinente = todos.some(({ p }) => !estado.db.ofertas.some((o) => o.loja === "continente" && o.produto_id === p.id && o.data === hoje()));
+  const semContinente = todos.some(({ p }) => !ofertasDoProduto(p.id).some((o) => o.loja === "continente" && o.data === hoje()));
   return html`<section class="cartao"><h2>À espera de promoção</h2>
     ${primeiro.length ? lista(primeiro) : html`<p class="nota">Ainda não há promoções no que está à espera.</p>`}
     ${resto.length ? html`<details data-det="espera" ${ui.abertos.has("espera") ? html`open` : ""}><summary>${primeiro.length ? "Sem promoção" : "Ver"} (${resto.length})</summary>${lista(resto)}</details>` : ""}

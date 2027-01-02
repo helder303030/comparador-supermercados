@@ -4,7 +4,7 @@ import { estado, recalcular } from "./estado.js";
 import { hoje, semAcentos } from "./util.js";
 import { eIlha, naRegiao, artigosDoCodigo, completarEscorrido, lojaDaMarcaPropria, chaveArtigo, comPrecoVisto, eProprio, escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, ofertasDaMarca, completarJuntos, ofertasPorNome, packsDe, podeNaLoja, prepararNomes, tamanhoDoItem, unidadeValida } from "../motor/index.js";
 import { lerOpenFoodFacts } from "./leitura.js";
-import { abrir as abrirContinente, artigoComCodigo, artigosDoAtalho, carimbo, todosOsCodigos } from "./artigos-continente.js";
+import { abrir as abrirContinente, artigoComCodigo, artigosDoAtalho, carimbo, ofertasDoAtalho, todosOsCodigos } from "./artigos-continente.js";
 
 const BASE = "https://raw.githubusercontent.com/helder303030/comparador-supermercados/precos/";
 const BASE_ARTIGOS = "https://raw.githubusercontent.com/helder303030/comparador-supermercados/codigos/"; // todos os artigos, lidos de noite
@@ -226,9 +226,11 @@ function semRepetir(proprias) {
 export function ofertas() {
   carregarRegioes();
   const proprias = ofertasProprias();
-  if (memoria.ofertas !== estado.db.ofertas || memoria.produtos !== estado.db.produtos || memoria.lidas !== lidos.ofertas || memoria.regioes !== lidos.regioes || memoria.regiao !== regiaoAtual() || memoria.proprias !== proprias || memoria.vistos !== versaoVistos || memoria.dia !== hoje()) {
-    const autos = naRegiao(comVistos(proprias.length ? [...lidos.ofertas, ...semRepetir(proprias)] : lidos.ofertas), lidos.regioes, regiaoAtual(), hoje(), "ofertas");
-    memoria = { ofertas: estado.db.ofertas, produtos: estado.db.produtos, lidas: lidos.ofertas, regioes: lidos.regioes, regiao: regiaoAtual(), proprias, autos, vistos: versaoVistos, dia: hoje(), lista: juntarOfertas(estado.db, autos) };
+  const atalho = ofertasDoAtalho();
+  if (memoria.atalho !== atalho || memoria.ofertas !== estado.db.ofertas || memoria.produtos !== estado.db.produtos || memoria.lidas !== lidos.ofertas || memoria.regioes !== lidos.regioes || memoria.regiao !== regiaoAtual() || memoria.proprias !== proprias || memoria.vistos !== versaoVistos || memoria.dia !== hoje()) {
+    const daBase = new Set(atalho.map((o) => o.id));
+    const autos = naRegiao(comVistos([...lidos.ofertas, ...semRepetir(proprias).filter((o) => !daBase.has(o.id)), ...atalho]), lidos.regioes, regiaoAtual(), hoje(), "ofertas");
+    memoria = { atalho, ofertas: estado.db.ofertas, produtos: estado.db.produtos, lidas: lidos.ofertas, regioes: lidos.regioes, regiao: regiaoAtual(), proprias, autos, vistos: versaoVistos, dia: hoje(), lista: juntarOfertas(estado.db, autos) };
   }
   return memoria.lista;
 }

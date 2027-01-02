@@ -125,7 +125,7 @@ export function receber(x) {
   const novo = normalizar(structuredClone(x));
   if (iguais(novo, estado)) return;
   const contas = !iguais([novo.db, novo.lista], [estado.db, estado.lista]);
-  localStorage.setItem(CHAVE, JSON.stringify(novo));
+  try { localStorage.setItem(CHAVE, JSON.stringify(novo)); } catch { /* sem espaço: estão no servidor, e vêm outra vez ao abrir */ }
   estado = aproveitar(estado, novo, (a, b) => texto(a) === texto(b) || iguais(a, b));
   avisar(contas, true);
 }

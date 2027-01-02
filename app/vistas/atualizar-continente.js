@@ -57,7 +57,7 @@ export const haResposta = () => !!ultima();
 /** Primeiro os que ainda não se abriram hoje. */
 function fila(todos = false, usuais = false, categoria = "") {
   const vistos = abertos();
-  return porAtualizar(estado, "continente", hoje(), { todos, usuais }).filter((x) => !categoria || x.produto.categoria === categoria).map((x) => ({ ...x, igual: igualNoContinente(x.produto, x.item), nao_ha: naoHa().includes(chaveItem(x.item)), k: chaveItem(x.item), nome: nomeCompleto(x.produto, x.item.variante) }))
+  return porAtualizar({ ...estado, db: { ...estado.db, ofertas: ofertas() } }, "continente", hoje(), { todos, usuais }).filter((x) => !categoria || x.produto.categoria === categoria).map((x) => ({ ...x, igual: igualNoContinente(x.produto, x.item), nao_ha: naoHa().includes(chaveItem(x.item)), k: chaveItem(x.item), nome: nomeCompleto(x.produto, x.item.variante) }))
     .map((x) => ({ ...x, visto: vistos.indexOf(x.k) })).sort((a, b) => a.visto - b.visto);
 }
 /** Os que vale a pena pedir agora. */

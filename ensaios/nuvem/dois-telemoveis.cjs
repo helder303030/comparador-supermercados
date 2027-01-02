@@ -56,6 +56,13 @@ await traz(A,Array.from({length:120},(_,k)=>[String(9000+k),1+k/100]));await ate
 await B.ctx.setOffline(true);await B.p.waitForTimeout(200);await traz(B,[['9000',5],['9900',2]]);await traz(A,[['9901',3]]);await B.ctx.setOffline(false);
 await ate(async()=>{const a=await ac(A),b=await ac(B);return a.length===122&&a.includes('9000:5')&&JSON.stringify(a)===JSON.stringify(b)},'trazidos sem internet: juntam-se aos do outro',25000);
 await A.p.evaluate(async()=>{await (await import('/app/artigos-continente.js')).ligarCodigo('5600000002022','9000')});await ate(async()=>await B.p.evaluate(async()=>(await import('/app/artigos-continente.js')).artigoComCodigo('5600000002022')?.id)==='9000','código de barras do Continente chega ao outro',25000);
+// Preços repetidos de antes de 02/01/2027: um telemóvel arruma, o outro fica igual e continua a contar com eles.
+await traz(A,Array.from({length:200},(_,k)=>[String(8000+k),1+k/100]));await ate(async()=>(await ac(B)).length===322,'mais 200 artigos no outro',25000);
+await A.p.evaluate(async()=>{const a=await import('/app/artigos-continente.js');await a.ligarArtigos();const e=await import('/app/estado.js');const l=a.artigosDoAtalho().filter(x=>/^8\d{3}$/.test(x.id)).flatMap(x=>a.ofertaDoAtalho('auto-continente-'+x.id+'-queijo-com-trufa')??[]).map(({automatico,avulso,...o})=>o);console.log(l.length);e.alterar(x=>l.forEach(o=>e.gravarOferta(x,o)))});
+const rep=x=>x.p.evaluate(async()=>{const d=(await import('/app/estado.js')).estado.db;return[d.ofertas.filter(o=>/^auto-continente-8\d{3}-/.test(o.id)).length,d.historico.filter(o=>/^auto-continente-8\d{3}-/.test(o.oferta_id)).length].join()});
+await ate(async()=>await rep(B)==='200,200','os repetidos chegam ao outro',25000);await A.p.evaluate(async()=>(await import('/app/artigos-continente.js')).reverArtigos());
+await ate(async()=>await rep(A)==='0,0'&&await rep(B)==='0,0','arrumados num, saem dos dois',25000);
+await ate(async()=>(await ac(B)).length===322&&await B.p.evaluate(async()=>{await (await import('/app/artigos-continente.js')).ligarArtigos();return(await import('/app/precos.js')).ofertas().some(o=>/^auto-continente-8\d{3}-/.test(o.id))}),'e o outro continua a contar com eles');
 await igual('no fim, tudo igual nos dois');await A.p.setViewportSize({width:320,height:700});
 }catch(e){console.log('PAROU',e.message.slice(0,500))}
 await b.close();srvs.forEach(s=>s.close());process.exit()})()

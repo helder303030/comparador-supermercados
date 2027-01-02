@@ -626,14 +626,15 @@ test("ligações erradas que a app fez saem sozinhas; as certas ficam", async ()
   assert.equal(ligacaoErrada(o("hamburgueres-congelados", "Hambúrguer de Novilho"), "congelados"), false);
   assert.equal(ligacaoErrada(o("pasta-dentes", "Big Pasta Pot", "a-mao-1")), false); // o que a pessoa escreveu não se mexe
 });
-test("regras novas: os artigos já trazidos do Continente passam a contar, só nos produtos que mudaram", async () => {
-  const { ofertasRevistas } = await import("../motor/ofertas-lidas.js");
+test("regras novas: os artigos já trazidos do Continente contam nos produtos deles, sem se guardarem outra vez", async () => {
+  const { ofertasDosArtigos, produtosDoArtigo } = await import("../motor/ofertas-lidas.js");
   const { readFileSync } = await import("node:fs");
   const produtos = new Map(JSON.parse(readFileSync(new URL("../data/db.json", import.meta.url))).produtos.map((p) => [p.id, p]));
   const a = (id, nome, preco_normal, embalagem, mais) => ({ loja: "continente", id, nome, marca: "", preco_normal, preco_imediato: null, embalagem, a_peso: false, url: `https://www.continente.pt/produto/${nome.toLowerCase().replace(/ /g, "-")}-${id}.html`, lido: "2027-01-02", ...mais });
-  const r = ofertasRevistas([a("1", "Queijo de Ovelha Barrado Serramonte", 21.99, { peso_kg: 1 }), a("2", "Queijo de Cabra Fatiado Continente", 2.19, { peso_kg: 0.15 }), a("3", "Arroz Agulha", 1, { peso_kg: 1 }),
-    a("4", "Queijo de Mistura Sem Tamanho", 5, { unidades: 1 })], ["queijo-curado", "queijo-fatiado"], produtos);
-  assert.deepEqual(r.map((o) => [o.id, o.variante, o.preco_normal, o.data]), [["auto-continente-1-queijo-curado", "Ovelha", 21.99, "2027-01-02"], ["auto-continente-2-queijo-fatiado", "Cabra", 2.19, "2027-01-02"]]);
+  const artigos = [a("1", "Queijo de Ovelha Barrado Serramonte", 21.99, { peso_kg: 1 }), a("2", "Queijo de Cabra Fatiado Continente", 2.19, { peso_kg: 0.15 }), a("3", "Arroz Agulha", 1, { peso_kg: 1 }),
+    a("4", "Queijo de Mistura Sem Tamanho", 5, { unidades: 1 }), a("5", "Alface Lisa", 2, { peso_kg: 1 }, { a_peso: true, peca: 0.25 })];
+  const r = ofertasDosArtigos(artigos, new Map(artigos.map((x) => [x.id, produtosDoArtigo(x)])), produtos).filter((o) => ["queijo-curado", "queijo-fatiado"].includes(o.produto_id) || o.nome === "Alface Lisa");
+  assert.deepEqual(r.map((o) => [o.id, o.variante, o.preco_normal, o.data]), [["auto-continente-1-queijo-curado", "Ovelha", 21.99, "2027-01-02"], ["auto-continente-2-queijo-fatiado", "Cabra", 2.19, "2027-01-02"], ["auto-continente-5-alface", r[2]?.variante, 0.5, "2027-01-02"]]);
 });
 
 test("histórico: numa página inteira só fica registo novo quando o preço muda", async () => {
