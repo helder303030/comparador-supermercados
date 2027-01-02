@@ -15,5 +15,12 @@ await p.evaluate(async()=>{const e=await import('/app/estado.js'),P=await import
 await p.click('#nav [data-ir=orcamento]');await p.waitForSelector('.opcoes');await w(3500);await w(600);console.log((await VIS()).slice(0,2600));ok(/Quanto sai em cada opção/.test(await VIS())&&/Se comprasses tudo numa só loja/.test(await VIS())&&/Lista completa/.test(await VIS())&&/Faltam \d+ artigos: a conta/.test(await VIS()),'títulos');
 await p.locator('.opcoes').scrollIntoViewIfNeeded();await p.evaluate(()=>document.querySelector('.destaque').scrollIntoView());await p.screenshot({path:process.env.ENSAIOS_ECRAS+'/or1.png'});await p.evaluate(()=>document.querySelector('.titulo-lojas').scrollIntoView());await p.evaluate(()=>scrollBy(0,-90));await p.screenshot({path:process.env.ENSAIOS_ECRAS+'/or2.png'});
 const cp=await p.evaluate(async()=>(await import('/app/calculo.js')).calculo.resultado.comparacao);console.log(JSON.stringify(cp));
+// o mais barato dos dois fica a verde, sem contas de cabeça
+await p.evaluate(()=>{const d=document.querySelector('[data-det=poupanca]');d.open=true;d.scrollIntoView();scrollBy(0,-90)});await w(300);
+const vv=await p.evaluate(async()=>{const a=(await import('/app/calculo.js')).calculo.resultado.por_artigo;return [...document.querySelectorAll('.poupar')].map((li,i)=>({x:a[i],g:[...li.querySelectorAll('.escolhas > div')].map(d=>d.classList.contains('ganhou'))}))});
+const dois=vv.filter(z=>z.x.opcoes.length>1);console.log(JSON.stringify(vv.map(z=>[z.x.melhor.valor,z.x.melhorComDescontos.com_descontos,z.g])));
+ok(dois.length>0&&dois.every(({x,g})=>Math.abs(x.melhor.valor-x.melhorComDescontos.com_descontos)<.0005||(g[0]===(x.melhor.valor<x.melhorComDescontos.com_descontos)&&g[1]!==g[0])),'o mais barato dos dois a verde');
+ok(dois.some(z=>z.g[1]&&!z.g[0]),'ganha "Com os teus descontos" quando baixa');
+await p.screenshot({path:process.env.ENSAIOS_ECRAS+'/verde.png'});await p.emulateMedia({colorScheme:'dark'});await p.screenshot({path:process.env.ENSAIOS_ECRAS+'/verde-escuro.png'});await p.emulateMedia({colorScheme:'light'});
 await p.setViewportSize({width:320,height:700});ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'cabe em 320');
 await b.close();s.close()})().catch(e=>{console.log('PAROU',e.message.slice(0,300));process.exit(1)});

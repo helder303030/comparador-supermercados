@@ -84,9 +84,12 @@ function melhorPoupanca(r, ui) {
   return html`<section class="cartao"><details data-det="poupanca" ${artigos.length <= 6 || ui.abertos.has("poupanca") ? html`open` : ""}><summary>Melhor poupança em cada artigo</summary>
     <ul>${artigos.map((a) => {
       const d = a.melhorComDescontos;
+      // A verde, o mais barato dos dois; nenhum se só há uma loja ou se custa o mesmo em todo o lado.
+      const ganha = (x, y) => a.opcoes.length > 1 && x <= y + 0.0005 && !(iguais(a, "valor") && iguais(a, "com_descontos") && Math.abs(x - y) < 0.0005);
+      const verde = (sim) => (sim ? "ganhou" : "");
       return html`<li class="poupar"><b>${nomeItem(a)}</b>
-        <div class="escolhas"><div><small>Melhor preço</small><span class="${iguais(a, "valor") ? "" : `loja ${a.melhor.loja}`}">${onde(a, a.melhor, "valor")}</span><strong>${texto(a.melhor.valor, a.metrica)}</strong></div>
-          <div><small>Com os teus descontos</small><span class="${iguais(a, "com_descontos") ? "" : `loja ${d.loja}`}">${onde(a, d, "com_descontos")}</span><strong>${texto(d.com_descontos, a.metrica)}</strong></div></div>
+        <div class="escolhas"><div class="${verde(ganha(a.melhor.valor, d.com_descontos))}"><small>Melhor preço</small><span class="${iguais(a, "valor") ? "" : `loja ${a.melhor.loja}`}">${onde(a, a.melhor, "valor")}</span><strong>${texto(a.melhor.valor, a.metrica)}</strong></div>
+          <div class="${verde(ganha(d.com_descontos, a.melhor.valor))}"><small>Com os teus descontos</small><span class="${iguais(a, "com_descontos") ? "" : `loja ${d.loja}`}">${onde(a, d, "com_descontos")}</span><strong>${texto(d.com_descontos, a.metrica)}</strong></div></div>
         ${a.opcoes.length > 1 ? html`<small>${a.opcoes.map((o) => `${loja(o.loja).nome}: ${euro(o.total)}${o.com_descontos < o.valor * 0.999 ? `, com descontos fica a ${euro(o.total_com_descontos)}` : ""}`).join(" · ")}</small>` : html`<small>${etiquetaOnde(produto(a.produto_id), estado.lista.find((i) => i.produto_id === a.produto_id && (i.variante ?? null) === a.variante)) || `Só há preço no ${loja(a.melhor.loja).nome}`}.</small>`}</li>`;
     })}</ul>
     ${comDesconto.length ? porChegar.map((x) => html`<p class="alerta">O desconto do ${loja(x.l).nome} só fica assim se chegares a ${euro(x.compras)} de compras lá. Esta lista tem ${euro(x.tem)}.</p>`) : html`<p class="nota">Nenhum dos descontos ligados mexe nestes artigos. Liga as promoções de hoje em Descontos.</p>`}

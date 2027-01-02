@@ -215,7 +215,8 @@ input[type=checkbox].juntar:checked { background: var(--acento); border-color: v
 main a:not(.btn, .chip, .linha), #vista a:not(.btn, .chip, .linha) { color: inherit; text-underline-offset: 2px; }
 a.linha { color: inherit; text-decoration: none; }
 .poupar { display: grid; gap: 6px; padding: 10px 0; }
-.poupar .escolhas > div { display: grid; gap: 2px; align-content: start; min-width: 0; }
+.poupar .escolhas > div { display: grid; gap: 2px; align-content: start; min-width: 0; padding: 8px 10px; border-radius: 10px; }
+.poupar .escolhas { margin: 6px -10px; gap: 4px; } .poupar .ganhou { background: var(--tom); } .poupar .ganhou strong, .poupar .ganhou small { color: var(--acento); } .poupar .ganhou strong::after { content: " ✓"; }
 .poupar strong { font-size: 1.1rem; }
 .ladrilhos .onde { justify-content: center; }
 .espera { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--linha); }
