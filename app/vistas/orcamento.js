@@ -11,6 +11,7 @@ import { carrinhoContinente, listaParaOCarrinho } from "./carrinho-continente.js
 import { etiquetaOnde } from "./onde.js";
 import { avisoDaRegiao } from "./folhetos.js";
 import { planoPagamento } from "./cartoes.js";
+import { podeDividir } from "./lojas.js";
 
 export const titulo = "Orçamento";
 export const precisaCalculo = true;
@@ -126,7 +127,8 @@ function recomendacao(r, ui) {
     ${semLoja(r).length ? html`<p class="alerta">Sem preço em nenhuma loja: ${semLoja(r).map(nomeItem).join(", ")}</p>` : ""}
     ${r.pendentes.map((x) => html`<p class="alerta">Total incompleto: falta o preço de ${x.itens.map(nomeItem).join(", ")}. ${x.itens.length === 1 ? "Vai" : "Vão"} na mesma para a lista do ${loja(x.loja).nome}.</p>`)}
     ${poucos.map((l) => html`<p class="alerta">Vais ao ${loja(l.loja).nome} só por ${l.linhas.length} ${l.linhas.length === 1 ? "artigo" : "artigos"} (${euro(l.valor_compras)}): ${l.linhas.map(nomeItem).join(", ")}. Pode ficar para outro dia.</p>`)}
-    <button class="btn principal" data-ir="lojas">Ver lista para a loja</button></section>`;
+    <button class="btn principal" data-acao="ver-plano" data-plano="recomendado">${rec.dividir ? "Ver a lista de cada loja" : "Ver lista para a loja"}</button>
+    ${podeDividir(r) ? html`<button class="btn largo" data-acao="ver-plano" data-plano="dividir">Ver listas divididas (máxima poupança)</button>` : ""}</section>`;
 }
 
 export const aviso = (a) => html`<div class="alerta">${a.produto_id ? html`<b>${produto(a.produto_id).nome}:</b> ` : ""}${a.mensagem}${a.excesso ? ` ${euro(a.excesso)}.` : ""}
@@ -177,6 +179,7 @@ export function desenhar(ui) {
 }
 
 export const acoes = {
+  "ver-plano": (el, ui) => { ui.plano = el.dataset.plano; ui.ir("lojas"); },
   "atualizar-continente": () => atualizarContinente(),
   "carrinho-continente": () => carrinhoContinente(),
   "colar-continente": () => colarContinente(calculo.resultado?.lojas.find((l) => l.loja === "continente")?.em_falta ?? []),

@@ -12,16 +12,20 @@ import { faixaNaHora, oportunidades, semResultado, valores, qtdTexto } from "./o
 export const titulo = "Lista por loja";
 export const precisaCalculo = true;
 
-const planos = (r) => [["recomendado", "Recomendado"], ...r.lojas.filter((l) => l.linhas.length || semPreco(r, l.loja).length).map((l) => [l.loja, loja(l.loja).nome])];
+/** A recomendação só divide se passar a poupança mínima; quem quiser pode ver na mesma cada artigo na loja onde sai melhor. */
+export const podeDividir = (r) => !r.recomendacao.dividir && !!r.melhor_loja_unica && r.divisao.lojas.length > 1 && r.divisao.poupanca > 0;
+const conjunto = (plano) => plano === "recomendado" || plano === "dividir";
+const planos = (r) => [["recomendado", "Recomendado"], ...(podeDividir(r) ? [["dividir", "Máxima poupança"]] : []), ...r.lojas.filter((l) => l.linhas.length || semPreco(r, l.loja).length).map((l) => [l.loja, loja(l.loja).nome])];
 const vazia = (id) => ({ loja: id, linhas: [], em_falta: [], fora: [], avisos: [], taloes: [], pagamentos: [], pre_pagos: [], taxa_entrega: 0 });
 /** Junta as lojas onde só há artigos sem preço: também é preciso ir lá. */
 function lojasDoPlano(r, plano) {
   const l = comPreco(r, plano);
-  const outras = r.pendentes.filter((x) => (plano === "recomendado" || plano === x.loja) && !l.some((y) => y.loja === x.loja));
+  const outras = r.pendentes.filter((x) => (conjunto(plano) || plano === x.loja) && !l.some((y) => y.loja === x.loja));
   return [...l, ...outras.map((x) => vazia(x.loja))];
 }
 const semPreco = (r, id) => r.pendentes.find((x) => x.loja === id)?.itens ?? [];
 function comPreco(r, plano) {
+  if (plano === "dividir") return r.divisao.lojas;
   if (plano !== "recomendado") return r.lojas.filter((l) => l.loja === plano);
   if (r.recomendacao.dividir || !r.melhor_loja_unica) return r.divisao.lojas;
   return r.lojas.filter((l) => l.loja === r.melhor_loja_unica);
@@ -111,7 +115,7 @@ export function desenhar(ui) {
   if (vazio) return html`${vazio}${estado.db.lojas.map((l) => { const x = esperaNaLoja(l.id); return x && html`<h2 class="loja ${l.id}">${l.nome}</h2>${x}`; })}`;
   const opcoes = planos(r);
   if (!opcoes.some(([k]) => k === ui.plano)) ui.plano = "recomendado";
-  return html`<div class="chips" role="group" aria-label="Plano de compras">${opcoes.map(([k, t]) => html`<button class="chip" data-acao="plano" data-plano="${k}" aria-pressed="${k === ui.plano ? "true" : "false"}">${t}</button>`)}</div>${faixaNaHora()}
+  return html`<div class="chips" role="group" aria-label="Plano de compras">${opcoes.map(([k, t]) => html`<button class="chip" data-acao="plano" data-plano="${k}" aria-pressed="${k === ui.plano ? "true" : "false"}">${t}</button>`)}</div>${ui.plano === "dividir" ? html`<p class="nota">Uma lista para cada supermercado, com cada artigo onde sai melhor: ${r.divisao.lojas.map((l) => `${loja(l.loja).nome} ${euro(l.valor_caixa)}`).join(" + ")} = <b>${euro(r.divisao.valor_caixa)}</b>. Poupas ${euro(r.divisao.poupanca)} face a comprar tudo no ${loja(r.melhor_loja_unica).nome}${Math.abs(r.recomendacao.valor_caixa - r.divisao.valor_caixa - r.divisao.poupanca) >= 0.01 ? ", a contar com os bónus" : ""}.</p>` : ""}${faixaNaHora()}
     ${lojasDoPlano(r, ui.plano).map((l) => html`<section>
       <h2 class="loja ${l.loja}">${loja(l.loja).nome}</h2>
       ${faltam(l, r).length ? html`<p class="alerta">Sem preço nesta loja: ${faltam(l, r).map((i) => nomeCompleto(produto(i.produto_id), i.variante)).join(", ")}</p>` : ""}
@@ -131,7 +135,7 @@ export function desenhar(ui) {
             .map((v, k) => v && `${euro(v)} em ${k ? "combustível" : "loja"}`).filter(Boolean).join(" + ")}</p>` : ""}</div>`;
       })}
       ${semPreco(r, l.loja).length ? blocoSemPreco(l, semPreco(r, l.loja)) : ""}
-      ${ui.plano !== "recomendado" && l.fora.some((x) => !x.comprado) ? html`<p class="nota">Não estão aqui, porque só os compras noutra loja: ${l.fora.filter((x) => !x.comprado).map((x) => `${nomeCompleto(produto(x.produto_id), x.variante)} (${loja(x.loja).nome})`).join(", ")}.</p>` : ""}
+      ${!conjunto(ui.plano) && l.fora.some((x) => !x.comprado) ? html`<p class="nota">Não estão aqui, porque só os compras noutra loja: ${l.fora.filter((x) => !x.comprado).map((x) => `${nomeCompleto(produto(x.produto_id), x.variante)} (${loja(x.loja).nome})`).join(", ")}.</p>` : ""}
       ${l.taxa_entrega ? html`<p class="nota">Acresce a taxa de entrega: ${euro(l.taxa_entrega)}</p>` : ""}
       ${planoPagamento(l)}
       <div class="acoes"><button class="btn" data-acao="partilhar" data-loja="${l.loja}">Partilhar lista</button>
