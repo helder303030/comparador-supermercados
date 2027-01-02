@@ -10,7 +10,7 @@ import { contarMetas, metasProntas } from "./vistas/meta.js";
 import { html } from "./util.js";
 import { toast, abrirDialogo } from "./dialogos.js";
 import { nuvem, aoMudarNuvem, iniciarNuvem, emDia, ligacaoPronta, ligacao as ligacaoNuvem } from "./nuvem.js";
-import { iniciarArtigosContinente } from "./artigos-continente.js";
+import { iniciarArtigosContinente, reverArtigos } from "./artigos-continente.js";
 import * as lista from "./vistas/lista.js";
 import * as catalogo from "./vistas/catalogo.js";
 import * as descontos from "./vistas/descontos.js";
@@ -161,7 +161,7 @@ const doContinente = async (hash) => {
 let espera;
 function quandoPronta() {
   clearTimeout(espera);
-  if (emDia()) espera = setTimeout(() => executar(() => { if (emDia()) { atualizarCatalogo(); receberLigacao(); } }), 300);
+  if (emDia()) espera = setTimeout(() => executar(() => { if (emDia()) { atualizarCatalogo(); receberLigacao(); reverArtigos(); } }), 300);
   else if (ligacao && ["sem_conta", "sem_internet", "sem_acesso", "erro"].includes(nuvem.fase)) {
     espera = setTimeout(() => toast("Para guardar a lista deste link, entra com o Google em Dados"), 1500);
   }

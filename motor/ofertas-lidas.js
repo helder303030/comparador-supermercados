@@ -143,6 +143,18 @@ export function ofertasDaMarca(pedidos, artigos, produtos, data) {
   });
 }
 
+/**
+ * Regras novas: artigos que a pessoa já tinha trazido do Continente e que agora têm produto no catálogo. Como ao guardar
+ * uma página, só os mais baratos de cada um. `ids`: os produtos cujas regras mudaram.
+ */
+export function ofertasRevistas(artigos, ids, produtos) {
+  return escolher(artigos.flatMap((a) => {
+    if (!a.url || a.animais || !(a.embalagem?.peso_kg || a.embalagem?.volume_l || a.a_peso)) return [];
+    return ofertasDe({ ...a, preco: a.preco_normal, preco_normal: null }, reconhecer(a.url).filter((r) => ids.includes(r.produto_id)), produtos, a.lido,
+      { embalagem: a.embalagem, a_peso: a.a_peso, garrafa: null });
+  }), produtos).ofertas;
+}
+
 /** Um artigo tal como aparece na procura por nome, sem ligação ao catálogo. */
 export function criarArtigo(a) {
   if (!(a.preco > 0.02)) return null; // 0,01 €: preço de teste do site

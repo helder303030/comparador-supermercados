@@ -1,9 +1,9 @@
 // Todos os artigos do Continente que a pessoa já trouxe com o atalho, para se encontrarem pelo nome como os das outras
 // lojas, mesmo sem produto no catálogo. São muitos: ficam fora do estado da app (que se grava a cada toque) e, no
 // Firestore, em poucos blocos. O índice diz que blocos mudaram, para se lerem só esses.
-import { recalcular } from "./estado.js";
+import { alterar, estado, gravarOferta, recalcular } from "./estado.js";
 import { hoje } from "./util.js";
-import { criarArtigo } from "../motor/ofertas-lidas.js";
+import { criarArtigo, ofertasRevistas } from "../motor/ofertas-lidas.js";
 
 const CACHE = "precos-lidos";
 const FICHEIRO = "./artigos-continente.json";
@@ -67,6 +67,21 @@ export async function guardarArtigos(artigos) {
   await gravar();
   enviar();
   return n;
+}
+
+// Quando a app aprende a reconhecer mais artigos: versão do catálogo em que mudou e os produtos a rever.
+const REVER = { versao: 8, produtos: ["queijo-curado", "queijo-fatiado", "queijo-ilha"] };
+/** Os que já cá estavam só pelo nome passam a contar no seu produto, sem a pessoa ter de os trazer outra vez. Uma só vez. */
+export async function reverArtigos() {
+  await abrir();
+  const d = estado.db.definicoes;
+  if (!mapa.size || (d.continente_revisto ?? 0) >= REVER.versao || (d.catalogo_versao ?? 1) < REVER.versao) return;
+  const ja = new Set(estado.db.ofertas.map((o) => o.id));
+  const novas = ofertasRevistas(artigosDoAtalho(), REVER.produtos, new Map(estado.db.produtos.map((p) => [p.id, p]))).filter((o) => !ja.has(o.id));
+  alterar((e) => {
+    novas.forEach((o) => gravarOferta(e, o, { soSeMudou: true }));
+    e.db.definicoes.continente_revisto = REVER.versao;
+  });
 }
 
 async function enviar() {

@@ -551,7 +551,21 @@ test("queijos: cada tipo vai para o seu produto (página de queijos do Continent
     ["Queijo da Ilha São Jorge DOP 4 Meses", "queijo-ilha|São Jorge"], ["Queijo de Azeitão DOP", "queijo-serra|Azeitão"], ["Queijo Roquefort DOP", "queijo-azul|Roquefort"],
     ["Queijo Gouda Cunha", "queijo-pedaco|Gouda"], ["Queijo Gouda Fatiado Continente", "queijo-fatiado|Gouda"], ["Queijo Emmental Ralado", "queijo-ralado|Emmental"],
     ["Queijo Mini Babybel Light", "queijo-mini|Light"], ["Queijo Gouda com Nozes", ""],
+    // Ficavam só pelo nome na página de 741 do utilizador.
+    ["Queijo de Cabra Fatiado Continente", "queijo-fatiado|Cabra"], ["Queijo Açoriano Fatiado Milhafre", "queijo-fatiado|Açores"], ["Queijo Flamengo Fatiado Milhafre dos Açores", "queijo-fatiado|Flamengo"],
+    ["Queijo de Ovelha Barrado Serramonte", "queijo-curado|Ovelha"], ["Queijo de Mistura Casa Matias", "queijo-curado|Mistura"], ["Coração de Queijo da Ilha A Nossa Queijaria", "queijo-ilha|Outras ilhas"],
+    ["Queijo de Nisa DOP", "queijo-curado|Ovelha"], ["Queijo de Vaca São Jorge DOP Cura 7 Meses", "queijo-ilha|São Jorge"], ["Queijo de Ovelha com Trufa", ""], ["Queijo Curado Pro+ Fatiado Lindahls", ""],
   ]) assert.equal(de(nome), certo, nome);
+});
+
+test("regras novas: os artigos já trazidos do Continente passam a contar, só nos produtos que mudaram", async () => {
+  const { ofertasRevistas } = await import("../motor/ofertas-lidas.js");
+  const { readFileSync } = await import("node:fs");
+  const produtos = new Map(JSON.parse(readFileSync(new URL("../data/db.json", import.meta.url))).produtos.map((p) => [p.id, p]));
+  const a = (id, nome, preco_normal, embalagem, mais) => ({ loja: "continente", id, nome, marca: "", preco_normal, preco_imediato: null, embalagem, a_peso: false, url: `https://www.continente.pt/produto/${nome.toLowerCase().replace(/ /g, "-")}-${id}.html`, lido: "2027-01-02", ...mais });
+  const r = ofertasRevistas([a("1", "Queijo de Ovelha Barrado Serramonte", 21.99, { peso_kg: 1 }), a("2", "Queijo de Cabra Fatiado Continente", 2.19, { peso_kg: 0.15 }), a("3", "Arroz Agulha", 1, { peso_kg: 1 }),
+    a("4", "Queijo de Mistura Sem Tamanho", 5, { unidades: 1 })], ["queijo-curado", "queijo-fatiado"], produtos);
+  assert.deepEqual(r.map((o) => [o.id, o.variante, o.preco_normal, o.data]), [["auto-continente-1-queijo-curado", "Ovelha", 21.99, "2027-01-02"], ["auto-continente-2-queijo-fatiado", "Cabra", 2.19, "2027-01-02"]]);
 });
 
 test("histórico: numa página inteira só fica registo novo quando o preço muda", async () => {

@@ -96,6 +96,7 @@ Se o site publicar códigos de barras, os ficheiros `ean/` só têm hoje o Aucha
 | "22 + 12 GRÁTIS" lido como 12 gramas; "Nº4 KG" como 4 kg; "800G a 1200G" como 800 g | tirar os acentos antes de ler medidas; calibre não é peso |
 | Polpa de tomate em L de fora, por as outras serem em kg | 1 L conta como 1 kg |
 | Variedades que não se podiam escolher (T7, sacos de 20 L, leite "inteiro") | correr todas as variantes de `motor/regras.js` contra os artigos da loja e ver o que fica sem nenhuma |
+| Queijo de ovelha, de mistura, açoriano ou de Nisa sem "curado" no nome ficava só pelo nome | passar os nomes da loja por `reconhecerNome` e ver o que sobra; ao alargar uma regra, comparar o antes e o depois artigo a artigo |
 | Folhetos diferentes por região | ler a região do endereço ou do nome (`regiaoDe` em `mcp-server/folhetos.js`); os que são só imagens leem-se com `mcp-server/folheto_imagens.py` |
 | Preço do folheto trocado com o do artigo ao lado | o círculo do preço procura-se do lado a que o texto está encostado, serve a um só artigo, e a conta com a percentagem tem de bater certo |
 | Nos Açores os preços estão em quadrados vermelhos com números brancos, e não em círculos amarelos | `circulos` procura os dois; um círculo vermelho com percentagem não é preço |

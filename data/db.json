@@ -285,7 +285,10 @@
         "Mozzarella",
         "Cheddar",
         "Edam",
-        "Emmental"
+        "Emmental",
+        "Cabra",
+        "Açores",
+        "Curado"
       ],
       "variante_padrao": "Flamengo",
       "usa_peso_escorrido": false,
@@ -2650,7 +2653,8 @@
       "quantidade_padrao": 0.3,
       "variantes": [
         "São Jorge",
-        "São Miguel"
+        "São Miguel",
+        "Outras ilhas"
       ],
       "variante_padrao": "São Jorge",
       "usa_peso_escorrido": false,
@@ -3221,6 +3225,20 @@
       "variantes": {
         "queijo-curado": [
           "Vaca"
+        ]
+      }
+    },
+    {
+      "versao": 8,
+      "produtos": [],
+      "variantes": {
+        "queijo-fatiado": [
+          "Cabra",
+          "Açores",
+          "Curado"
+        ],
+        "queijo-ilha": [
+          "Outras ilhas"
         ]
       }
     }
