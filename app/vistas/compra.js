@@ -3,7 +3,7 @@ import { ofertaNaHora } from "../na-hora.js";
 import { html, euro, numero, hoje, lerNumero, nomeCompleto, semAcentos, tamanho, uid } from "../util.js";
 import { estado, alterar, loja, produto, chaveItem, gravarOferta } from "../estado.js";
 import { abrirDialogo, campo, visto, valorNumero, toast } from "../dialogos.js";
-import { automaticas, ofertas, ofertaPorId, lidos, artigoDoCodigo, nomeDoCodigo, marcaPropriaDoCodigo, carregarArtigos, carregarNomes, todosArtigos } from "../precos.js";
+import { imagemSegura, automaticas, ofertas, ofertaPorId, lidos, artigoDoCodigo, nomeDoCodigo, marcaPropriaDoCodigo, carregarArtigos, carregarNomes, todosArtigos } from "../precos.js";
 import { calculo, comComprados } from "../calculo.js";
 import { chaveOrigem, vigiarImagens } from "../imagem.js";
 import { encurtarAte } from "../leitura.js";
@@ -14,7 +14,7 @@ import { reconhecer } from "../../motor/regras.js";
 
 const CAMPO = { kg: "peso_kg", L: "volume_l", dose: "doses", rolo: "rolos", un: "unidades" };
 const POR = { kg: "kg", L: "L", dose: "dose", rolo: "rolo", un: "un" };
-export const foto = (o, desenho = "🛒") => html`<span class="imagem">${o?.imagem ? html`<img src="${o.imagem}" alt="" referrerpolicy="no-referrer" ${chaveOrigem(desenho)}>` : desenho}</span>`;
+export const foto = (o, desenho = "🛒") => html`<span class="imagem">${imagemSegura(o?.imagem) ? html`<img src="${imagemSegura(o.imagem)}" alt="" referrerpolicy="no-referrer" ${chaveOrigem(desenho)}>` : desenho}</span>`;
 const texto = (n) => (n == null ? "" : numero(n));
 const riscadoDe = (e, item) => Object.keys(e.riscados).filter((k) => k.endsWith(`|${chaveItem(item)}`));
 

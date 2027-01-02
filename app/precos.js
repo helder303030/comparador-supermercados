@@ -23,8 +23,10 @@ async function pedir(nome, base = BASE, limite = 15000) {
   try { await (await caches.open(CACHE)).put(base + nome, copia); } catch { /* sem espaço: usa-se só agora */ }
   return dados;
 }
-// O último é onde o Continente guarda as suas imagens: é esse o endereço que a ligação oficial no ChatGPT dá.
-export const imagemSegura = (u) => (/^https:\/\/(static\.pingodoce\.pt|www\.auchan\.pt|www\.continente\.pt|bdvs-prd\.my\.commercecloud\.salesforce\.com)\//.test(u ?? "") ? u : null);
+/** O ChatGPT dá as imagens do Continente noutro endereço, que não abre: a mesma imagem abre no site deles. */
+const noSite = (u) => String(u ?? "").replace("https://bdvs-prd.my.commercecloud.salesforce.com/", "https://www.continente.pt/");
+/** Só imagens das lojas. */
+export const imagemSegura = (u) => (/^https:\/\/(static\.pingodoce\.pt|www\.auchan\.pt|www\.continente\.pt)\//.test(noSite(u)) ? noSite(u) : null);
 function usar(d) {
   if (!Array.isArray(d?.ofertas) || d.gerado === lidos.gerado) return;
   Object.assign(lidos, { gerado: d.gerado, lojas: d.lojas ?? {}, ofertas: d.ofertas.map((o) => ({ ...o, automatico: true, imagem: imagemSegura(o.imagem) })) });

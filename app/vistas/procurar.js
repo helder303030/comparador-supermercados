@@ -2,7 +2,7 @@
 import { html, euro, dataHora, hoje, numero, tamanho, urlSegura } from "../util.js";
 import { estado, loja } from "../estado.js";
 import { procurar, sugerir, termoDe } from "../../motor/index.js";
-import { lidos, carregarArtigos, carregarNomes, todosArtigos } from "../precos.js";
+import { imagemSegura, lidos, carregarArtigos, carregarNomes, todosArtigos } from "../precos.js";
 import { chaveOrigem } from "../imagem.js";
 
 export const titulo = "Procurar nos supermercados";
@@ -18,7 +18,7 @@ function todos() {
 }
 const unitario = (v, m) => `${v < 0.2 ? numero(v) : euro(v).replace(/\s?€/, "")} €/${POR[m]}`;
 const preco = (a) => a.preco_imediato ?? a.preco_normal;
-const fotografia = (a) => html`<span class="imagem">${a.imagem ? html`<img src="${a.imagem}" alt="" loading="lazy" referrerpolicy="no-referrer" ${chaveOrigem("🛒")}>` : "🛒"}</span>`;
+const fotografia = (a) => html`<span class="imagem">${imagemSegura(a.imagem) ? html`<img src="${imagemSegura(a.imagem)}" alt="" loading="lazy" referrerpolicy="no-referrer" ${chaveOrigem("🛒")}>` : "🛒"}</span>`;
 
 const escolha = (t, l, medida, valor, nota) => html`<div class="escolha"><h3>${t}</h3>${fotografia(l.artigo)}
   <b class="loja ${l.artigo.loja}">${loja(l.artigo.loja).nome}</b><span>${l.artigo.nome}</span>

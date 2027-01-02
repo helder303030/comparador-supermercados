@@ -64,7 +64,7 @@ function ficha(p) {
       const links = p.links?.[l.id] ?? {};
       return html`<section class="cartao"><h3 class="loja ${l.id}">${l.nome}</h3>
         <ul>${precos.map((o) => html`<li>${o.automatico && urlSegura(o.url) ? html`<a class="linha" href="${o.url}" target="_blank" rel="noopener noreferrer">` : html`<button class="linha" data-acao="editar-preco" data-id="${o.id}">`}
-          ${imagemSegura(o.imagem) ? html`<img class="mini" src="${o.imagem}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}<span>${descricao(o) || "Sem marca"}${o.variante ? ` · ${o.variante}` : ""}
+          ${imagemSegura(o.imagem) ? html`<img class="mini" src="${imagemSegura(o.imagem)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}<span>${descricao(o) || "Sem marca"}${o.variante ? ` · ${o.variante}` : ""}
             <small>${textoEmbalagem(o)} · ${dataPt(o.data)}${o.esgotado ? " · esgotado" : ""}</small></span>
           <b>${euro(o.preco_imediato ?? o.preco_normal)}${o.preco_imediato != null ? html` <s>${euro(o.preco_normal)}</s>` : ""}
             ${o.retorno_cartao ? html`<small>+${euro(o.retorno_cartao)} em cartão</small>` : ""}</b>${o.automatico && urlSegura(o.url) ? html`</a>` : html`</button>`}${o.por_nome ? html`<button class="btn" data-acao="nao-e-este" data-id="${p.id}" data-a="${o.loja}|${o.id.slice(6 + o.loja.length, -p.id.length - 1)}" aria-label="${o.nome} não é ${p.nome}">Não é este</button>` : ""}</li>`)}</ul>

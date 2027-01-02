@@ -156,7 +156,7 @@ export function atualizarContinente(aoMudar = () => {}) {
           ${ultima() ? html`<button type="button" class="btn largo" data-rever>↩ Ver outra vez a última resposta</button>` : ""}
           ${verImagens}${caixaTexto}`;
         form.querySelector("[data-fila]").innerHTML = !x ? "" : html`${x.visto >= 0 ? html`<p class="nota">Já os viste todos hoje: se algum não existe no Continente, podes fechar.</p>` : ""}
-          <div class="topo-espera">${imagemSegura(x.oferta?.imagem) ? html`<div class="imagem"><img src="${x.oferta.imagem}" alt="" referrerpolicy="no-referrer"></div>` : html`<div class="imagem" aria-hidden="true">🛒</div>`}
+          <div class="topo-espera">${imagemSegura(x.oferta?.imagem) ? html`<div class="imagem"><img src="${imagemSegura(x.oferta.imagem)}" alt="" referrerpolicy="no-referrer"></div>` : html`<div class="imagem" aria-hidden="true">🛒</div>`}
             <div><b>${x.nome}</b><small>${x.oferta?.nome ? `${x.oferta.nome} · ` : ""}${estadoDe(x)}</small></div></div>
           <a class="btn principal largo" data-abrir="${x.k}" href="${endereco(x)}" target="_blank" rel="noopener noreferrer">Abrir no Continente</a>
           <ol class="passos"><li>Espera até veres os produtos.</li><li>Toca no endereço, em cima, escreve <b>precos</b> e toca no atalho com a estrela.</li><li>Confirma os preços. A app mostra logo o artigo seguinte.</li></ol>

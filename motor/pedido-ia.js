@@ -41,7 +41,7 @@ Responde com um único bloco de código, uma linha por número, neste formato:
 número | nome | endereço da imagem`;
 const chave = (t) => simples(String(t ?? ""));
 /** Só as imagens do próprio Continente, em tamanho pequeno. */
-const imagemDe = (t) => { const m = String(t).match(/https:\/\/(?:bdvs-prd\.my\.commercecloud\.salesforce\.com|www\.continente\.pt)\/dw\/image\/[^\s"'<>)\]?#|]+\/images\/col\/[^\s"'<>)\]?#|]+/); return m ? `${m[0]}?sw=280&sh=280` : null; };
+const imagemDe = (t) => { const m = String(t).match(/https:\/\/(?:bdvs-prd\.my\.commercecloud\.salesforce\.com|www\.continente\.pt)\/dw\/image\/[^\s"'<>)\]?#|]+\/images\/col\/[^\s"'<>)\]?#|]+/); return m ? `${m[0].replace("bdvs-prd.my.commercecloud.salesforce.com", "www.continente.pt")}?sw=280&sh=280` : null; };
 /** Resposta com imagens → [{ n, nome, imagem }]. */
 export const lerImagens = (texto) => String(texto).slice(0, 60000).split(/\r?\n/).flatMap((l) => {
   const c = l.trim().replace(/^\||\|$/g, "").split("|").map((x) => x.trim());

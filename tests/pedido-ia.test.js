@@ -123,7 +123,7 @@ test("imagens do Continente: resposta verdadeira, pelo nome e pelo número", () 
 5 | Coisa | https://mau.pt/dw/image/images/col/1.jpg`;
   const i = lerImagens(t);
   assert.deepEqual(i.map((x) => x.n), [1, 4]);
-  assert.match(i[0].imagem, /2192981-frente\.jpg\?sw=280&sh=280$/);
+  assert.match(i[0].imagem, /^https:\/\/www\.continente\.pt\/dw\/.*2192981-frente\.jpg\?sw=280&sh=280$/);
   assert.equal(imagemPara(i, "Massa Macarronete Penne Grande Riscado"), i[1].imagem, "nome cortado");
   assert.equal(imagemPara(i, "Massa Letras"), null);
   const precos = `1 | Café Solúvel Delta | Delta | 100 g | - | 3,59 € | 35,90 €/kg\n4 | Massa Macarronete Penne Grande Riscado | Milaneza | 500 g | - | 1,03 € | 2,06 €/kg`;
