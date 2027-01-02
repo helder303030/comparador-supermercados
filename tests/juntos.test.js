@@ -103,3 +103,21 @@ test("um artigo retirado, ou que saiu do site, não impede de encontrar o certo"
   assert.ok(!juntos({ artigos_juntos: ["pingo-doce|1", "auchan|2"] }).includes("auchan|3"));
   assert.ok(!juntos({ artigos_juntos: ["pingo-doce|1"], artigos_fora: ["auchan|3"] }).includes("auchan|3"));
 });
+
+test("a cebola picada do Continente, de 600 g e sem dizer que é congelada, é a do Pingo Doce de 400 g", async () => {
+  const { marcaIgual, ofertasPorNome } = await import("../motor/index.js");
+  const pd = { ...art("pingo-doce", "1", "Cebola aos Cubos Congelada", "Pingo Doce", 0.99, { peso_kg: 0.4 }), url: "https://x/congelados/legumes/" };
+  const cnt = (id, nome, preco, peso_kg, mais) => ({ ...art("continente", id, nome, "Continente", preco, { peso_kg }), url: "https://www.continente.pt/produto/x.html", ...mais });
+  const picada = cnt("2", "Cebola Picada", 1.49, 0.6);
+  const par = (...l) => marcaIgual(pd, [pd, ...l]).continente?.id ?? null;
+  assert.equal(par(picada), "2");
+  assert.equal(par(cnt("2", "Cebola Picada Continente", 1.49, 0.6, { setor: "congelados" })), "2");
+  assert.equal(par(picada, cnt("3", "Cebola Picada", 1.05, 0.4)), "3", "com o mesmo tamanho, fica esse");
+  assert.equal(par(cnt("4", "Cebola Roxa Picada", 1.49, 0.6)), null);
+  assert.equal(par(cnt("5", "Cebola Picada", 1.49, 2.5)), null, "seis vezes maior já não");
+  assert.equal(par(cnt("6", "Cebola Picada", 4.49, 0.6)), null, "o triplo do preço por kg não é o mesmo");
+  for (const so_juntos of [false, true]) {
+    const [p] = completarJuntos([{ id: "p", nome: "Cebola aos Cubos Congelada Pingo Doce", variantes: [], metrica: "kg", so_juntos, artigos_juntos: ["pingo-doce|1"] }], [pd, picada]);
+    assert.ok(ofertasPorNome([p], [pd, picada], "2027-01-02").some((o) => o.loja === "continente" && o.embalagem.peso_kg === 0.6));
+  }
+});

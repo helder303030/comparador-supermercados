@@ -33,6 +33,9 @@ export function calcularTalao(grupos, cupoes, perfil, fixos = {}, cartoes = new 
   }
   const descontar = (idx, valor) => repartir(valor, idx.map((j) => resto[j]))
     .forEach((d, k) => { resto[idx[k]] -= d; });
+  // Cada desconto, um por um: a soma dos preços menos as parcelas dá sempre o custo final, ao cêntimo.
+  const parcelas = [];
+  const parcela = (id, tipo, nome, valor) => { if (valor) parcelas.push({ id, tipo, nome: nome ?? null, valor }); };
   const valorSobre = (c, idx) => {
     const base = soma(idx, (j) => resto[j]);
     return c.tipo.startsWith("percentagem") ? pct(base, c.valor) : cent(c.valor);
@@ -42,7 +45,9 @@ export function calcularTalao(grupos, cupoes, perfil, fixos = {}, cartoes = new 
   const ordenados = [...cupoes].sort((a, b) => ORDEM_AMBITO[a.ambito] - ORDEM_AMBITO[b.ambito]);
   for (const c of ordenados.filter((x) => x.tipo.endsWith("_imediato"))) {
     const idx = abrangidos.get(c);
+    const antes = soma(resto);
     descontar(idx, valorSobre(c, idx));
+    parcela(c.id, "cupao", c.nome, antes - soma(resto));
   }
   const camadaA = (perfil.camada_a ?? []).filter(ativo);
   const idxElegiveis = grupos.map((_, i) => i).filter(elegivelGrupo);
@@ -53,7 +58,9 @@ export function calcularTalao(grupos, cupoes, perfil, fixos = {}, cartoes = new 
   };
   for (const d of camadaA.filter((x) => x.reduz_elegivel)) {
     const base = soma(idxElegiveis, (j) => resto[j]);
+    const antes = soma(resto);
     descontar(idxElegiveis, d.modo === "percentagem" ? pct(base, d.valor) : consumirFixo(d, base));
+    parcela(d.id, "caixa", d.nome, antes - soma(resto));
   }
   const elegivel = soma(idxElegiveis, (j) => resto[j]);
   const valor_compras = soma(resto);
@@ -61,7 +68,11 @@ export function calcularTalao(grupos, cupoes, perfil, fixos = {}, cartoes = new 
   // 2. Meios de pagamento (vales, depois cartão presente): baixam só o Valor de Caixa.
   let caixa = valor_compras;
   const pagamento = camadaA.filter((x) => !x.reduz_elegivel);
-  for (const d of pagamento.filter((x) => x.modo === "valor")) caixa -= consumirFixo(d, caixa);
+  for (const d of pagamento.filter((x) => x.modo === "valor")) {
+    const usado = consumirFixo(d, caixa);
+    caixa -= usado;
+    parcela(d.id, "caixa", d.nome, usado);
+  }
   const pre_pagos = [];
   let prePago = 0; // quanto custou o saldo comprado com desconto (ex.: 180€ por 200€ em cartões ACP)
   for (const d of pagamento.filter((x) => x.modo === "percentagem")) {
@@ -73,6 +84,7 @@ export function calcularTalao(grupos, cupoes, perfil, fixos = {}, cartoes = new 
       fixos[d.id] = disponivel - coberto;
     }
     caixa -= pct(coberto, d.valor);
+    parcela(d.id, "caixa", d.nome, pct(coberto, d.valor));
     prePago += coberto - pct(coberto, d.valor);
     if (coberto > 0) pre_pagos.push({ id: d.id, nome: d.nome, saldo: coberto });
   }
@@ -83,29 +95,36 @@ export function calcularTalao(grupos, cupoes, perfil, fixos = {}, cartoes = new 
   const pagamentos = [["cartao_presente", caixa - naLoja], ["loja", naLoja]]
     .flatMap(([uso, valor]) => pagarCom(perfil.pagamento?.[uso], valor, cartoes).map((x) => ({ uso, ...x })));
   const cashback = soma(pagamentos, (x) => x.cashback);
+  parcela("cashback", "cashback", null, cashback);
 
   // 4. Saldo em loja e combustível.
   let retorno_loja = soma(grupos, (g) => g.retorno);
+  parcela("artigos", "artigos", null, retorno_loja);
   for (const c of ordenados.filter((x) => x.tipo.endsWith("_cartao"))) {
-    retorno_loja += valorSobre(c, abrangidos.get(c));
+    const r = valorSobre(c, abrangidos.get(c));
+    retorno_loja += r;
+    parcela(c.id, "cupao_cartao", c.nome, r);
   }
   for (const p of (perfil.camada_c?.percentagens ?? []).filter(ativo)) {
-    const r = pct(elegivel, p.valor);
-    retorno_loja += p.max_por_cartao == null ? r : Math.min(r, cent(p.max_por_cartao));
+    const r = p.max_por_cartao == null ? pct(elegivel, p.valor) : Math.min(pct(elegivel, p.valor), cent(p.max_por_cartao));
+    retorno_loja += r;
+    parcela(p.id, "loja", p.nome, r);
   }
   let retorno_combustivel = 0;
   const patamares = (perfil.camada_c?.patamares ?? []).filter(ativo).map((p) => {
     const r = retornoPatamar(p, elegivel);
     retorno_loja += r.loja;
     retorno_combustivel += r.combustivel;
+    parcela(p.id, "loja", p.nome, r.loja);
+    parcela(p.id, "combustivel", p.nome, r.combustivel);
     return { id: p.id, ...r };
   });
   const liquido = caixa - cashback - retorno_loja;
-  return { grupos, cupoes: cupoes.map((c) => c.id), resto, valor_compras, elegivel, caixa, cashback,
+  return { grupos, cupoes: cupoes.map((c) => c.id), resto, sem_descontos: soma(grupos, (g) => g.valor), parcelas, valor_compras, elegivel, caixa, cashback,
     retorno_loja, retorno_combustivel, liquido, liquido_total: liquido - retorno_combustivel, patamares, pagamentos, pre_pagos };
 }
 
-const CAMPOS = ["valor_compras", "elegivel", "caixa", "cashback", "retorno_loja", "retorno_combustivel",
+const CAMPOS = ["sem_descontos", "valor_compras", "elegivel", "caixa", "cashback", "retorno_loja", "retorno_combustivel",
   "liquido", "liquido_total"];
 
 function avaliar(taloes, atribuicao, cupoes, perfil) {

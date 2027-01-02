@@ -103,6 +103,7 @@ button.linha { cursor: pointer; }
 .valores .par b { display: block; white-space: nowrap; font-size: 1.7rem; line-height: 1.25; }
 .valores details { border-top: 1px solid var(--linha); margin-top: 16px; }
 .valores summary { padding: 0; }
+.valores .contas > div { gap: 12px; } .valores dt small { display: block; } .valores dd { white-space: nowrap; }
 .valores .contas.total { border: 0; padding: 8px 0; font-weight: 700; }
 .qual-lista span > b, .qual-lista span > small { display: block; overflow-wrap: anywhere; }
 dialog .listas { list-style: none; margin: 0; padding: 0; } dialog .listas li { border: 0; padding: 4px 0; } dialog .listas .btn { display: block; text-align: left; } dialog .listas small { display: block; font-weight: 400; color: var(--suave); }

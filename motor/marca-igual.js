@@ -1,5 +1,5 @@
 // O equivalente de marca própria: a "Cebola aos Cubos" do Pingo Doce é a "Cebola Picada" do Auchan.
-// Só entre marcas das lojas, com o mesmo tamanho e sem nenhuma palavra que conte a mais de um dos lados.
+// Só entre marcas das lojas, com o mesmo tamanho (ou, se não houver, o mais parecido) e sem nenhuma palavra que conte a mais de um dos lados.
 import { aguaLisa, palavras, raiz } from "./procura.js";
 import { eMarcaPropria, MARCAS_PROPRIAS, tipoDoOvo } from "./escolhas.js";
 import { conteudo, mesma, tiposDe } from "./mesmo-artigo.js";
@@ -26,9 +26,11 @@ function ler(a) {
   if (/\bmilho doce\b/.test(nome)) w = w.filter((p) => p !== raiz("grao"));
   if (/^gelatina\b/.test(nome.trim())) w = w.filter((p) => p !== "po");
   if (/\bcream cracker/.test(nome)) w = w.filter((p) => p !== raiz("bolacha"));
-  const congelado = /(^|[/-])(ultra)?congelad[oa]s?[/-]/.test(a.url ?? "") || /congelad/.test(nome.replace(/descongelad/g, ""));
+  // O endereço do Continente não diz o corredor: sem se saber que é fresco, não se afasta ("Cebola Picada", que é congelada).
+  const congelado = a.setor === "congelados" || /(^|[/-])(ultra)?congelad[oa]s?[/-]/.test(a.url ?? "") || /congelad/.test(nome.replace(/descongelad/g, ""));
   const r = { palavras: w.filter((p) => !SEM_PESO.has(p)),
-    tipos: [...new Set([...tiposDe(a), ...(congelado ? ["congelado"] : []), ...(/ovos?\b/.test(nome) ? [tipoDoOvo(a), nome.match(/\b(m ?\/ ?l|xl|[sml])\b(?! ?\d)/)?.[1]] : []),
+    congelado: congelado || (a.loja === "continente" && a.setor !== "talho" ? null : false),
+    tipos: [...new Set([...tiposDe(a).filter((t) => t !== "congelado"), ...(/ovos?\b/.test(nome) ? [tipoDoOvo(a), nome.match(/\b(m ?\/ ?l|xl|[sml])\b(?! ?\d)/)?.[1]] : []),
       ...(/\/animais\/|activpet|kitty/i.test(`${a.url} ${a.marca}`) ? ["animais"] : []),
       ...[...nome.matchAll(/(?:\bsem|\bs\/|\b0%) ?([a-z]{3,})/g)].map((m) => `sem ${raiz(m[1])}`)])].sort().join(),
     // Nos sacos do lixo, os litros são o tamanho do saco.
@@ -56,13 +58,26 @@ function mesmoTamanho(a, b) {
   const m = ["L", "kg", "dose", "rolo", "m", "un"].find((k) => x[k] > 0 && y[k] > 0);
   return m ? m !== "kg" && Math.abs(x[m] / y[m] - 1) <= 0.1 && 2 : !!a.a_peso && !!b.a_peso && 2;
 }
+/**
+ * O mesmo artigo noutra embalagem (400 g e 600 g), até quatro vezes maior e com um preço parecido por medida: serve se a loja
+ * não tiver o mesmo tamanho, porque as contas se fazem sempre pela medida.
+ */
+function outraEmbalagem(a, b) {
+  if (/^\s*copos?\b/i.test(a.nome)) return false; // os cl de um copo são o tamanho dele
+  const [x, y] = [conteudo(a), conteudo(b)];
+  const m = ["dose", "rolo", "kg", "L", "m", "un"].find((k) => x[k] > 0 && y[k] > 0);
+  if (!m || x[m] / y[m] > 4 || y[m] / x[m] > 4) return false;
+  const [p, q] = [a.preco_normal / x[m], b.preco_normal / y[m]];
+  return Math.max(p, q) < 2 * Math.min(p, q);
+}
 const costela = (w) => /^costel/.test(w); // costela não é costeleta
 const igual = (x, y) => (costela(x) && costela(y) ? x === y : mesma(x, y));
-/** 0 se não for o equivalente; 2 se o tamanho também bater mesmo certo. */
+/** 0 se não for o equivalente; 0,5 noutra embalagem; 2 se o tamanho também bater mesmo certo. */
 function grauDe(a, b) {
-  const t = eDaLoja(a) && eDaLoja(b) && precoPerto(a, b) && mesmoTamanho(a, b);
+  const t = eDaLoja(a) && eDaLoja(b) && ((precoPerto(a, b) && mesmoTamanho(a, b)) || (outraEmbalagem(a, b) && 0.5));
   if (!t) return 0;
   const [x, y] = [ler(a), ler(b)];
+  if (x.congelado !== y.congelado && x.congelado !== null && y.congelado !== null) return 0;
   if (x.tipos !== y.tipos || x.numeros !== y.numeros || !x.palavras.length || !y.palavras.length) return 0;
   const cabe = (p, q) => p.palavras.every((w) => q.palavras.some((z) => igual(w, z)));
   return cabe(x, y) && cabe(y, x) ? t : 0;

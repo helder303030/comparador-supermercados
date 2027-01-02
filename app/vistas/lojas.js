@@ -107,7 +107,7 @@ function contas(r, l, i, as) {
   const certas = !falta.length && Math.abs((agora?.valor_compras ?? 0) - t.valor_compras) < 0.005;
   return html`<div class="contas-loja ${certas ? "certas" : ""}">
     <div><span>Na caixa, com o que já tens no carrinho</span><b>${euro(agora?.valor_compras ?? 0)}</b></div>
-    ${dinheiro(agora) ? html`<div><small>Com o cartão presente e os vales sai-te a</small><small>${euro(agora.valor_caixa)}</small></div>` : ""}
+    ${dinheiro(agora) ? html`<div><small>Depois do cartão presente e dos vales</small><small>${euro(agora.valor_caixa)}</small></div>` : ""}
     ${certas ? "" : html`<div><span>Total previsto no fim</span><b>${euro(t.valor_compras)}</b></div>`}
     <p>${certas ? "✓ Contas certas: está tudo apanhado e confirmado." : falta.length ? `Falta: ${falta.join(", ")}.` : "A refazer as contas…"}</p></div>`;
 }
@@ -145,13 +145,11 @@ export function desenhar(ui) {
       ${l.taloes.map((t, i) => {
         const as = artigos(l, i);
         const feitos = as.filter((a) => estado.riscados[a.chave]);
-        const prateleira = somar(as);
         return html`<div class="talao"><header><h3>${l.taloes.length > 1 ? t.nome : "Talão único"}</h3><span>${feitos.length}/${as.length}</span></header>
           ${porApanhar(l.loja, i, as.filter((a) => !estado.riscados[a.chave]))}
           ${carrinho(l.loja, i, feitos)}
           ${contas(r, l, i, as)}
           ${valores(t, ui, `${l.loja}-${i}`)}
-          ${Math.abs(prateleira - t.valor_caixa) >= 0.01 ? html`<p class="nota">Na prateleira são ${euro(prateleira)}. O valor de cima já conta com os cupões e a forma de pagamento.</p>` : ""}
           ${t.patamares.filter((x) => x.blocos).length ? html`<p class="nota">Bónus: ${[t.patamares.reduce((s, x) => s + x.retorno_loja, 0), t.patamares.reduce((s, x) => s + x.retorno_combustivel, 0)]
             .map((v, k) => v && `${euro(v)} em ${k ? "combustível" : "loja"}`).filter(Boolean).join(" + ")}</p>` : ""}</div>`;
       })}

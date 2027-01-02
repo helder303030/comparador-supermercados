@@ -79,7 +79,9 @@ function calcularInterno(db, loja, itens, hoje, cartoes = carteira(db, hoje), so
   const pagoTaxa = pagarCom(perfil.pagamento?.loja, taxa_entrega, r.cartoes).map((x) => ({ uso: "loja", ...x }));
   const cashbackTaxa = soma(pagoTaxa, (x) => x.cashback);
   const teto = db.definicoes?.lojas?.[loja]?.teto_compras;
-  return { ...r, loja, linhas, em_falta, fora, taxa_entrega,
+  const parcelas = r.taloes.flatMap((t) => t.parcelas);
+  if (cashbackTaxa) parcelas.push({ id: "cashback", tipo: "cashback", nome: null, valor: cashbackTaxa });
+  return { ...r, parcelas, sem_descontos: r.sem_descontos + taxa_entrega, loja, linhas, em_falta, fora, taxa_entrega,
     pagamentos: [...r.taloes.flatMap((t) => t.pagamentos), ...pagoTaxa],
     pre_pagos: r.taloes.flatMap((t) => t.pre_pagos),
     caixa: r.caixa + taxa_entrega, cashback: r.cashback + cashbackTaxa,
@@ -88,7 +90,10 @@ function calcularInterno(db, loja, itens, hoje, cartoes = carteira(db, hoje), so
     excesso_teto: teto == null ? 0 : Math.max(0, r.valor_compras - cent(teto)) };
 }
 
+/** O mesmo desconto em vários talões (ou lojas) é uma só parcela. */
+const juntarParcelas = (l) => juntar(l, (x) => `${x.loja ?? ""}|${x.tipo}|${x.id}`, ["valor"]);
 const totais = (r) => ({
+  sem_descontos: euros(r.sem_descontos), descontos: juntarParcelas(r.parcelas),
   valor_compras: euros(r.valor_compras), valor_elegivel: euros(r.elegivel), valor_caixa: euros(r.caixa),
   cashback: euros(r.cashback), retorno_loja: euros(r.retorno_loja),
   retorno_combustivel: euros(r.retorno_combustivel), custo_liquido: euros(r.liquido),
@@ -219,8 +224,8 @@ export function calcularCarrinho(db, loja, itens, { hoje = hojeLocal() } = {}) {
  * mais barata, já com os bónus. `loja`: a loja onde se compra tudo (null se for a melhor divisão).
  */
 function compararOpcoes(planos, custo) {
-  return planos.map(({ rs, loja }) => ({ loja, valor_caixa: euros(soma(rs, (r) => r.caixa)), com_bonus: euros(soma(rs, custo)),
-    partes: rs.map((r) => ({ loja: r.loja, artigos: r.linhas.length, valor_caixa: euros(r.caixa) })), custo: soma(rs, custo) }))
+  return planos.map(({ rs, loja }) => ({ loja, sem_descontos: euros(soma(rs, (r) => r.sem_descontos)), valor_caixa: euros(soma(rs, (r) => r.caixa)), com_bonus: euros(soma(rs, custo)),
+    partes: rs.map((r) => ({ loja: r.loja, artigos: r.linhas.length, sem_descontos: euros(r.sem_descontos), valor_caixa: euros(r.caixa) })), custo: soma(rs, custo) }))
     .sort((a, b) => a.custo - b.custo).map(({ custo: c, ...o }, _, l) => ({ ...o, mais: euros(c - l[0].custo) }));
 }
 
@@ -401,7 +406,8 @@ export function calcularOrcamento(db, itens, { hoje = hojeLocal(), sozinho = fal
   });
   const resumo = (rs) => ({
     valor_caixa: euros(soma(rs, (r) => r.caixa)), custo_liquido: euros(soma(rs, (r) => r.liquido)),
-    custo_liquido_total: euros(soma(rs, (r) => r.liquido_total)),
+    custo_liquido_total: euros(soma(rs, (r) => r.liquido_total)), sem_descontos: euros(soma(rs, (r) => r.sem_descontos)),
+    descontos: juntarParcelas(rs.flatMap((r) => r.parcelas.map((x) => ({ ...x, loja: r.loja })))),
   });
   const mostrar = (rs, notas) => rs.map((r) => ({ ...apresentar(r, notas, false, avisosPatamar(db, r, itens, hoje)), fora: foraDe(r) }));
   const daqui = mostrar(completas, entreLojas);
