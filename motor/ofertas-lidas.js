@@ -71,7 +71,7 @@ export function lerConteudo({ nome, medida, preco, por_medida, por_kg }) {
   // Calibre do peixe em gramas, com o preço por kg: "DOURADA 400/600 KG".
   if (e.peso_kg > 30 && /\d{3,}\s*\/\s*\d{3,}\s*kg\s*$/i.test(nome)) return { embalagem: { peso_kg: 1 }, a_peso: true, garrafa: null, peca: null };
   // O peso do bebé nas fraldas e a capacidade dos sacos não são o que a embalagem traz.
-  if (e.peso_kg > 30 || /^fraldas?\b/i.test(nome)) delete e.peso_kg;
+  if (e.peso_kg > 30 || /^((box|pack|mega|caixa)\s+(de\s+)?)*fraldas?\b/i.test(nome)) delete e.peso_kg;
   if (e.volume_l > 30 || /^sacos?\b.*\blixo\b/i.test(nome)) delete e.volume_l;
   if (!Object.keys(e).length) {
     const metros = num(nome.match(/(\d+(?:[.,]\d+)?)\s*mt?\b/i)?.[1] ?? "");

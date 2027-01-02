@@ -50,7 +50,9 @@ export function lerPedido(texto, quem = []) {
     const c = linha.trim().replace(/^\||\|$/g, "").split("|").map((x) => x.replace(/[*`]/g, "").trim());
     const n = /^\d{1,3}\.?$/.test(c[0]) ? parseInt(c.shift(), 10) : null;
     if (c.length < 6 || !c[0]) continue;
-    const [nome, marca, quantidade, normal, promocao, medida, link = ""] = c;
+    const [nome, marca, escrita, normal, promocao, medida, link = ""] = c;
+    // "420 g (260 g escorrido)" lê-se como nas etiquetas: "420(260) g".
+    const quantidade = escrita.replace(/^(\d+(?:[.,]\d+)?)\s*(kg|gr?)\s*\(\s*(\d+(?:[.,]\d+)?)\s*\2\s*(?:de\s+)?(?:peso\s+)?escorrid[oa]s?\s*\)$/i, "$1($3) $2");
     const preco = euros(promocao) ?? euros(normal);
     if (!(preco > 0 && preco < 10000)) continue;
     const por = porMedida(medida.replace(/\/\s*([a-z]+)/i, (t, u) => `/${POR[u.toLowerCase()] ?? u}`));
@@ -72,6 +74,6 @@ function confere(preco, quantidade, por) {
   if (!m || (por.por === "kg") !== peso || !["kg", "l"].includes(por.por)) return true;
   const total = (Number(m[1]) || 1) * Number(m[2]) * ({ kg: 1, g: 1e-3, gr: 1e-3, l: 1, lt: 1, cl: 1e-2, ml: 1e-3 })[u];
   // Conservas: o preço por kg pode ser o do peso escorrido, que é sempre maior.
-  if (/\bescorrid/i.test(quantidade)) return true;
+  if (/\bescorrid|\d\(\d/i.test(quantidade)) return true;
   return Math.abs(preco / total - por.valor) <= Math.max(0.0101, por.valor * 0.04);
 }

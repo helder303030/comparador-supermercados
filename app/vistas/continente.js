@@ -1,10 +1,11 @@
 // Preços do Continente: a loja não deixa programas lerem o site, por isso é a pessoa que abre a página
 // e toca no atalho (app/atalho-continente.js) ou copia o texto; a app só interpreta o que foi colado e pede confirmação.
-import { html, euro, hoje, nomeCompleto, semAcentos } from "../util.js";
+import { html, euro, hoje, nomeCompleto, semAcentos, tamanho } from "../util.js";
 import { estado, alterar, gravarOferta, produto } from "../estado.js";
 import { abrirDialogo, toast } from "../dialogos.js";
 import { criarArtigo, criarOfertas, lerConteudo, lerTextoContinente, ofertasDe, precoUnitario } from "../../motor/ofertas-lidas.js";
-import { chaveProduto, eProprio, ofertasPorNome, precoDe } from "../../motor/index.js";
+import { chaveProduto, eProprio, escolherVencedor, ofertasPorNome, precoDe } from "../../motor/index.js";
+import { semPreferencia } from "../../motor/escolhas.js";
 import { favoritos } from "../listas.js";
 import { imagemSegura } from "../precos.js";
 import { atalho } from "../atalho-continente.js";
@@ -49,7 +50,10 @@ function reconhecidos(artigos) {
     // O nome diz que é outro produto: mostra-se, mas sem o visto.
     const peloNome = criarOfertas(a, produtos, hoje());
     // "Feijão Encarnado Cozido Continente" é o par do "Feijão Encarnado em Lata Pingo Doce", embora também sirva para "Feijão".
-    const doPar = a.quem && ofertas.length > 0 && eProprio(produtos.get(a.quem.produto_id)) && afinidade(a.nome, produtos.get(a.quem.produto_id).nome, produtos.get(a.quem.produto_id).nome) >= 0.5;
+    const proprio = a.quem && ofertas.length > 0 && eProprio(produtos.get(a.quem.produto_id)) ? produtos.get(a.quem.produto_id).nome : null;
+    // "Box Fraldas Premium T3", da marca Rascals, é o "Fraldas Bebé T3 Big Pack Rascals": a marca vem à parte do nome.
+    const mesmaMarca = proprio && a.marca && semAcentos(proprio).includes(semAcentos(a.marca));
+    const doPar = proprio && afinidade(`${a.nome} ${mesmaMarca ? a.marca : ""}`, proprio, proprio) >= (mesmaMarca ? 0.35 : 0.5);
     const duvida = !!a.duvida || !doPar && ofertas.length > 0 && peloNome.length > 0 && !peloNome.some((o) => o.produto_id === a.quem.produto_id && o.variante === ofertas[0].variante);
     if (!ofertas.length) ofertas = peloNome;
     const pronto = !ofertas.length && proprios.length && criarArtigo(a);
@@ -107,11 +111,14 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
           ${recebido?.notas ?? ""}
           ${recebido?.pedidos ? html`<p class="nota">O ChatGPT pode enganar-se: compara um ou dois com o site.</p>` : ""}
           ${recebido?.fora?.length ? html`<p class="alerta">Ficaram de fora por as contas não baterem certo: ${recebido.fora.join(", ")}.</p>` : ""}
-          ${semResposta.length ? html`<p class="alerta">Sem resposta para: ${semResposta.map((x) => nomeCompleto(produto(x.produto_id), x.variante)).join(", ")}.</p>` : ""}
+          ${semResposta.length ? html`<p class="alerta"><b>O ChatGPT não respondeu a ${semResposta.length}</b>: ${semResposta.map((x) => nomeCompleto(produto(x.produto_id), x.variante)).join(", ")}. Guarda estes preços e pede outra vez: o pedido seguinte leva só os que faltam.</p>` : ""}
           ${ofertas.map((o, i) => {
             const p = produto(o.produto_id);
             const u = precoUnitario(o, p);
-            return html`<label class="visto"><input type="checkbox" name="o${i}" ${duvidas.has(o) ? "" : html`checked`}>${mini(o)}<span>${o.nome}<small>→ ${nomeCompleto(p, o.variante)}${duvidas.has(o) ? " (será este?)" : naLista(o) ? " · na lista" : ""} · ${euro(precoDe(o))}${o.a_peso ? "/kg" : ""}${u && !o.a_peso ? ` · ${euro(u.valor)}/${MEDIDA[u.medida]}` : ""}</small></span></label>`;
+            const item = estado.lista.find((x) => x.produto_id === o.produto_id && (x.variante ?? null) === o.variante);
+            const outroTamanho = item && !escolherVencedor(semPreferencia(item, p), p, [o]);
+            const quem = [o.marca && !semAcentos(o.nome).includes(semAcentos(o.marca)) ? o.marca : "", tamanho(o.embalagem, o.a_peso)].filter(Boolean).join(", ");
+            return html`<label class="visto"><input type="checkbox" name="o${i}" ${duvidas.has(o) ? "" : html`checked`}>${mini(o)}<span>${o.nome}${quem ? ` (${quem})` : ""}<small>→ ${nomeCompleto(p, o.variante)}${duvidas.has(o) ? " (será este?)" : naLista(o) ? " · na lista" : ""} · ${euro(precoDe(o))}${o.a_peso ? "/kg" : ""}${u && !o.a_peso ? ` · ${euro(u.valor)}/${MEDIDA[u.medida]}` : ""}</small>${outroTamanho ? html`<small class="outro-tamanho">⚠ Não é o tamanho que tens na lista: fica guardado, mas não conta nesta compra.</small>` : ""}</span></label>`;
           })}
           ${porDizer.length && opcoes.length ? html`<details ${ofertas.length && !faltaAlvo ? "" : html`open`}><summary>${porDizer.length === 1 ? "Um que não reconheci" : `${porDizer.length} que não reconheci`}</summary>
             ${porDizer.map((a, i) => html`<div class="foto">${mini(a)}<label class="campo"><span>${a.nome} · ${euro(a.preco)}${a.por_kg ? "/kg" : ""}</span><select name="m${i}"><option value="">Não guardar</option>${opcoes.map((x, k) => html`<option value="${k}">É ${x.nome}</option>`)}</select></label></div>`)}</details>` : ""}`;

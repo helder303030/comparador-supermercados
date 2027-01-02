@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PEDIDO_INCOMPLETO, POR_PEDIDO, daMarcaDaLoja, escreverPedido, lerPedido } from "../motor/index.js";
-import { ofertasDe } from "../motor/ofertas-lidas.js";
+import { lerConteudo, ofertasDe } from "../motor/ofertas-lidas.js";
 
 test("pedido ao ChatGPT: numerado, com a marca e o artigo que já se conhece", () => {
   const t = escreverPedido([{ item: { variante: "Meio-Gordo" }, produto: { nome: "Leite", metrica: "L" }, oferta: null },
@@ -86,4 +86,12 @@ test("marca de outra loja: pede-se o da marca Continente, e a resposta verdadeir
   assert.deepEqual(r.map((x) => [x.produto_id, x.preco_normal]), [["f", 0.84], ["t", 1.39]]);
   assert.ok(Math.abs((r[0].embalagem.peso_escorrido_kg ?? r[0].embalagem.peso_kg) - 0.26) < 0.001);
   assert.equal(r[1].embalagem.volume_l, 0.5);
+});
+test("resposta verdadeira de 24 artigos em que o ChatGPT desistiu a meio", () => {
+  const { artigos, fora } = lerPedido(`10 | Refrigerante com Gás Cola Zero | Coca-Cola | 50 cl | - | 1,19 € | 2,38 €/l
+12 | Feijão Encarnado Cozido | Continente | 420 g (260 g escorrido) | - | 0,84 € | 3,23 €/kg
+14 | Box Fraldas Premium 6-11kg T3 | Rascals | 68 un. | - | 15,99 € | 0,24 €/un.
+17 | - | - | - | - | - | -`, []);
+  assert.deepEqual(fora, []);
+  assert.deepEqual(artigos.map((a) => lerConteudo(a).embalagem), [{ volume_l: 0.5 }, { peso_kg: 0.42, peso_escorrido_kg: 0.26 }, { unidades: 68 }]);
 });
