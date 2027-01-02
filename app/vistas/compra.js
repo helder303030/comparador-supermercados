@@ -3,6 +3,8 @@ import { ofertaNaHora } from "../na-hora.js";
 import { html, euro, numero, hoje, lerNumero, nomeCompleto, semAcentos, tamanho, uid } from "../util.js";
 import { estado, alterar, loja, produto, chaveItem, gravarOferta } from "../estado.js";
 import { abrirDialogo, campo, visto, valorNumero, toast } from "../dialogos.js";
+import { artigoComCodigo, artigosDoAtalho } from "../artigos-continente.js";
+import { codigosIguais } from "../../motor/codigos-iguais.js";
 import { imagemSegura, automaticas, ofertas, ofertaPorId, lidos, artigoDoCodigo, nomeDoCodigo, marcaPropriaDoCodigo, carregarArtigos, carregarNomes, todosArtigos } from "../precos.js";
 import { calculo, comComprados } from "../calculo.js";
 import { chaveOrigem, vigiarImagens } from "../imagem.js";
@@ -319,7 +321,10 @@ async function identificar(codigo, lojaId) {
   // Um preço guardado de outro tamanho (o da unidade e não o do pack) não serve para este código.
   if (c?.em?.[lojaId] && (etiqueta || vezesNoCodigo(c.embalagem, c.em[lojaId].embalagem) !== 0)) return formArtigo({ lojaId, oferta: await ofertaNaHora(await atualizada(c.em[lojaId], codigo, lojaId)), codigo, etiqueta, tipo });
   const a = !etiqueta ? await artigoDoCodigo(codigo) : lojaId === "auchan" ? await artigoDoCodigo(codigoSemPeso(codigo)).catch(() => null) : null;
-  if (a && lojaId === "auchan") return formArtigo({ lojaId, oferta: await ofertaNaHora(ofertaDoArtigo(a)), codigo, etiqueta, tipo });
+  // No Continente: o artigo que já se sabe ter este código, ou o igual ao que o Auchan tem com ele. Confirma-se sempre.
+  const no = lojaId === "continente" && !etiqueta ? artigoComCodigo(codigo) ?? (a && codigosIguais(artigosDoAtalho(), [{ ...a, codigo }]).artigos[0]) : null;
+  if (no) return formArtigo({ lojaId, oferta: ofertaDoArtigo(no), codigo, etiqueta, tipo });
+  if (a && a.loja === lojaId) return formArtigo({ lojaId, oferta: await ofertaNaHora(ofertaDoArtigo(a)), codigo, etiqueta, tipo });
   const f = etiqueta || a?.nome || c?.nome ? null : await nomeDoCodigo(codigo);
   escolherArtigo(lojaId, { codigo, etiqueta, tipo, embalagem: etiqueta ? null : c?.embalagem ?? a?.embalagem ?? null, marca: c?.marca ?? "", conhecido: a?.nome ?? c?.nome ?? ([f?.nome, f?.marca].filter(Boolean).join(" · ") || null), propria: a || c?.nome || etiqueta ? null : marcaPropriaDoCodigo(codigo, f), produto_id: c?.produto_id ?? (a && ofertaDoArtigo(a).produto_id) ?? null, falhou });
 }

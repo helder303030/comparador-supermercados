@@ -235,6 +235,9 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [ ] Confirmar com o utilizador, na página verdadeira, que o site manda a categoria de cada artigo
 - [x] v105: atalho com os dados comprimidos, para a app não fechar com 700 produtos (confirmado no telemóvel do utilizador: 741 lidos, 438 reconhecidos, 584 na categoria Queijos)
 - [x] v106: o atalho traz até 2000 produtos por página
+- [x] v109: separador "Produtos do Continente" (Dados), com fotografia, preço e código de barras
+- [ ] Pedidos ao ChatGPT com o nome exato do Continente, tirado dessa base (mandar o texto ao utilizador primeiro)
+- [ ] Continuar a ensinar a app a reconhecer as páginas que o utilizador trouxer
 - [x] v108: pão reconhecido (página do utilizador: 19 em 96): com côdea, de cereais, rústico, integral, centeio, hambúrguer, cachorro, leite e broa
 - [x] v107: reconhece queijo de cabra fatiado, açoriano, de ovelha e de mistura, da ilha e DOP (Nisa, Serpa, Évora…); os já guardados reveem-se sozinhos
 - [ ] Ver com o utilizador quantos queijos reconhece agora, e fazer o mesmo com outras páginas (fiambre, iogurtes…)

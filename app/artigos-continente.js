@@ -14,6 +14,8 @@ const blocoDe = (id) => `b${[...id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) 
 let mapa = new Map(); // número do artigo → [nome, marca, preço, embalagem, a peso, endereço, imagem, dia, setor]
 let lidos = {}; // bloco → carimbo do que já se leu
 let porEnviar = new Set();
+let codigos = new Map(); // código de barras → número do artigo (null: a pessoa disse que não é)
+let codigosPorEnviar = new Set();
 let prontos = null;
 let aAbrir = null;
 let ligacao = () => null; // só depois de iniciarArtigosContinente
@@ -23,7 +25,7 @@ export let carimbo = "";
 const mudou = () => { carimbo = `${mapa.size}-${Date.now()}`; prontos = null; };
 async function gravar() {
   try {
-    await (await caches.open(CACHE)).put(FICHEIRO, new Response(JSON.stringify({ artigos: Object.fromEntries(mapa), lidos, porEnviar: [...porEnviar], carimbo })));
+    await (await caches.open(CACHE)).put(FICHEIRO, new Response(JSON.stringify({ artigos: Object.fromEntries(mapa), lidos, porEnviar: [...porEnviar], codigos: Object.fromEntries(codigos), codigosPorEnviar: [...codigosPorEnviar], carimbo })));
   } catch { /* sem espaço: ficam no servidor */ }
 }
 /** Os que já estavam neste telemóvel. */
@@ -34,6 +36,8 @@ export const abrir = () => (aAbrir ??= (async () => {
     mapa = new Map(Object.entries(d.artigos));
     lidos = d.lidos ?? {};
     porEnviar = new Set(d.porEnviar ?? []);
+    codigos = new Map(Object.entries(d.codigos ?? {}));
+    codigosPorEnviar = new Set(d.codigosPorEnviar ?? []);
     carimbo = d.carimbo ?? "";
     prontos = null;
   } catch { /* primeira vez */ }
@@ -44,7 +48,55 @@ const curto = (u) => (u ? String(u).replace(SITE, "") : null);
 /** Com a mesma forma dos artigos lidos das outras lojas. */
 export function artigosDoAtalho() {
   return (prontos ??= [...mapa].filter(([, a]) => Array.isArray(a) && a[0] && a[2] > 0).map(([id, [nome, marca, preco, embalagem, peso, url, imagem, lido, setor]]) => ({
-    loja: "continente", id, nome: String(nome), marca: String(marca ?? ""), preco_normal: preco, preco_imediato: null, embalagem: embalagem ?? {}, a_peso: !!peso, esgotado: false, url: noSite(url), imagem: noSite(imagem), codigo: null, lido, ...(setor === "animais" && { animais: true }) })));
+    loja: "continente", id, nome: String(nome), marca: String(marca ?? ""), preco_normal: preco, preco_imediato: null, embalagem: embalagem ?? {}, a_peso: !!peso, esgotado: false, url: noSite(url), imagem: noSite(imagem), codigo: null, lido, setor: setor ?? null, ...(setor === "animais" && { animais: true }) })));
+}
+/** Códigos que se sabem: os confirmados aqui e os que se leram na Loja, na Lista ou no Catálogo com um artigo do Continente. */
+const memo = { de: null, codigos: null, por: null };
+function mapaDosCodigos() {
+  const lidosNaLoja = estado?.db.codigos;
+  if (memo.de !== lidosNaLoja || memo.codigos !== codigos || memo.n !== carimbo) {
+    const por = new Map();
+    for (const c of lidosNaLoja ?? []) {
+      const id = /^(?:corr-)?(?:auto|art)-continente-(\d+)(?:-|$)/.exec(c.em?.continente?.id ?? "")?.[1];
+      if (id && /^\d{8,14}$/.test(c.id)) por.set(c.id, id);
+    }
+    for (const [c, id] of codigos) if (id) por.set(c, id); else por.delete(c);
+    Object.assign(memo, { de: lidosNaLoja, codigos, n: carimbo, por });
+  }
+  return memo.por;
+}
+/** Número do artigo → códigos, para mostrar muitos de uma vez. */
+export function todosOsCodigos() {
+  const r = new Map();
+  for (const [c, id] of mapaDosCodigos()) r.set(id, [...(r.get(id) ?? []), c]);
+  return r;
+}
+/** O artigo do Continente com este código de barras, ou null. */
+export const artigoComCodigo = (codigo) => { const id = mapaDosCodigos().get(codigo); return (id && artigosDoAtalho().find((a) => a.id === id)) || null; };
+/** Liga um código a um artigo; com `id` a null, desliga-o. */
+export async function ligarCodigo(codigo, id) {
+  await abrir();
+  codigos.set(codigo, id);
+  codigosPorEnviar.add(codigo);
+  mudou();
+  recalcular();
+  await gravar();
+  enviar();
+}
+/** Para a cópia de segurança. */
+export async function copiaContinente() {
+  await abrir();
+  return { artigos: Object.fromEntries(mapa), codigos: Object.fromEntries(codigos) };
+}
+/** Junta o que vem de uma cópia de segurança: fica sempre o preço mais recente. */
+export async function juntarCopia(d) {
+  await abrir();
+  for (const [id, a] of Object.entries(d?.artigos ?? {})) if (/^\d{1,20}$/.test(id) && Array.isArray(a) && a[0] && a[2] > 0 && !(mapa.get(id)?.[7] >= a[7])) { mapa.set(id, a); porEnviar.add(id); }
+  for (const [c, id] of Object.entries(d?.codigos ?? {})) if (/^\d{8,14}$/.test(c) && id && !codigos.has(c)) { codigos.set(c, String(id)); codigosPorEnviar.add(c); }
+  mudou();
+  recalcular();
+  await gravar();
+  enviar();
 }
 /** Só artigos com página no site: são os que têm número certo. */
 export const temNumero = (a) => /^\d{1,20}$/.test(a?.id ?? "") && !!a.endereco;
@@ -91,18 +143,21 @@ export async function reverArtigos() {
 
 async function enviar() {
   const l = ligacao();
-  if (!l || !porEnviar.size) return;
+  if (!l || !(porEnviar.size || codigosPorEnviar.size)) return;
   const ids = [...porEnviar].filter((id) => mapa.has(id));
+  const cs = [...codigosPorEnviar];
   const blocos = {};
-  for (const id of ids) (blocos[blocoDe(id)] ??= {})[id] = mapa.get(id);
+  for (const id of ids) ((blocos[blocoDe(id)] ??= {}).artigos ??= {})[id] = mapa.get(id);
+  for (const c of cs) ((blocos[blocoDe(c)] ??= {}).codigos ??= {})[c] = codigos.get(c);
   const lote = l.fb.writeBatch(l.bd);
   const agora = Date.now();
   // Junta ao que lá está: o que o outro telemóvel tiver trazido fica.
-  for (const [b, x] of Object.entries(blocos)) lote.set(l.fb.doc(l.bd, "continente", b), { artigos: x }, { merge: true });
+  for (const [b, x] of Object.entries(blocos)) lote.set(l.fb.doc(l.bd, "continente", b), x, { merge: true });
   lote.set(l.fb.doc(l.bd, "continente", "indice"), Object.fromEntries(Object.keys(blocos).map((b) => [b, agora])), { merge: true });
   try {
     await lote.commit();
     ids.forEach((id) => porEnviar.delete(id));
+    cs.forEach((c) => codigosPorEnviar.delete(c));
     await gravar();
   } catch (e) { console.error("Artigos do Continente por enviar", e); } // tenta-se na próxima ligação
 }
@@ -121,8 +176,9 @@ async function receberIndice(l, indice) {
   let mais = false;
   await Promise.all(novos.map(async ([b, c]) => {
     const d = await lerBloco(l, b);
-    if (!d?.artigos) return;
-    for (const [id, a] of Object.entries(d.artigos)) {
+    if (!d) return;
+    for (const [c, id] of Object.entries(d.codigos ?? {})) if (!codigosPorEnviar.has(c) && codigos.get(c) !== id) { codigos.set(c, id); mais = true; }
+    for (const [id, a] of Object.entries(d.artigos ?? {})) {
       const meu = mapa.get(id);
       if (!Array.isArray(a) || porEnviar.has(id) || (meu && (meu[7] > a[7] || JSON.stringify(meu) === JSON.stringify(a)))) continue;
       mapa.set(id, a);

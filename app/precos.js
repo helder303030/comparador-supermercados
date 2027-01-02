@@ -4,7 +4,7 @@ import { estado, recalcular } from "./estado.js";
 import { hoje, semAcentos } from "./util.js";
 import { eIlha, naRegiao, artigosDoCodigo, completarEscorrido, lojaDaMarcaPropria, chaveArtigo, comPrecoVisto, eProprio, escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, ofertasDaMarca, completarJuntos, ofertasPorNome, packsDe, podeNaLoja, prepararNomes, tamanhoDoItem, unidadeValida } from "../motor/index.js";
 import { lerOpenFoodFacts } from "./leitura.js";
-import { abrir as abrirContinente, artigosDoAtalho, carimbo } from "./artigos-continente.js";
+import { abrir as abrirContinente, artigoComCodigo, artigosDoAtalho, carimbo, todosOsCodigos } from "./artigos-continente.js";
 
 const BASE = "https://raw.githubusercontent.com/helder303030/comparador-supermercados/precos/";
 const BASE_ARTIGOS = "https://raw.githubusercontent.com/helder303030/comparador-supermercados/codigos/"; // todos os artigos, lidos de noite
@@ -110,7 +110,8 @@ export function todosArtigos() {
     const base = lidos.artigos?.artigos ?? [];
     const codigos = new Map(Object.values(nomes).flat().filter((a) => a.codigo).map((a) => [`${a.loja}|${a.id}`, a.codigo]));
     const tem = new Set(base.map((a) => `${a.loja}|${a.id}`));
-    lidos.todos = naRegiao([...base.map((a) => ({ ...a, codigo: codigos.get(`${a.loja}|${a.id}`) ?? null })), ...Object.values(nomes).flat().filter((a) => !tem.has(`${a.loja}|${a.id}`)), ...artigosDoAtalho().map((a) => ({ ...a, imagem: imagemSegura(a.imagem) }))], lidos.regioes, regiaoAtual(), hoje(), "artigos");
+    const doContinente = todosOsCodigos();
+    lidos.todos = naRegiao([...base.map((a) => ({ ...a, codigo: codigos.get(`${a.loja}|${a.id}`) ?? null })), ...Object.values(nomes).flat().filter((a) => !tem.has(`${a.loja}|${a.id}`)), ...artigosDoAtalho().map((a) => ({ ...a, imagem: imagemSegura(a.imagem), codigo: doContinente.get(a.id)?.[0] ?? null }))], lidos.regioes, regiaoAtual(), hoje(), "artigos");
   }
   return lidos.todos;
 }
@@ -167,12 +168,12 @@ export async function progressoDaLeitura() {
   }));
   return r.filter(Boolean);
 }
-/** Artigo do Auchan com este código de barras, ou null. Só se descarrega a parte dos códigos com o mesmo fim. */
+/** Artigo do Auchan (ou, se não o tiver, do Continente) com este código de barras, ou null. Só se descarrega a parte dos códigos com o mesmo fim. */
 export async function artigoDoCodigo(codigo) {
   const f = `ean/${codigo.slice(-2)}.json`;
   const d = await pedir(f, BASE_ARTIGOS).catch(() => guardado(f, BASE_ARTIGOS));
   const a = d?.[codigo];
-  if (!a) return null;
+  if (!a) return artigoComCodigo(codigo);
   // Se também veio nos corredores, esse preço é o de hoje.
   return lidos.artigos?.artigos.find((x) => x.loja === "auchan" && x.id === a.id) ?? { ...a, loja: "auchan", esgotado: false, imagem: imagemSegura(a.imagem) };
 }

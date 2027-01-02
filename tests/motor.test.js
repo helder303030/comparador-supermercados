@@ -593,3 +593,13 @@ test("página com tudo o que tem 'queijo': cada artigo na sua categoria", async 
     assert.equal(setorDe({ nome, categoria, por_medida: por && { valor: 1, por } }), setor, nome);
   for (const n of ["Snack para Gato com Creme de Queijo", "Sandes de Presunto e Queijo Brie", "Azeitona Verde com Queijo Feta"]) assert.deepEqual(reconhecerNome(n), [], n);
 });
+
+test("códigos de barras do Continente: só os do mesmo artigo de marca no Auchan", async () => {
+  const { codigosIguais } = await import("../motor/codigos-iguais.js");
+  const a = (loja, id, nome, marca, peso_kg, codigo = null) => ({ loja, id, nome, marca, preco_normal: 2, preco_imediato: null, embalagem: { peso_kg }, a_peso: false, codigo });
+  const auchan = [a("auchan", "1", "BOLACHA ENSAIOLA CHOCOLATE 200G", "ENSAIOLA", 0.2, "111"), a("auchan", "2", "BOLACHA ENSAIOLA BAUNILHA 200G", "ENSAIOLA", 0.2, "222"), a("auchan", "3", "ARROZ AGULHA AUCHAN 1KG", "AUCHAN", 1, "333"),
+    a("auchan", "4", "MASSA TESTINA ESPIRAL 500G", "TESTINA", 0.5, "444"), a("auchan", "5", "MASSA TESTINA ESPIRAL 500G", "TESTINA", 0.5, "555")];
+  const r = codigosIguais([a("continente", "c1", "Bolacha Chocolate Ensaiola", "Ensaiola", 0.2), a("continente", "c2", "Bolacha Chocolate Ensaiola", "Ensaiola", 0.4), a("continente", "c3", "Bolacha Morango Ensaiola", "Ensaiola", 0.2),
+    a("continente", "c4", "Arroz Agulha Continente", "Continente", 1), a("continente", "c5", "Massa Espiral Testina", "Testina", 0.5)], auchan);
+  assert.deepEqual([...r.codigos], [["c1", "111"]]); // outro tamanho, outro sabor, marca própria ou dois códigos: nenhum
+});

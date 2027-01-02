@@ -106,3 +106,7 @@ A divisão de talões é exata para 2 cartões quando não há cupões. Com cup�
 ## Artigos do Continente trazidos com o atalho
 
 Coleção `continente` (privada, só no Firestore e no aparelho): documentos `b0` a `b31` com `{artigos: {número: [nome, marca, preço, embalagem, a_peso, endereço, imagem, dia, setor]}}` e `indice` com `{bloco: carimbo}`. Não vão no backup: voltam a trazer-se com o atalho.
+
+## Base do Continente (Firestore, coleção `continente`)
+
+Blocos `b0` a `b31` com `artigos` (número → `[nome, marca, preço, embalagem, a peso, página, imagem, dia, setor]`) e `codigos` (código de barras → número do artigo, ou `null` se a pessoa o retirou), e o documento `indice` com o carimbo de cada bloco.

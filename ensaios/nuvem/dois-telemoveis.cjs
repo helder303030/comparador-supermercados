@@ -55,6 +55,7 @@ const traz=(x,l)=>x.p.evaluate(async l=>{(await import('/app/artigos-continente.
 await traz(A,Array.from({length:120},(_,k)=>[String(9000+k),1+k/100]));await ate(async()=>(await ac(B)).length===120,'artigos do Continente chegam ao outro');
 await B.ctx.setOffline(true);await B.p.waitForTimeout(200);await traz(B,[['9000',5],['9900',2]]);await traz(A,[['9901',3]]);await B.ctx.setOffline(false);
 await ate(async()=>{const a=await ac(A),b=await ac(B);return a.length===122&&a.includes('9000:5')&&JSON.stringify(a)===JSON.stringify(b)},'trazidos sem internet: juntam-se aos do outro',25000);
+await A.p.evaluate(async()=>{await (await import('/app/artigos-continente.js')).ligarCodigo('5600000002022','9000')});await ate(async()=>await B.p.evaluate(async()=>(await import('/app/artigos-continente.js')).artigoComCodigo('5600000002022')?.id)==='9000','código de barras do Continente chega ao outro',25000);
 await igual('no fim, tudo igual nos dois');await A.p.setViewportSize({width:320,height:700});
 }catch(e){console.log('PAROU',e.message.slice(0,500))}
 await b.close();srvs.forEach(s=>s.close());process.exit()})()

@@ -7,13 +7,15 @@ import { progressoDaLeitura } from "../precos.js";
 import { mostrarLeitura } from "../leitura-artigos.js";
 import { textoPdf } from "../ficheiro.js";
 import { lerTalao, lerCabecalho, nomePorExtenso, adivinharProduto, sugerirProduto } from "../leitura.js";
+import { artigosDoAtalho, copiaContinente, juntarCopia } from "../artigos-continente.js";
 import { nuvem, aoMudarNuvem, entrar, sair, tentarDeNovo } from "../nuvem.js";
 
 const CAMPO = { kg: "peso_kg", L: "volume_l", dose: "doses", rolo: "rolos", un: "unidades" };
 
-function exportar() {
+async function exportar() {
+  const continente = await copiaContinente();
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(estado, null, 2)], { type: "application/json" }));
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...estado, continente }, null, 2)], { type: "application/json" }));
   a.download = `comparador-backup-${hoje()}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
@@ -26,9 +28,11 @@ async function importar(ficheiro) {
     juntar(dados);
     return true;
   }
-  const n = normalizar(dados);
+  const { continente, ...resto } = dados ?? {};
+  const n = normalizar(resto);
   if (!confirm(`Substituir tudo o que está neste aparelho por ${n.db.produtos.length} produtos e ${n.db.ofertas.length} preços do backup?${nuvem.email ? " Muda também nos outros aparelhos ligados." : ""}`)) return false;
   substituir(n);
+  if (continente) await juntarCopia(continente);
   return true;
 }
 
@@ -156,6 +160,8 @@ export const acoes = {
       titulo: "Dados",
       corpo: html`<h3>Faturas</h3><p class="nota">Compara o que pagaste com a tua lista.</p>
         <button type="button" class="btn principal" data-op="faturas">Ver faturas${estado.db.faturas.length ? ` (${estado.db.faturas.length})` : ""}</button>
+        <h3>Produtos do Continente</h3><p class="nota">Todos os que já trouxeste: fotografia, preço e código de barras.</p>
+        <button type="button" class="btn" data-op="continente">Ver os produtos (${artigosDoAtalho().length})</button>
         <h3>Lista de atualização do Continente</h3><p class="nota">Todos os produtos prontos a copiar para o ChatGPT, primeiro os que usas.</p>
         <button type="button" class="btn" data-op="habituais">Abrir a lista (${quantosHabituais()})</button>
         <h3>Sincronização</h3><div data-conta>${conta()}</div>
@@ -180,6 +186,7 @@ export const acoes = {
           if (op === "repetir") tentarDeNovo();
           if (op === "exportar") exportar();
           if (op === "faturas") { fechar(); ui.ir("faturas"); }
+          if (op === "continente") { fechar(); ui.ir("continente"); }
           if (op === "habituais") { fechar(); atualizarContinente(() => {}, true); }
           if (op === "talao") { fechar(); lerTalaoForm(); }
         });

@@ -25,6 +25,9 @@
       ],
       "certos": 24
     },
+    "continente-base": {
+      "certos": 14
+    },
     "continente-carrinho": {
       "certos": 5
     },
@@ -110,7 +113,7 @@
     }
   },
   "nuvem": {
-    "nuvem/dois-telemoveis": 21,
+    "nuvem/dois-telemoveis": 22,
     "nuvem/migrar": 8,
     "nuvem/sincronizacao": 27
   }

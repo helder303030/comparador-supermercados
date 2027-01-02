@@ -19,13 +19,14 @@ import * as lojas from "./vistas/lojas.js";
 import * as listas from "./vistas/listas.js";
 import * as faturas from "./vistas/faturas.js";
 import * as procurar from "./vistas/procurar.js";
+import * as continente from "./vistas/continente-base.js";
 import { iniciarPrecos, refrescarPrecos } from "./precos.js";
 import { iniciarAvisos, registarSw } from "./avisos.js";
 import { vigiarImagens } from "./imagem.js";
 import { vigiarVersao, vistaAnterior } from "./versao.js";
 import * as dados from "./vistas/dados.js";
 
-const VISTAS = { lista, listas, catalogo, descontos, orcamento, lojas, faturas, procurar };
+const VISTAS = { lista, listas, catalogo, descontos, orcamento, lojas, faturas, procurar, continente };
 const NAV = [["lista", "Lista"], ["catalogo", "Catálogo"], ["descontos", "Descontos"], ["orcamento", "Orçamento"], ["lojas", "Loja"]];
 const TRACOS = {
   lista: "M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6h9M11 12h9M11 18h9",
