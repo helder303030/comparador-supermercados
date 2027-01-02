@@ -5,6 +5,7 @@ import { abrirDialogo, campo, escolha, visto, valorNumero, toast } from "../dial
 import { artigoDoCodigo, nomeDoCodigo, marcaPropriaDoCodigo, carregarArtigos, carregarNomes, todosArtigos, unidades } from "../precos.js";
 import { vigiarImagens } from "../imagem.js";
 import { adivinharProduto, encurtarAte, lerTamanho, nomeCurto } from "../leitura.js";
+import { favoritoNoLugar } from "../listas.js";
 import { ondeMaisBarato } from "./nas-lojas.js";
 import { filtrarProdutos } from "./corredores.js";
 import { lerCodigoDeBarras } from "./leitor.js";
@@ -146,6 +147,8 @@ function formJuntar({ codigo, p = null, variante = null, artigo = null, proprio 
   const escolha0 = atual?.oferta ? semCompra(atual) : atual;
   const lojas0 = p ? lojasDoItem(escolha0, p) : null;
   const loja0 = !lojas0 ? (!p && daLoja) || QUALQUER : lojas0.length === 1 ? lojas0[0] : "manter";
+  // O geral está nos favoritos: quem escolhe "Só este" quer ver este, e não o outro.
+  const favGeral = soEste && generico?.favorito?.some((i) => (i.variante ?? null) === (variante ?? null));
   const marca0 = p ? marcaDoItem(escolha0, p) : null;
   const marcaLida = String(artigo?.marca ?? "").trim();
   const marcas = [...new Map([[QUALQUER, "Qualquer marca"], ["propria", "Só marca própria da loja"], ...[marcaLida, marca0].filter((m) => m && m !== "propria").map((m) => [m, `Só ${m}`])])];
@@ -178,6 +181,7 @@ function formJuntar({ codigo, p = null, variante = null, artigo = null, proprio 
         ${exato ? "" : escolha("Ou é um produto que já tens", "existente", [["", "Não, é novo"], ...[...estado.db.produtos].sort((a, b) => a.nome.localeCompare(b.nome, "pt")).map((x) => [x.id, x.nome])], "")}`}
       ${p?.variantes.length ? escolha("Qual", "variante", p.variantes.map((v) => [v, v]), v0) : ""}
       ${lugar ? visto(`Tirar “${nomeCompleto(geral, lugar.variante)}” da lista`, "trocar", true, { ajuda: "Fica este no lugar dele" }) : ""}
+      ${soEste ? visto("★ Guardar este nos favoritos", "favorito", favGeral || !!p?.favorito?.length, { ajuda: favGeral ? `Fica no lugar de “${nomeCompleto(generico, variante)}”, que sai dos favoritos` : "Aparece sempre este artigo nos teus favoritos" }) : ""}
       ${atual ? html`<p class="nota">Já tens ${numero(atual.quantidade)} ${nomeUnidade(atual.unidade, atual.quantidade)} na lista. Fica a quantidade que escreveres aqui.</p>` : ""}
       <div class="lado">${campo("Quanto queres comprar", "quantidade", inicial.quantidade, { tipo: "numero" })}
         ${escolha("Em", "unidade", [...new Set([...(unidadeDoPack ? [unidadeDoPack] : []), ...(p ? unidades(p, v0, atual?.unidade) : ["un", "kg", "L", "dose", "rolo"])])].flatMap((u) => [[u, nomeUnidade(u)], ...({ kg: [["g", "g"]], L: [["ml", "ml"]] }[u] ?? [])]), inicial.unidade)}</div>
@@ -242,6 +246,8 @@ function formJuntar({ codigo, p = null, variante = null, artigo = null, proprio 
           Object.assign(daLista, item);
         } else e.lista.push(item);
         posto_id = alvo.id;
+        if (soEste && f.elements.favorito.checked) favoritoNoLugar(e, alvo, item, favGeral ? generico.id : null, variante ?? null);
+        else if (soEste) alvo.favorito = null;
         if (codigo) {
           let c = e.db.codigos.find((x) => x.id === codigo);
           if (!c) e.db.codigos.push(c = { id: codigo, em: {} });
@@ -266,6 +272,16 @@ function formJuntar({ codigo, p = null, variante = null, artigo = null, proprio 
 function soEsteArtigo({ codigo, artigo, geral, variante }) {
   const p = estado.db.produtos.find((x) => x.so_juntos && x.artigos_juntos?.[0] === numeroDe(artigo));
   formJuntar({ codigo, artigo, geral, variante, ...(p ? { p } : { exato: true }) });
+}
+
+/** O produto geral de um "só este artigo" que ainda está nos favoritos: { geral, variante }, ou null. */
+export function geralFavorito(p) {
+  if (!p?.so_juntos) return null;
+  const a = todosArtigos().find((x) => p.artigos_juntos?.includes(numeroDe(x)) && geralDoArtigo(x));
+  const g = a && geralDoArtigo(a);
+  const geral = g && produto(g.produto_id);
+  const v = geral?.variantes.length ? g.variante ?? null : null;
+  return geral?.favorito?.some((i) => (i.variante ?? null) === v) ? { geral, variante: v } : null;
 }
 
 let encontrados = [];

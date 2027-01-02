@@ -63,6 +63,14 @@ export function porFavorito(e, p, habitual) {
   const itens = e.lista.filter((i) => i.produto_id === p.id);
   p.favorito = (itens.length ? itens : [habitual]).map(({ variante, quantidade, unidade }) => ({ variante, quantidade, unidade }));
 }
+/** "Só este artigo" fica nos favoritos no lugar do geral. Sai só a variante que ele substitui ("Magro", e não o leite todo). */
+export function favoritoNoLugar(e, p, habitual, geral_id, variante = null) {
+  porFavorito(e, p, habitual);
+  const g = e.db.produtos.find((x) => x.id === geral_id);
+  if (!g?.favorito || g === p) return;
+  const ficam = g.favorito.filter((i) => (i.variante ?? null) !== variante);
+  g.favorito = ficam.length ? ficam : null;
+}
 
 /** Artigos que ainda existem no catálogo, com variantes e unidades válidas. */
 function atuais(e, artigos) {

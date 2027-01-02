@@ -1,14 +1,14 @@
 import { html, numero, lerNumero, nomeCompleto, nomeUnidade, semAcentos } from "../util.js";
 import { estado, alterar, loja, produto, novoItem, chaveItem } from "../estado.js";
 import { imagem } from "../imagem.js";
-import { toast } from "../dialogos.js";
+import { abrirDialogo, toast } from "../dialogos.js";
 import { formProduto } from "./catalogo.js";
 import { faixaLista } from "./listas.js";
-import { acoes as acoesCodigo, filtrarComLojas } from "./juntar-codigo.js";
+import { acoes as acoesCodigo, filtrarComLojas, geralFavorito } from "./juntar-codigo.js";
 import { unidades } from "../precos.js";
 import { emMetrica, lerPack } from "../../motor/index.js";
 import { verSites } from "./sites.js";
-import { favoritos, juntarFavoritos, porFavorito } from "../listas.js";
+import { favoritoNoLugar, favoritos, juntarFavoritos, porFavorito } from "../listas.js";
 import { botoesOnde, seccaoEspera, acoes as acoesOnde, mudancas as mudancasOnde } from "./onde.js";
 import { ondeMaisBarato, precosNasLojas } from "./nas-lojas.js";
 import { botaoEncolher, corredores, filtroLista, acoes as acoesCorredores } from "./corredores.js";
@@ -114,7 +114,12 @@ export const acoes = {
     const { id } = el.dataset;
     const tinha = produto(id).favorito?.length;
     alterar((e) => { const p = produto(id, e); if (tinha) p.favorito = null; else porFavorito(e, p, novoItem(p)); }, { contas: false });
-    toast(tinha ? "Saiu dos favoritos" : "Guardado nos favoritos");
+    const g = !tinha && geralFavorito(produto(id));
+    if (!g) return toast(tinha ? "Saiu dos favoritos" : "Guardado nos favoritos");
+    const nome = nomeCompleto(g.geral, g.variante);
+    abrirDialogo({ titulo: "Guardado nos favoritos", botao: `Tirar “${nome}” dos favoritos`,
+      corpo: html`<p><b>${produto(id).nome}</b> já está nos favoritos, mas “${nome}” também.</p><p class="nota">Se só compras este, tira o outro. Se queres os dois, carrega em Fechar.</p>`,
+      guardar: () => { alterar((e) => { const p = produto(id, e); favoritoNoLugar(e, p, novoItem(p), g.geral.id, g.variante); }, { contas: false }); } });
   },
   "tudo-favorito": () => {
     alterar((e) => { for (const p of e.db.produtos) if (!p.favorito?.length && e.lista.some((i) => i.produto_id === p.id)) porFavorito(e, p); }, { contas: false });
