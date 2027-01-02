@@ -96,6 +96,16 @@ const executar = async (fn, el) => {
     desenhar();
   }
 };
+// O ✕ das pesquisas: o Safari do iPhone não mostra nenhum. O teclado fica aberto para escrever outra coisa.
+document.addEventListener("pointerdown", (e) => { if (e.target.closest?.("[data-limpar]")) e.preventDefault(); });
+document.addEventListener("click", (e) => {
+  const c = e.target.closest?.("[data-limpar]")?.previousElementSibling;
+  if (!c) return;
+  e.preventDefault();
+  c.value = "";
+  c.focus();
+  c.dispatchEvent(new Event("input", { bubbles: true }));
+});
 document.addEventListener("click", (e) => {
   const destino = e.target.closest("[data-ir]");
   if (destino) return ir(destino.dataset.ir);

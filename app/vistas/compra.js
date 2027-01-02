@@ -357,7 +357,7 @@ function escolherArtigo(lojaId, { codigo = null, etiqueta = null, tipo = null, c
     corpo: html`${codigo ? html`<p class="nota">${conhecido ? html`Este código é de <b>${conhecido}${embalagem ? ` · ${tamanho(embalagem)}` : ""}</b>, mas ainda não sei o preço no ${nomeLoja}.` : "Ainda não conheço este código."} Escolhe o artigo uma vez e fica guardado para as próximas.${embalagem ? "" : " O pack e a unidade têm códigos diferentes: escolhe o do tamanho que tens na mão."}</p>` : ""}
       ${propria && propria.loja !== lojaId ? html`<p class="nota">Este código é de marca própria do ${loja(propria.loja).nome}.</p>` : ""}
       ${falhou ? html`<p class="alerta">Sem internet: só posso mostrar o que já estava neste telemóvel.</p>` : ""}
-      <label class="campo"><span>Nome do artigo</span><input type="search" name="termo" autocomplete="off" placeholder="Ex.: iogurte grego" value=""></label>
+      <label class="campo"><span>Nome do artigo</span><span class="com-x"><input type="search" name="termo" autocomplete="off" placeholder="Ex.: iogurte grego" value=""><button type="button" class="limpar" data-limpar aria-label="Apagar o que escrevi">✕</button></span></label>
       <div data-lista></div>
       <button type="button" class="btn largo" data-mao>Não está aqui: escrever nome e preço</button>`,
     aoAbrir: (form, d) => {

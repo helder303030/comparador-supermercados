@@ -74,7 +74,7 @@ async function ver(f) {
       ${servem.length > MAX ? html`<p class="nota">E mais ${servem.length - MAX}. Escreve o nome para os encontrares.</p>` : servem.length ? "" : html`<p class="vazio">Não há nada com esse nome neste folheto.</p>`}`;
   };
   const d = abrirDialogo({ titulo: f.nome, corpo: html`<p class="nota">${loja(f.loja).nome}, ${datas(f)}. ${f.loja === "auchan" ? "São só os primeiros artigos da página. " : ""}Toca num artigo para o juntares à lista.</p>
-      <input type="search" name="termo" placeholder="Procurar no folheto" aria-label="Procurar no folheto" autocomplete="off"><div data-artigos>${lista("")}</div>`,
+      <span class="com-x"><input type="search" name="termo" placeholder="Procurar no folheto" aria-label="Procurar no folheto" autocomplete="off"><button type="button" class="limpar" data-limpar aria-label="Apagar o que escrevi">✕</button></span><div data-artigos>${lista("")}</div>`,
     aoAbrir: (form) => {
       const caixa = form.querySelector("[data-artigos]");
       vigiarImagens(form);

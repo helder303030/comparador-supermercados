@@ -84,7 +84,7 @@ function escolher(codigo, nota, palpite = "", propria = null, so = false) {
   abrirDialogo({
     titulo: "Que produto é este?",
     corpo: html`<p class="nota">${nota}</p>
-      <label class="campo"><span>Nome do produto</span><input type="search" name="termo" autocomplete="off" placeholder="Ex.: iogurte grego" value="${palpite}"></label>
+      <label class="campo"><span>Nome do produto</span><span class="com-x"><input type="search" name="termo" autocomplete="off" placeholder="Ex.: iogurte grego" value="${palpite}"><button type="button" class="limpar" data-limpar aria-label="Apagar o que escrevi">✕</button></span></label>
       <div data-lista></div><button type="button" class="btn largo" data-novo>${so ? "Não está aqui: escrever os dados" : "Não está aqui: criar produto"}</button>`,
     aoAbrir: (form, d) => {
       vigiarImagens(form);

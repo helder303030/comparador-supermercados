@@ -26,7 +26,7 @@ export function confirmarEtiqueta(codigo, lerOutro) {
       ${escolha("De que supermercado é a etiqueta?", "loja", [["", "Escolher…"], ...estado.db.lojas.map((l) => [l.id, l.nome])], primeira ? lojaDaEtiqueta(primeira) : "")}
       ${etiqueta ? escolha("O que está certo na etiqueta?", "tipo", [["", "Escolher…"], ["kg", `Peso: ${etiqueta.kg.toFixed(3).replace(".", ",")} kg`], ["valor", `Total: ${euro(etiqueta.valor)}`]], "") : ""}
       <div data-escolhido role="status"></div>
-      <label class="campo"><span>Que produto é?</span><input type="search" name="termo" autocomplete="off" placeholder="Ex.: cenoura"></label>
+      <label class="campo"><span>Que produto é?</span><span class="com-x"><input type="search" name="termo" autocomplete="off" placeholder="Ex.: cenoura"><button type="button" class="limpar" data-limpar aria-label="Apagar o que escrevi">✕</button></span></label>
       <div data-lista></div>`,
     extra: html`<button type="button" class="btn" data-outro>Certo e ler outro</button>`,
     aoAbrir: (form) => {

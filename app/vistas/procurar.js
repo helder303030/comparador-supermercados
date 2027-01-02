@@ -60,7 +60,7 @@ export function desenhar(ui) {
   const aEscrever = ui.escrito != null;
   const termo = aEscrever ? "" : ui.procura ?? "";
   const semLeitura = estado.db.lojas.filter((l) => !lidos.lojas[l.id]?.lido);
-  return html`<form class="barra" id="procurar"><input type="search" name="termo" placeholder="Ex.: arroz basmati" aria-label="Nome do produto" value="${ui.escrito ?? termo}" autocomplete="off" enterkeyhint="search">
+  return html`<form class="barra" id="procurar"><span class="com-x"><input type="search" name="termo" placeholder="Ex.: arroz basmati" aria-label="Nome do produto" value="${ui.escrito ?? termo}" autocomplete="off" enterkeyhint="search"><button type="button" class="limpar" data-limpar aria-label="Apagar o que escrevi">✕</button></span>
       <button class="btn principal">Procurar</button></form>
     <div id="resultado" aria-live="polite">${aEscrever && lidos.artigos ? sugestoes(ui.escrito) : termo && lidos.artigos ? resultado(procurar(estado.db, todos(), termo, { hoje: hoje() })) : falhou ? html`<p class="alerta">Não foi possível ir buscar os artigos. Confirma a internet e tenta outra vez.</p>` : lidos.artigos ? "" : html`<p class="nota">A ir buscar os artigos…</p>`}</div>
     ${termo ? semLeitura.map((l) => html`<p class="alerta">O ${l.nome} não deixa ler os preços automaticamente.

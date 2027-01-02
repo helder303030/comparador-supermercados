@@ -25,7 +25,7 @@ export function desenhar(ui) {
     <div class="barra"><button class="btn principal" data-acao="codigo-catalogo">Confirmar códigos de barras</button>
       <button class="btn" data-acao="criar-produto">+ Novo produto</button>
       <button class="btn" data-acao="gerir-categorias">Categorias</button></div>
-    <input type="search" id="pesquisa" placeholder="Procurar produto" aria-label="Procurar produto" value="${ui.pesquisa}">
+    <span class="com-x"><input type="search" id="pesquisa" placeholder="Procurar produto" aria-label="Procurar produto" value="${ui.pesquisa}"><button type="button" class="limpar" data-limpar aria-label="Apagar o que escrevi">✕</button></span>
     ${corredores(ui, { nota: (ps) => ps.length, linha: (x) => {
         const precos = ofertas().filter((o) => o.produto_id === x.id);
         return html`<li data-nome="${semAcentos(`${x.nome} ${x.variantes.join(" ")}`)}"><button class="linha" data-acao="abrir-produto" data-id="${x.id}">
