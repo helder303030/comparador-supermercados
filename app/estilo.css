@@ -97,6 +97,7 @@ button.linha { cursor: pointer; }
 .valores details { border-top: 1px solid var(--linha); margin-top: 10px; }
 .valores summary { padding: 0; }
 .valores .contas.total { border: 0; padding: 8px 0; font-weight: 700; }
+.sem-par { margin: 6px 0 0; padding-left: 18px; list-style: disc; } .sem-par li { border: 0; padding: 2px 0; }
 .titulo-lojas { margin: 12px 0 0; font-size: 1.15rem; } .titulo-lojas small { display: block; font-weight: 400; font-size: .9rem; color: var(--suave); }
 .completa { margin: 0; font-weight: 650; color: var(--acento); } .completa.falta { color: var(--suave); }
 .opcoes .linha > b { text-align: right; white-space: nowrap; } .opcoes .linha > b small { font-weight: 650; } .opcoes .melhor-opcao { color: var(--acento); }

@@ -508,7 +508,7 @@ test("preço em cada loja: a mais barata, o empate, a que ganha só por medida e
   assert.deepEqual([r.melhor, r.opcoes.length, r.faltam], [null, 1, ["continente", "auchan"]]);
   r = ver([em(PD, 1.2), em("auchan", 2.75, 2.5)]);
   assert.deepEqual([r.melhor, r.por_medida], ["auchan", true]);
-  assert.deepEqual(ver([em(PD, 1.5), em("auchan", 1.2)], { so_lojas: [PD] }).opcoes.map((o) => o.loja), [PD]);
+  assert.deepEqual(ver([em(PD, 1.5), em("auchan", 1.2)], { so_lojas: [PD] }).opcoes.map((o) => o.loja), ["auchan", PD], "compara-se sempre em todas");
   assert.deepEqual(ver([]).opcoes, []);
 });
 

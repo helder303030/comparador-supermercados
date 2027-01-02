@@ -2,7 +2,7 @@ import { cent, chaveProduto, euros, numeroPt, soma } from "./util.js";
 import { criarLinha, escolherVencedor, ilusaoEntreLojas, textoPrecoUnitario } from "./ofertas.js";
 import { cupaoValido, custoPor, otimizarDescontos } from "./descontos.js";
 import { carteira, pagarCom } from "./cartoes.js";
-import { lojasDoItem, podeNaLoja } from "./escolhas.js";
+import { lojasDoItem, podeNaLoja, semPreferencia } from "./escolhas.js";
 import { retornoPatamar } from "./taloes.js";
 
 const SEM_DESCONTOS = { id: "sem-descontos", num_cartoes: 1 };
@@ -215,20 +215,48 @@ export function calcularCarrinho(db, loja, itens, { hoje = hojeLocal() } = {}) {
 
 /**
  * Quanto sai cada maneira de comprar a lista toda, da mais barata para a mais cara. `mais`: o que se paga a mais do que na
- * mais barata, já com os bónus. `loja`: a loja onde se compra tudo o que ela tem (null se for a melhor divisão) e `faltam`
- * quantos artigos vêm de outras, para os totais serem sempre da mesma lista.
+ * mais barata, já com os bónus. `loja`: a loja onde se compra tudo (null se for a melhor divisão).
  */
 function compararOpcoes(planos, custo) {
-  return planos.map(({ rs, loja, faltam }) => ({ loja, faltam, valor_caixa: euros(soma(rs, (r) => r.caixa)), com_bonus: euros(soma(rs, custo)),
+  return planos.map(({ rs, loja }) => ({ loja, valor_caixa: euros(soma(rs, (r) => r.caixa)), com_bonus: euros(soma(rs, custo)),
     partes: rs.map((r) => ({ loja: r.loja, artigos: r.linhas.length, valor_caixa: euros(r.caixa) })), custo: soma(rs, custo) }))
     .sort((a, b) => a.custo - b.custo).map(({ custo: c, ...o }, _, l) => ({ ...o, mais: euros(c - l[0].custo) }));
+}
+
+const MINIMO = 0.75; // com três ou mais lojas, a que tem menos preços do que isto não encolhe a conta das outras
+/**
+ * Comparação justa: em todas as lojas os mesmos artigos, sem contar com "só nesta loja". O que não há em alguma fica de
+ * fora da conta de todas e vem em `sem_par`. `lojas`: a lista inteira em cada loja, também sem preferências.
+ */
+function comparar(db, itens, hoje, feitas, jaFeita) {
+  const livres = itens.map((i) => semPreferencia(i, obterProduto(db, i)));
+  const iguais = livres.every((x, i) => x === itens[i]);
+  const completas = iguais ? feitas : db.lojas.map((l) => calcularInterno(db, l.id, livres, hoje));
+  const linha = (r, item) => r.linhas.find((l) => l.item === item);
+  const possiveis = livres.filter((i) => completas.some((r) => linha(r, i)));
+  let servem = completas.filter((r) => r.linhas.length && r.linhas.length * 2 >= possiveis.length);
+  while (servem.length > 2) {
+    const pior = servem.reduce((a, b) => (b.linhas.length < a.linhas.length ? b : a));
+    if (pior.linhas.length >= possiveis.length * MINIMO) break;
+    servem = servem.filter((r) => r !== pior);
+  }
+  const comuns = possiveis.filter((i) => servem.every((r) => linha(r, i)));
+  const ids = servem.map((r) => r.loja);
+  // Sem preferências e com tudo em todas as lojas, a conta é a que já se fez: não se repete.
+  const { opcoes } = ids.length < 2 || !comuns.length ? { opcoes: [] } : iguais && ids.length === db.lojas.length && comuns.length === itens.length ? { opcoes: jaFeita() } : calcularOrcamento({ ...db, lojas: db.lojas.filter((l) => ids.includes(l.id)) }, comuns, { hoje, sozinho: true });
+  const esgotado = (loja, i) => (db.ofertas ?? []).some((o) => o.loja === loja && o.esgotado && chaveProduto(o.produto_id, o.variante) === chaveProduto(i.produto_id, i.variante));
+  return { completas, iguais, livres, opcoes, artigos: comuns.length, com_escolhas: livres.some((x, i) => x !== itens[i] && lojasDoItem({ ...itens[i], comprado_em: null }, obterProduto(db, itens[i]))),
+    por_ler: completas.filter((r) => !servem.includes(r)).map((r) => ({ loja: r.loja, tem: r.linhas.length, de: possiveis.length })),
+    sem_par: possiveis.filter((i) => !comuns.includes(i)).map((i) => ({ produto_id: i.produto_id, variante: i.variante ?? null, oferta: i.oferta?.nome ?? null,
+      ha: completas.filter((r) => linha(r, i)).map((r) => ({ loja: r.loja, valor: euros(linha(r, i).valor) })),
+      falta: servem.filter((r) => !linha(r, i)).map((r) => ({ loja: r.loja, esgotado: esgotado(r.loja, i) })) })) };
 }
 
 /**
  * Comparativo do cabaz completo em cada loja e, à parte, a melhor divisão entre lojas.
  * A divisão é uma pesquisa local a partir de vários pontos: ótima ou muito próxima disso.
  */
-export function calcularOrcamento(db, itens, { hoje = hojeLocal() } = {}) {
+export function calcularOrcamento(db, itens, { hoje = hojeLocal(), sozinho = false, depois = false } = {}) {
   const def = db.definicoes ?? {};
   const criterio = def.criterio_comparacao ?? "com_combustivel";
   const lojas = db.lojas.map((l) => l.id);
@@ -304,7 +332,7 @@ export function calcularOrcamento(db, itens, { hoje = hojeLocal() } = {}) {
     if (!melhor || r.valor < melhor.valor) melhor = r;
   }
   // Trocas de dois artigos entre lojas: acertam um patamar sem o perder a meio. Limitadas para ser rápido.
-  let tentativas = MAX_TROCAS;
+  let tentativas = sozinho ? MAX_TROCAS / 4 : MAX_TROCAS;
   procurar: for (let melhorou = true; melhorou;) {
     melhorou = false;
     for (const i of possiveis) {
@@ -343,17 +371,12 @@ export function calcularOrcamento(db, itens, { hoje = hojeLocal() } = {}) {
     });
   };
   const partes = partesDe(melhor.plano);
-  // Comprar tudo o que há numa loja e só o resto noutra. Com menos de metade dos preços (Continente por atualizar) não se compara.
-  const comparaveis = completas.filter((r) => r.linhas.length && r.linhas.length * 2 >= possiveis.length);
-  const quaseTudo = comparaveis.map((r) => {
-    const plano = base.map((b, i) => (disponivel[i].includes(r.loja) ? r.loja : b));
-    return { plano, loja: r.loja, faltam: possiveis.length - r.linhas.length };
-  });
-  const divisaoIgual = partes.length < 2 || quaseTudo.some((x) => possiveis.every((i) => x.plano[i] === melhor.plano[i]));
-  const planos = [...(divisaoIgual ? [] : [{ rs: partes, loja: null, faltam: 0 }]), ...quaseTudo.map((x) => ({ ...x, rs: partesDe(x.plano) }))];
+  // A comparar, todos os artigos existem em todas as lojas.
+  const opcoes = () => compararOpcoes([...(partes.length < 2 ? [] : [{ rs: partes, loja: null }]), ...completas.map((r) => ({ rs: [r], loja: r.loja }))], (r) => custoPor(criterio, r));
+  if (sozinho) return { opcoes: opcoes() };
   const nomeLoja = (id) => db.lojas.find((l) => l.id === id).nome;
-  const entreLojas = new Map(itens.flatMap((item) =>
-    [...ilusaoEntreLojas(completas.flatMap((r) => r.linhas.filter((l) => l.item === item)), nomeLoja)]));
+  const ilusoes = (rs, lista) => new Map(lista.flatMap((item) => [...ilusaoEntreLojas(rs.flatMap((r) => r.linhas.filter((l) => l.item === item)), nomeLoja)]));
+  const entreLojas = ilusoes(completas, itens);
   const poupanca = unica ? custo(unica) - soma(partes, custo) : null;
   const dividir = partes.length > 1 &&
     (poupanca === null || (poupanca > 0 && poupanca >= cent(def.poupanca_minima_dividir)));
@@ -379,12 +402,17 @@ export function calcularOrcamento(db, itens, { hoje = hojeLocal() } = {}) {
     valor_caixa: euros(soma(rs, (r) => r.caixa)), custo_liquido: euros(soma(rs, (r) => r.liquido)),
     custo_liquido_total: euros(soma(rs, (r) => r.liquido_total)),
   });
+  const mostrar = (rs, notas) => rs.map((r) => ({ ...apresentar(r, notas, false, avisosPatamar(db, r, itens, hoje)), fora: foraDe(r) }));
+  const daqui = mostrar(completas, entreLojas);
+  const comparacao = () => {
+    const { completas: todas, iguais, livres, ...conta } = comparar(db, itens, hoje, completas, opcoes);
+    return { ...conta, lojas: iguais ? daqui : mostrar(todas, ilusoes(todas, livres)) };
+  };
   return {
     criterio, sem_preco: impossiveis,
-    comparacao: { artigos: possiveis.length, opcoes: compararOpcoes(planos, (r) => custoPor(criterio, r)),
-      por_ler: completas.filter((r) => !comparaveis.includes(r)).map((r) => ({ loja: r.loja, tem: r.linhas.length })) },
+    comparacao: depois ? comparacao : comparacao(), // com `depois`, faz-se só quando for pedida
     pendentes,
-    lojas: completas.map((r) => ({ ...apresentar(r, entreLojas, false, avisosPatamar(db, r, itens, hoje)), fora: foraDe(r) })),
+    lojas: daqui,
     melhor_loja_unica: unica?.loja ?? null,
     divisao: { ...resumo(partes), lojas: partes.map((r) => apresentar(r, undefined, true, avisosPatamar(db, r, itens, hoje))),
       // Diferença real em euros, sem a penalização interna do teto rígido.

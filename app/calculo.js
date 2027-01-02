@@ -29,12 +29,16 @@ export function garantirCalculo(aoTerminar) {
   worker?.terminate(); // os dados mudaram: o cálculo antigo já não interessa
   worker = new Worker(new URL("./calculo.worker.js", import.meta.url), { type: "module" });
   const pedido = emCurso = { revisao };
+  const acabou = () => { emCurso = null; worker.terminate(); worker = null; };
   const fim = (dados) => {
     if (pedido !== emCurso) return;
+    if (dados.mais) {
+      Object.assign(calculo.resultado, dados.mais);
+      acabou();
+      return aoTerminar("comparacao");
+    }
     Object.assign(calculo, { resultado: dados.resultado ?? null, erro: dados.erro ?? null, revisao: pedido.revisao, dia });
-    emCurso = null;
-    worker.terminate();
-    worker = null;
+    if (dados.erro) acabou();
     aoTerminar();
   };
   worker.onmessage = (e) => fim(e.data);

@@ -2,17 +2,19 @@
 import { calcularLoja } from "./orcamento.js";
 import { pouparPorArtigo } from "./procura.js";
 import { conteudo } from "./ofertas.js";
-import { lojasDoItem } from "./escolhas.js";
+import { semPreferencia } from "./escolhas.js";
 
 /**
  * { opcoes: [{ loja, total, unitario, metrica }], melhor, por_medida, faltam }. `total` é para a quantidade pedida.
  * `melhor` é null se só uma loja tiver preço ou se for igual em todas. `leva`: quanto se traz, se for bem mais do que o pedido. `por_medida`: ganha por kg, litro ou dose,
  * embora se pague o mesmo ou mais por levar uma embalagem maior.
  */
-export function nasLojas(db, item, { hoje }) {
+export function nasLojas(db, pedido, { hoje }) {
+  // Compara-se sempre em todas, mesmo que a pessoa só o compre numa.
+  const item = semPreferencia(pedido, db.produtos.find((x) => x.id === pedido.produto_id));
   const p = db.produtos.find((x) => x.id === item.produto_id);
   const meu = { ...db, ofertas: db.ofertas.filter((o) => o.produto_id === item.produto_id) };
-  const lojas = lojasDoItem(item, p) ?? db.lojas.map((l) => l.id);
+  const lojas = item.oferta ? [item.oferta.loja] : db.lojas.map((l) => l.id);
   const calculadas = lojas.map((loja) => ({ loja, linhas: calcularLoja(meu, loja, [item], { hoje }).linhas }));
   const faltam = calculadas.filter((l) => !l.linhas.length).map((l) => l.loja);
   const [r] = pouparPorArtigo(meu, { lojas: calculadas }, [item], { hoje });

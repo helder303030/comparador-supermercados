@@ -101,13 +101,23 @@ test("à espera de promoção: a loja e a marca só desta vez seguem para a list
   assert.deepEqual(itemDeEspera(p), { produto_id: "champo", quantidade: 1, unidade: "L", variante: null, so_lojas: ["auchan"], so_marca: "ELVIVE" });
   assert.equal("so_lojas" in itemDeEspera({ ...p, espera: { variante: null, quantidade: 1, unidade: "L" } }), false);
 });
-test("comparação: a lista toda em cada opção, com a diferença; o que falta numa loja vem de outra", () => {
+test("comparação justa: os mesmos artigos em todas as lojas, mesmo os que só se compram numa; o que falta numa não conta em nenhuma", () => {
   const S = pedir("sal", { variante: "Fino" });
   const db = nova([oferta("pingo-doce", W, 1), oferta("pingo-doce", A, 6), oferta("pingo-doce", "sal", 1, { variante: "Fino" }), oferta("auchan", W, 4), oferta("auchan", A, 2), oferta("continente", A, 1)]);
   const c = calcularOrcamento(db, [pedir(W), pedir(A), S], { hoje }).comparacao;
-  const ver = (o) => [o.loja, o.faltam, o.valor_caixa, o.mais];
-  // Dividir: 1 + 1 no Pingo Doce e o arroz a 1 no Continente, que só tem 1 de 3 preços e não tem linha própria.
-  assert.deepEqual(c.opcoes.map(ver), [[null, 0, 3, 0], ["auchan", 1, 7, 4], ["pingo-doce", 0, 8, 5]]);
-  assert.deepEqual(c.opcoes.map((o) => o.partes.reduce((t, x) => t + x.artigos, 0)), [3, 3, 3], "sempre a lista toda");
-  assert.deepEqual(c.por_ler, [{ loja: "continente", tem: 1 }]);
+  const ver = (o) => [o.loja, o.valor_caixa, o.mais];
+  // O sal não há no Auchan: sai da conta de todos. O Continente só tem 1 de 3 preços e não entra.
+  assert.deepEqual(c.opcoes.map(ver), [[null, 3, 0], ["auchan", 6, 3], ["pingo-doce", 7, 4]]);
+  assert.deepEqual([c.artigos, c.opcoes.map((o) => o.partes.reduce((t, x) => t + x.artigos, 0)), c.com_escolhas], [2, [2, 2, 2], false]);
+  assert.deepEqual(c.por_ler, [{ loja: "continente", tem: 1, de: 3 }]);
+  assert.deepEqual(c.sem_par, [{ produto_id: "sal", variante: "Fino", oferta: null, ha: [{ loja: "pingo-doce", valor: 1 }], falta: [{ loja: "auchan", esgotado: false }] }]);
+  // "Só Pingo Doce" prende a compra, mas não a comparação.
+  const r = calcularOrcamento(db, [pedir(W), pedir(A, { so_lojas: ["pingo-doce"] }), S], { hoje });
+  assert.deepEqual([r.comparacao.opcoes.map(ver), r.comparacao.com_escolhas], [c.opcoes.map(ver), true]);
+  assert.equal(r.lojas.find((l) => l.loja === "auchan").linhas.length, 1, "o plano respeita a escolha");
+  assert.equal(r.comparacao.lojas.find((l) => l.loja === "auchan").linhas.length, 2);
+  assert.ok(r.divisao.lojas.find((l) => l.loja === "pingo-doce").linhas.some((x) => x.produto_id === A));
+  // Marca da loja escrita pelo nome: compara-se com a marca própria das outras.
+  const m = nova([oferta("pingo-doce", A, 2, { marca: "Pingo Doce", nome: "Arroz" }), oferta("auchan", A, 3, { marca: "Auchan", nome: "Arroz" }), oferta("auchan", A, 1, { marca: "Cigala", nome: "Arroz" })]);
+  assert.deepEqual(calcularOrcamento(m, [pedir(A, { so_marca: "Pingo Doce", so_lojas: ["pingo-doce"] })], { hoje }).comparacao.opcoes.map(ver), [["pingo-doce", 2, 0], ["auchan", 3, 1]]);
 });

@@ -18,6 +18,12 @@ export function lojasDoItem(item, produto) {
   const l = item?.so_lojas ?? produto.so_lojas ?? [];
   return l.length ? l : null;
 }
+/** O artigo como se não houvesse preferência de loja, para a comparação ser a mesma em todas. Um artigo apanhado fora do plano só existe onde se viu. */
+export function semPreferencia(item, produto) {
+  if (item.oferta || (!item.comprado_em && !lojasDoItem(item, produto) && !marcaDoItem(item, produto))) return item;
+  const { comprado_em, apanhados, ...resto } = item;
+  return { ...resto, so_lojas: [], livre: true };
+}
 export const podeNaLoja = (item, produto, loja) => lojasDoItem(item, produto)?.includes(loja) ?? true;
 
 /** Tamanho de cada garrafa ou pacote de bebida, em litros: [mínimo, máximo]. */
@@ -46,6 +52,8 @@ export function marcaServe(item, produto, oferta) {
   // Um preço escrito à mão sem marca nem nome é do produto que a pessoa escolheu.
   if (!quer || !(oferta.marca || oferta.nome)) return true;
   const tudo = simples(`${oferta.marca ?? ""} ${oferta.nome ?? ""}`);
+  // A comparar, "só Pingo Doce" na marca vale pela marca própria de cada loja.
+  if (item?.livre && ["continente", ...Object.keys(MARCAS_PROPRIAS)].some((l) => simples(l) === simples(quer)) && eMarcaPropria(oferta)) return true;
   if (quer !== "propria") return tudo.includes(simples(quer));
   return eMarcaPropria(oferta);
 }

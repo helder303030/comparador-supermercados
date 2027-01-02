@@ -93,20 +93,24 @@ function melhorPoupanca(r, ui) {
 
 /** Quanto sai cada maneira de comprar a lista toda e a diferença para a mais barata. */
 function quantoSai(r) {
-  const { opcoes, por_ler, artigos } = r.comparacao;
+  const { opcoes, por_ler, artigos, sem_par, com_escolhas } = r.comparacao;
+  const semContas = por_ler.map((x) => html`<p class="nota">O ${loja(x.loja).nome} não entra na comparação: ${x.tem ? `só há preço de ${x.tem} de ${x.de} ${x.de === 1 ? "artigo" : "artigos"}` : "ainda não há preços de lá"}.</p>`);
   if (opcoes.length < 2) return "";
   const bonus = opcoes.some((o) => Math.abs(o.com_bonus - o.valor_caixa) >= 0.005);
   const n = (x) => `${x} ${x === 1 ? "artigo" : "artigos"}`;
   const naCaixa = (d) => (Math.abs(d) < 0.005 ? "o mesmo" : `${d > 0 ? "mais" : "menos"} ${euro(Math.abs(d))}`);
-  const titulo = (o) => (!o.loja ? "Dividir pelo mais barato" : o.faltam ? `Quase tudo no ${loja(o.loja).nome}` : `Tudo no ${loja(o.loja).nome}`);
-  return html`<section class="cartao"><h2>Quanto sai em cada opção</h2><ul class="opcoes">
-    ${opcoes.map((o, i) => html`<li class="linha"><span><b>${titulo(o)}</b>
-        ${o.partes.length > 1 ? o.partes.toSorted((a, b) => (b.loja === o.loja) - (a.loja === o.loja)).map((x) => html`<small>${o.loja && x.loja !== o.loja ? "+ " : ""}${loja(x.loja).nome}: ${euro(x.valor_caixa)} (${n(x.artigos)}${o.loja && x.loja !== o.loja ? ` que lá falta${x.artigos === 1 ? "" : "m"}` : ""})</small>`) : ""}
+  const falta = (x) => [[true, "esgotado"], [false, "não encontrei"]].flatMap(([e, t]) => { const l = x.falta.filter((y) => y.esgotado === e); return l.length ? [`${t} no ${l.map((y) => loja(y.loja).nome).join(" nem no ")}`] : []; }).join(", ");
+  return html`<section class="cartao"><h2>Quanto sai em cada opção</h2>
+    <p class="nota">${artigos === 1 ? "O mesmo artigo em todos." : `Os mesmos ${artigos} artigos em todos, para ser justo.`}${bonus ? " O valor grande é o que pagas na caixa; a ordem já conta com os bónus." : ""}</p><ul class="opcoes">
+    ${opcoes.map((o, i) => html`<li class="linha"><span><b>${o.loja ? `Tudo no ${loja(o.loja).nome}` : "Dividir pelo mais barato"}</b>
+        ${o.partes.length > 1 ? o.partes.map((x) => html`<small>${loja(x.loja).nome}: ${euro(x.valor_caixa)} (${n(x.artigos)})</small>`) : ""}
         ${bonus ? html`<small>Contando com os bónus: ${euro(o.com_bonus)}${i && o.mais >= 0.01 ? ` (mais ${euro(o.mais)})` : ""}</small>` : ""}</span>
       <b>${euro(o.valor_caixa)}<small class="${i ? "a-mais" : "melhor-opcao"}">${i ? naCaixa(o.valor_caixa - opcoes[0].valor_caixa) : "o mais barato"}</small></b></li>`)}</ul>
-    <p class="nota">${artigos === 1 ? "É sempre o mesmo artigo." : `São sempre os mesmos ${artigos} artigos.`}${bonus ? " O valor grande é o que pagas na caixa; a ordem já conta com os bónus." : ""}</p>
+    ${sem_par.length ? html`<div class="alerta"><b>${sem_par.length === 1 ? "1 artigo não conta aqui" : `${sem_par.length} artigos não contam aqui`}, porque não há em todos:</b>
+      <ul class="sem-par">${sem_par.map((x) => html`<li>${nomeItem(x)}: ${falta(x)} (${x.ha.map((y) => `${loja(y.loja).nome}, ${euro(y.valor)}`).join("; ")})</li>`)}</ul></div>` : ""}
+    ${com_escolhas ? html`<p class="nota">Aqui comparo também o que marcaste “só” numa loja. A recomendação em cima respeita as tuas escolhas.</p>` : ""}
     ${r.sem_preco.length ? html`<p class="nota">Não conta${r.sem_preco.length === 1 ? "" : "m"} ${n(r.sem_preco.length)} sem preço em nenhuma loja.</p>` : ""}
-    ${por_ler.map((x) => html`<p class="nota">Tudo no ${loja(x.loja).nome} não dá para comparar: só há preço de ${x.tem} de ${n(artigos)}.</p>`)}</section>`;
+    ${semContas}</section>`;
 }
 
 const semLoja = (r) => r.sem_preco.filter((i) => !r.pendentes.some((x) => x.itens.some((y) => y.produto_id === i.produto_id && y.variante === i.variante)));
@@ -149,10 +153,14 @@ export function desenhar(ui) {
   const vazio = semResultado();
   if (vazio) return vazio;
   const r = calculo.resultado;
+  if (!r.comparacao) return html`${faixaNaHora()}${lidosEm()}${avisoDaRegiao()}${recomendacao(r, ui)}<p class="vazio">A comparar os supermercados…</p>`;
+  // A mais barata é a da conta com os mesmos artigos; com preços em falta, nunca leva o selo.
+  const primeira = r.comparacao.opcoes.find((o) => o.loja)?.loja ?? r.melhor_loja_unica;
+  const ganha = r.comparacao.lojas.some((l) => l.loja === primeira && !l.em_falta.length && !l.fora.length) ? primeira : null;
   return html`${faixaNaHora()}${lidosEm()}${avisoDaRegiao()}${recomendacao(r, ui)}${quantoSai(r)}${melhorPoupanca(r, ui)}
-    <h2 class="titulo-lojas">Se comprasses tudo numa só loja<small>A mesma lista em cada supermercado, com o artigo mais barato que serve em cada um.</small></h2>
-    ${r.lojas.toSorted((a, b) => b.linhas.length - a.linhas.length).map((l) => html`<section class="cartao ${r.melhor_loja_unica === l.loja ? "melhor" : ""}">
-      <h2 class="loja ${l.loja}">${loja(l.loja).nome}${r.melhor_loja_unica === l.loja && !l.fora.length ? html` <span class="selo">Mais barato</span>` : ""}</h2>
+    <h2 class="titulo-lojas">Se comprasses tudo numa só loja<small>A mesma lista em cada supermercado, com o artigo mais barato que serve em cada um, mesmo o que só compras numa loja.</small></h2>
+    ${r.comparacao.lojas.toSorted((a, b) => b.linhas.length - a.linhas.length).map((l) => html`<section class="cartao ${ganha === l.loja ? "melhor" : ""}">
+      <h2 class="loja ${l.loja}">${loja(l.loja).nome}${ganha === l.loja ? html` <span class="selo">Mais barato</span>` : ""}</h2>
       ${completude(l)}
       ${l.linhas.length ? valores(l, ui, l.loja) : ""}
       ${l.loja === "continente" ? botaoContinente() : ""}

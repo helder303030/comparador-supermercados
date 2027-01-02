@@ -5,7 +5,7 @@ import { colarContinente } from "./vistas/continente.js";
 import { atualizarContinente, esperado, haSeguinte } from "./vistas/atualizar-continente.js";
 import { carregar, aoMudar, estado, alterar, juntarEm, atualizarCatalogo } from "./estado.js";
 import { lerLigacao, abrirLista } from "./listas.js";
-import { garantirCalculo } from "./calculo.js";
+import { calculo, garantirCalculo } from "./calculo.js";
 import { html } from "./util.js";
 import { toast, abrirDialogo } from "./dialogos.js";
 import { nuvem, aoMudarNuvem, iniciarNuvem, emDia } from "./nuvem.js";
@@ -42,6 +42,11 @@ const ui = { vista: VISTAS[anterior] ? anterior : "lista", produto: null, plano:
 
 const identidade = (el) => el && el !== document.body && raiz.contains(el) ? JSON.stringify({ ...el.dataset, id2: el.id }) : null;
 
+/** As contas chegam em duas partes: a da Loja e, a seguir, a comparação. No Orçamento já aberto espera-se pela segunda, para o ecrã não saltar. */
+function calculado(parte) {
+  const orcamento = ui.vista === "orcamento";
+  if (parte === "comparacao" ? orcamento : !orcamento || raiz.dataset.vista !== ui.vista || !calculo.resultado) desenhar();
+}
 function desenhar(remoto = false) {
   const v = VISTAS[ui.vista];
   const ativo = document.activeElement;
@@ -49,7 +54,7 @@ function desenhar(remoto = false) {
   const cursor = foco && ativo.matches("input") ? ativo.selectionStart : null;
   // Se a mudança veio do outro telemóvel, não perder o que está a ser escrito aqui.
   const escrito = remoto === true && foco && ativo.matches("input:not([type=checkbox])") ? ativo.value : null;
-  if (v.precisaCalculo && estado.lista.length && !garantirCalculo(() => desenhar()) && raiz.dataset.vista === ui.vista) {
+  if (v.precisaCalculo && estado.lista.length && !garantirCalculo(calculado) && raiz.dataset.vista === ui.vista) {
     raiz.setAttribute("aria-busy", "true"); // mantém o resultado anterior até o novo estar pronto
     return;
   }
