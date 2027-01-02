@@ -1,0 +1,21 @@
+const {chromium,devices}=require('playwright');const http=require('http'),fs=require('fs'),path=require('path');const S=process.env.ENSAIOS_ECRAS;
+const R=require('path').resolve(__dirname,'..');const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png'};
+const eq=(a,b,m)=>console.log(JSON.stringify(a)===JSON.stringify(b)?'ok ':'FALHA',m,JSON.stringify(a)===JSON.stringify(b)?'':JSON.stringify(a)+' != '+JSON.stringify(b));
+const srv=http.createServer((q,r)=>{let u=decodeURIComponent(new URL(q.url,'http://x').pathname);if(u==='/')u='/index.html';const f=path.join(R,u);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':T[path.extname(f)]||'text/plain'});r.end(fs.readFileSync(f))});
+srv.listen(0,'127.0.0.1',async()=>{const b=await chromium.launch();const url=`http://127.0.0.1:${srv.address().port}/`;
+try{const ctx=await b.newContext({...devices['Pixel 7'],locale:'pt-PT'});let p=await ctx.newPage();await require('./abrir.cjs')(p);p.setDefaultTimeout(6000);const liga=p=>{p.on('pageerror',e=>console.log('ERRO',e.message));p.on('dialog',d=>d.accept())};liga(p);
+const est=()=>p.evaluate(()=>JSON.parse(localStorage['comparador-supermercados']));const marca=i=>p.evaluate(i=>document.querySelector(`[data-muda=produto][data-id=${i}]`).click(),i);
+await p.goto(url);await p.waitForSelector('.grupo');await marca('arroz-agulha');await marca('sal');
+const q=p.locator('[data-muda=qtd][data-k^="arroz-agulha"]');await q.click();await q.fill('7');
+await p.evaluate(()=>{Object.defineProperty(document,'visibilityState',{value:'hidden',configurable:true});document.dispatchEvent(new Event('visibilitychange'))});
+await p.close({runBeforeUnload:false});p=await ctx.newPage();await require('./abrir.cjs')(p);p.setDefaultTimeout(6000);liga(p);await p.goto(url);await p.waitForSelector('.grupo');
+let e=await est();eq([e.lista.length,e.lista[0].quantidade,e.db.listas[0].artigos[0].quantidade],[2,7,7],'sair a meio da escrita grava');
+await p.click('[data-acao=guardar-lista]');await p.fill('dialog [name=nome]','Compras do mês');await p.click('dialog [type=submit]');await p.waitForSelector('dialog',{state:'detached'});await p.screenshot({path:S+'/l1.png'});
+await p.click('[data-acao=nova-lista]');eq((await est()).lista.length,0,'nova lista vazia');await marca('ovos');await marca('leite');await marca('sal');
+await p.evaluate(()=>{document.querySelector('#nav [data-ir=lista]').click();document.querySelector('#vista [data-ir=listas]').click()});eq(await p.locator('.listas li').count(),2,'duas listas');await p.waitForTimeout(3800);await p.screenshot({path:S+'/l2.png'});
+await p.locator('[data-acao=abrir-lista]:has-text("Compras do mês")').click();e=await est();eq(e.lista.map(i=>i.produto_id),['arroz-agulha','sal'],'abre a lista antiga');await marca('acucar');
+await p.evaluate(()=>{document.querySelector('#nav [data-ir=lista]').click();document.querySelector('#vista [data-ir=listas]').click()});console.log((await p.innerText('.listas')).replace(/\n+/g,' | '));
+await p.locator('li:has-text("Compras do mês") [data-acao=repetir-lista]').click();eq((await est()).db.listas.length,3,'repetir');
+await p.evaluate(()=>{document.querySelector('#nav [data-ir=lista]').click();document.querySelector('#vista [data-ir=listas]').click()});await p.locator('[data-acao=apagar-lista]').first().click();eq([(await est()).db.listas.length,(await est()).lista.length],[2,0],'apagar');
+for(const w of [320,360]){await p.setViewportSize({width:w,height:700});for(const v of ['lista','listas']){await p.evaluate(v=>{document.querySelector('#nav [data-ir='+(v==='listas'?'lista':v)+']').click();if(v==='listas')document.querySelector('#vista [data-ir=listas]').click()},v);eq(await p.evaluate(()=>[document.documentElement.scrollWidth<=innerWidth,[...document.querySelectorAll('#nav button')].filter(x=>x.scrollWidth>x.clientWidth).map(x=>x.innerText)]),[true,[]],`cabe em ${w} ${v}`)}await p.screenshot({path:S+`/l${w}.png`})}
+}catch(x){console.log('PAROU',x.message.slice(0,400))}await b.close();srv.close();process.exit()});

@@ -3,6 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test tests/*.test.js" },
-  "engines": { "node": ">=20" }
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "ensaios": "node ensaios/correr.mjs",
+    "ensaios:nuvem": "bash ensaios/nuvem/correr.sh"
+  },
+  "engines": {
+    "node": ">=20"
+  }
 }

@@ -1,0 +1,117 @@
+{
+  "dia": "2027-01-02T12:00:00Z",
+  "ensaios": {
+    "atualizacao-da-app": {
+      "certos": 5
+    },
+    "aviso-promocao": {
+      "certos": 10
+    },
+    "codigo-no-carrinho": {
+      "certos": 14
+    },
+    "codigo-pack": {
+      "certos": 6
+    },
+    "codigo-sugestoes": {
+      "certos": 8
+    },
+    "comparacao-justa": {
+      "certos": 5
+    },
+    "continente-atalho": {
+      "args": [
+        "15"
+      ],
+      "certos": 8
+    },
+    "continente-carrinho": {
+      "certos": 5
+    },
+    "continente-marca-da-loja": {
+      "certos": 4
+    },
+    "continente-pedido": {
+      "certos": 6
+    },
+    "continente-precos": {
+      "certos": 21
+    },
+    "dividir-por-lojas": {
+      "certos": 5
+    },
+    "gastar-por-loja": {
+      "certos": 4
+    },
+    "geral": {
+      "certos": 22
+    },
+    "iphone-antigo": {
+      "args": [
+        "17"
+      ],
+      "certos": 9
+    },
+    "limpar-pesquisa": {
+      "certos": 15
+    },
+    "lista-e-precos": {
+      "certos": 14
+    },
+    "lista-encolher": {
+      "certos": 10
+    },
+    "listas-guardadas": {
+      "certos": 10
+    },
+    "loja-encolher": {
+      "certos": 9
+    },
+    "loja-iphone": {
+      "args": [
+        "15",
+        "",
+        "2612345001796",
+        "2612345002007"
+      ],
+      "certos": 7
+    },
+    "loja-uma-de-cada-vez": {
+      "certos": 9
+    },
+    "medidas": {
+      "certos": 7
+    },
+    "mesmo-artigo": {
+      "certos": 3
+    },
+    "orcamento-titulos": {
+      "certos": 2
+    },
+    "produtos": {
+      "certos": 19
+    },
+    "rapidez": {
+      "args": [
+        "",
+        "60"
+      ],
+      "so_a_pedido": true,
+      "certos": 11
+    },
+    "so-este-artigo": {
+      "certos": 7
+    },
+    "so-este-favoritos": {
+      "certos": 6
+    },
+    "trocar-lista": {
+      "certos": 8
+    }
+  },
+  "nuvem": {
+    "nuvem/dois-telemoveis": 19,
+    "nuvem/migrar": 8,
+    "nuvem/sincronizacao": 25
+  }
+}

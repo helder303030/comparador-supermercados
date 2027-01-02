@@ -1,0 +1,4 @@
+1 | Açúcar Branco Continente | Continente | emb. 1 kg | 0,89 € | - | 0,89 €/kg | 1 embalagem
+2 | Banana Continente | Continente | a peso | 1,25 €/kg | - | 1,25 €/kg | 1,000 kg
+3 | Arroz Agulha Continente | Continente | emb. 1 kg | 1,15 € | - | 1,15 €/kg | 1 embalagem
+4 | Sal Fino Continente | Continente | emb. 1 kg | 0,35 € | - | 0,35 €/kg | 3 embalagens

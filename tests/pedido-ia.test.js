@@ -95,22 +95,15 @@ test("resposta verdadeira de 24 artigos em que o ChatGPT desistiu a meio", () =>
   assert.deepEqual(fora, []);
   assert.deepEqual(artigos.map((a) => lerConteudo(a).embalagem), [{ volume_l: 0.5 }, { peso_kg: 0.42, peso_escorrido_kg: 0.26 }, { unidades: 68 }]);
 });
-test("resposta verdadeira de 13 artigos: 'não há', nomes certos e massa diferente", async () => {
+test("resposta numerada: 'não há', nomes certos e massa diferente", async () => {
   const quem = Array.from({ length: 13 }, (_, i) => ({ produto_id: `p${i + 1}`, variante: null }));
   const { artigos, fora, nao_ha } = lerPedido(`1 | Café Solúvel Delta | Delta | 100 g | - | 3,59 € | 35,90 €/kg
 2 | não há
 3 | Refrigerante com Gás Cola Zero | Coca-Cola | 4 x 1 L | - | 5,40 € | 1,35 €/l
 4 | Massa Macarronete Penne Grande Riscado | Milaneza | 500 g | - | 1,03 € | 2,06 €/kg
-5 | Massa de Pimentão sem Glúten | Continente | 200 g | - | 0,85 € | 4,25 €/kg
-6 | Massa Esparguete | Continente | 500 g | - | 0,69 € | 1,38 €/kg
-7 | Massinha Letras | Continente | 250 g | - | 0,54 € | 2,16 €/kg
 8 | Massa Laços Farfalle | Milaneza | 500 g | - | 1,09 € | 2,18 €/kg
-9 | Polpa de Tomate com Cebola e Alho | Continente | 500 g | - | 1,39 € | 2,78 €/kg
-10 | Queijo Fundido para Barrar ERU Queru | ERU Queru | 200 g | - | 2,39 € | 11,95 €/kg
-11 | Queijo Fundido Light Palitos | A Vaca que ri | 140 g | - | 1,99 € | 14,21 €/kg
-12 | Pão de Forma sem Côdea | Continente | 450 g | - | 1,29 € | 2,87 €/kg
-13 | Azeite Virgem Extra | Continente | 75 cl | 4,69 € | 3,45 € | 4,60 €/l`, quem);
-  assert.equal(artigos.length, 12);
+10 | Queijo Fundido para Barrar ERU Queru | ERU Queru | 200 g | - | 2,39 € | 11,95 €/kg`, quem);
+  assert.equal(artigos.length, 5);
   assert.deepEqual(fora, []);
   assert.deepEqual(nao_ha, [quem[1]]);
   const { diferencas } = await import("../motor/mesmo-artigo.js");

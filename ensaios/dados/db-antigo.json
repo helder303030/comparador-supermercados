@@ -1,0 +1,296 @@
+{
+  "versao": 1,
+  "categorias": [
+    {
+      "id": "fruta-legumes",
+      "nome": "Fruta & Legumes",
+      "corredor": 1
+    },
+    {
+      "id": "talho-peixaria",
+      "nome": "Talho & Peixaria",
+      "corredor": 2
+    },
+    {
+      "id": "laticinios-ovos",
+      "nome": "Laticínios & Ovos",
+      "corredor": 3
+    },
+    {
+      "id": "padaria",
+      "nome": "Padaria",
+      "corredor": 4
+    },
+    {
+      "id": "mercearia",
+      "nome": "Mercearia",
+      "corredor": 5
+    },
+    {
+      "id": "bebidas",
+      "nome": "Bebidas",
+      "corredor": 6
+    },
+    {
+      "id": "limpeza-casa",
+      "nome": "Limpeza & Casa",
+      "corredor": 7
+    },
+    {
+      "id": "higiene-pessoal",
+      "nome": "Higiene Pessoal",
+      "corredor": 8
+    }
+  ],
+  "lojas": [
+    {
+      "id": "continente",
+      "nome": "Continente"
+    },
+    {
+      "id": "pingo-doce",
+      "nome": "Pingo Doce"
+    },
+    {
+      "id": "auchan",
+      "nome": "Auchan"
+    }
+  ],
+  "produtos": [
+    {"id":"arroz-agulha","nome":"Arroz agulha","categoria":"mercearia","metrica":"kg","quantidade_padrao":1,"variantes":[],"variante_padrao":null,"usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":true,"permite_congelar":false},
+    {"id":"massa","nome":"Massa","categoria":"mercearia","metrica":"kg","quantidade_padrao":0.5,"variantes":["Esparguete","Macarrão","Fusilli"],"variante_padrao":"Esparguete","usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"azeite-virgem-extra","nome":"Azeite virgem extra","categoria":"mercearia","metrica":"L","quantidade_padrao":0.75,"variantes":[],"variante_padrao":null,"usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"oleo","nome":"Óleo alimentar","categoria":"mercearia","metrica":"L","quantidade_padrao":1,"variantes":[],"variante_padrao":null,"usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"farinha","nome":"Farinha","categoria":"mercearia","metrica":"kg","quantidade_padrao":1,"variantes":["Sem fermento","Com fermento"],"variante_padrao":"Sem fermento","usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"acucar","nome":"Açúcar","categoria":"mercearia","metrica":"kg","quantidade_padrao":1,"variantes":[],"variante_padrao":null,"usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"sal","nome":"Sal","categoria":"mercearia","metrica":"kg","quantidade_padrao":1,"variantes":["Fino","Grosso"],"variante_padrao":"Fino","usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"atum","nome":"Atum em conserva","categoria":"mercearia","metrica":"kg","quantidade_padrao":0.25,"variantes":["Azeite","Óleo","Água"],"variante_padrao":"Azeite","usa_peso_escorrido":true,"excluido_campanha":false,"enchimento_patamar":true,"permite_congelar":false},
+    {"id":"tomate-conserva","nome":"Tomate em conserva","categoria":"mercearia","metrica":"kg","quantidade_padrao":0.5,"variantes":["Pelado","Triturado","Polpa"],"variante_padrao":"Pelado","usa_peso_escorrido":true,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"cereais-aveia","nome":"Cereais / aveia","categoria":"mercearia","metrica":"kg","quantidade_padrao":0.5,"variantes":["Cereais","Flocos de aveia"],"variante_padrao":"Cereais","usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"cafe","nome":"Café","categoria":"mercearia","metrica":"kg","quantidade_padrao":0.25,"variantes":["Moído","Grão","Solúvel"],"variante_padrao":"Moído","usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"leite","nome":"Leite","categoria":"laticinios-ovos","metrica":"L","quantidade_padrao":6,"variantes":["Meio-Gordo","Magro","Gordo"],"variante_padrao":"Meio-Gordo","usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"ovos","nome":"Ovos","categoria":"laticinios-ovos","metrica":"un","quantidade_padrao":12,"variantes":["M","L","XL"],"variante_padrao":"M","usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"queijo-fatiado","nome":"Queijo fatiado","categoria":"laticinios-ovos","metrica":"kg","quantidade_padrao":0.2,"variantes":["Flamengo","Light"],"variante_padrao":"Flamengo","usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"manteiga","nome":"Manteiga","categoria":"laticinios-ovos","metrica":"kg","quantidade_padrao":0.25,"variantes":["Com sal","Sem sal"],"variante_padrao":"Com sal","usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"iogurtes","nome":"Iogurtes","categoria":"laticinios-ovos","metrica":"kg","quantidade_padrao":1,"variantes":["Natural","Aromas","Grego"],"variante_padrao":"Natural","usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"agua-lisa","nome":"Água lisa","categoria":"bebidas","metrica":"L","quantidade_padrao":9,"variantes":["1,5L","5L","0,5L"],"variante_padrao":"1,5L","usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":true,"permite_congelar":false},
+    {"id":"agua-com-gas","nome":"Água com gás","categoria":"bebidas","metrica":"L","quantidade_padrao":1.5,"variantes":[],"variante_padrao":null,"usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"sumos","nome":"Sumos","categoria":"bebidas","metrica":"L","quantidade_padrao":1,"variantes":["Laranja","Maçã","Multifrutos"],"variante_padrao":"Laranja","usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"peito-frango","nome":"Peito de frango","categoria":"talho-peixaria","metrica":"kg","quantidade_padrao":1,"variantes":[],"variante_padrao":null,"usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":true},
+    {"id":"bifes-peru","nome":"Bifes de peru","categoria":"talho-peixaria","metrica":"kg","quantidade_padrao":0.5,"variantes":[],"variante_padrao":null,"usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":true},
+    {"id":"carne-picada","nome":"Carne picada","categoria":"talho-peixaria","metrica":"kg","quantidade_padrao":0.5,"variantes":["Novilho","Mista","Porco"],"variante_padrao":"Novilho","usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":true},
+    {"id":"salmao","nome":"Salmão","categoria":"talho-peixaria","metrica":"kg","quantidade_padrao":0.5,"variantes":["Fresco","Congelado"],"variante_padrao":"Fresco","usa_peso_escorrido":true,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":true},
+    {"id":"pescada","nome":"Pescada","categoria":"talho-peixaria","metrica":"kg","quantidade_padrao":0.8,"variantes":["Fresca","Congelada"],"variante_padrao":"Fresca","usa_peso_escorrido":true,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":true},
+    {"id":"bacalhau","nome":"Bacalhau","categoria":"talho-peixaria","metrica":"kg","quantidade_padrao":1,"variantes":["Seco","Demolhado congelado"],"variante_padrao":"Seco","usa_peso_escorrido":true,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":true},
+    {"id":"bananas","nome":"Bananas","categoria":"fruta-legumes","metrica":"kg","quantidade_padrao":1,"variantes":[],"variante_padrao":null,"usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"macas","nome":"Maçãs","categoria":"fruta-legumes","metrica":"kg","quantidade_padrao":1,"variantes":["Gala","Golden","Fuji"],"variante_padrao":"Gala","usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"laranjas","nome":"Laranjas","categoria":"fruta-legumes","metrica":"kg","quantidade_padrao":2,"variantes":[],"variante_padrao":null,"usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"batatas","nome":"Batatas","categoria":"fruta-legumes","metrica":"kg","quantidade_padrao":3,"variantes":[],"variante_padrao":null,"usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"cebolas","nome":"Cebolas","categoria":"fruta-legumes","metrica":"kg","quantidade_padrao":1,"variantes":[],"variante_padrao":null,"usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"alho","nome":"Alho","categoria":"fruta-legumes","metrica":"kg","quantidade_padrao":0.25,"variantes":[],"variante_padrao":null,"usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"tomate","nome":"Tomate","categoria":"fruta-legumes","metrica":"kg","quantidade_padrao":1,"variantes":[],"variante_padrao":null,"usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"alface","nome":"Alface","categoria":"fruta-legumes","metrica":"un","quantidade_padrao":1,"variantes":[],"variante_padrao":null,"usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"cenoura","nome":"Cenoura","categoria":"fruta-legumes","metrica":"kg","quantidade_padrao":1,"variantes":[],"variante_padrao":null,"usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"brocolos","nome":"Brócolos","categoria":"fruta-legumes","metrica":"kg","quantidade_padrao":0.5,"variantes":[],"variante_padrao":null,"usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"pao-forma","nome":"Pão de forma","categoria":"padaria","metrica":"kg","quantidade_padrao":0.5,"variantes":["Trigo","Integral"],"variante_padrao":"Trigo","usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":true},
+    {"id":"pao-mistura","nome":"Pão de mistura","categoria":"padaria","metrica":"kg","quantidade_padrao":0.5,"variantes":[],"variante_padrao":null,"usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":true},
+    {"id":"tostas","nome":"Tostas","categoria":"padaria","metrica":"kg","quantidade_padrao":0.3,"variantes":["Trigo","Integrais"],"variante_padrao":"Trigo","usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"bolachas","nome":"Bolachas","categoria":"padaria","metrica":"kg","quantidade_padrao":0.4,"variantes":["Maria","Água e sal"],"variante_padrao":"Maria","usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"detergente-roupa","nome":"Detergente da roupa","categoria":"limpeza-casa","metrica":"dose","quantidade_padrao":40,"variantes":["Líquido","Cápsulas","Pó"],"variante_padrao":"Líquido","usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":true,"permite_congelar":false,"doses_por_litro":null},
+    {"id":"amaciador","nome":"Amaciador","categoria":"limpeza-casa","metrica":"dose","quantidade_padrao":40,"variantes":[],"variante_padrao":null,"usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":true,"permite_congelar":false,"doses_por_litro":null},
+    {"id":"detergente-loica","nome":"Detergente da loiça (manual)","categoria":"limpeza-casa","metrica":"L","quantidade_padrao":1,"variantes":[],"variante_padrao":null,"usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":true,"permite_congelar":false},
+    {"id":"detergente-maquina-loica","nome":"Detergente da máquina da loiça","categoria":"limpeza-casa","metrica":"dose","quantidade_padrao":40,"variantes":["Pastilhas","Gel"],"variante_padrao":"Pastilhas","usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":true,"permite_congelar":false,"doses_por_litro":null},
+    {"id":"papel-higienico","nome":"Papel higiénico","categoria":"limpeza-casa","metrica":"rolo","quantidade_padrao":12,"variantes":[],"variante_padrao":null,"usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":true,"permite_congelar":false},
+    {"id":"papel-cozinha","nome":"Papel de cozinha","categoria":"limpeza-casa","metrica":"rolo","quantidade_padrao":4,"variantes":[],"variante_padrao":null,"usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":true,"permite_congelar":false},
+    {"id":"sacos-lixo","nome":"Sacos do lixo","categoria":"limpeza-casa","metrica":"un","quantidade_padrao":20,"variantes":["30L","50L","100L"],"variante_padrao":"30L","usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"gel-banho","nome":"Gel de banho","categoria":"higiene-pessoal","metrica":"L","quantidade_padrao":0.75,"variantes":[],"variante_padrao":null,"usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"champo","nome":"Champô","categoria":"higiene-pessoal","metrica":"L","quantidade_padrao":0.4,"variantes":[],"variante_padrao":null,"usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"pasta-dentes","nome":"Pasta de dentes","categoria":"higiene-pessoal","metrica":"L","quantidade_padrao":0.075,"variantes":[],"variante_padrao":null,"usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"desodorizante","nome":"Desodorizante","categoria":"higiene-pessoal","metrica":"L","quantidade_padrao":0.05,"variantes":["Roll-on","Spray"],"variante_padrao":"Roll-on","usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false},
+    {"id":"toalhitas","nome":"Toalhitas","categoria":"higiene-pessoal","metrica":"un","quantidade_padrao":60,"variantes":[],"variante_padrao":null,"usa_peso_escorrido":false,"excluido_campanha":false,"enchimento_patamar":false,"permite_congelar":false}
+  ],
+  "perfis": [
+    {
+      "id": "sem-descontos",
+      "nome": "Sem descontos",
+      "loja": null,
+      "num_cartoes": 1,
+      "camada_a": [],
+      "camada_b": [],
+      "camada_c": {
+        "percentagens": [],
+        "patamares": []
+      }
+    },
+    {
+      "id": "pd-fds-15-15",
+      "nome": "PD: Fim de semana 15/15 + ACP + 3€ Poupa Mais + 3% CB",
+      "loja": "pingo-doce",
+      "num_cartoes": 2,
+      "camada_a": [
+        {
+          "id": "acp",
+          "nome": "Cartão presente ACP",
+          "tipo": "cartao_presente",
+          "modo": "percentagem",
+          "valor": 10,
+          "valor_maximo": null,
+          "ativo": true,
+          "reduz_elegivel": false,
+          "acumula_com_cupoes": true
+        }
+      ],
+      "camada_b": [
+        {
+          "id": "cb",
+          "nome": "Cashback cartão de crédito",
+          "valor": 3,
+          "ativo": true
+        }
+      ],
+      "camada_c": {
+        "percentagens": [],
+        "patamares": [
+          {
+            "id": "15-15",
+            "nome": "15/15",
+            "limiar": 100,
+            "retorno_loja": 15,
+            "retorno_combustivel": 15,
+            "repetir_a_cada_patamar": true,
+            "max_por_cartao": 30,
+            "ativo": true
+          },
+          {
+            "id": "poupa-mais-3-30",
+            "nome": "3€ Poupa Mais por 30€",
+            "limiar": 30,
+            "retorno_loja": 0,
+            "retorno_combustivel": 3,
+            "repetir_a_cada_patamar": true,
+            "max_por_cartao": null,
+            "ativo": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "pd-normal-acp",
+      "nome": "PD: Dia normal só ACP + 3% CB",
+      "loja": "pingo-doce",
+      "num_cartoes": 1,
+      "camada_a": [
+        {
+          "id": "acp",
+          "nome": "Cartão presente ACP",
+          "tipo": "cartao_presente",
+          "modo": "percentagem",
+          "valor": 10,
+          "valor_maximo": null,
+          "ativo": true,
+          "reduz_elegivel": false,
+          "acumula_com_cupoes": true
+        }
+      ],
+      "camada_b": [
+        {
+          "id": "cb",
+          "nome": "Cashback cartão de crédito",
+          "valor": 3,
+          "ativo": true
+        }
+      ],
+      "camada_c": {
+        "percentagens": [],
+        "patamares": []
+      }
+    },
+    {
+      "id": "continente-cupao-15",
+      "nome": "Continente: Cupão 15% + 3% CB",
+      "loja": "continente",
+      "num_cartoes": 1,
+      "camada_a": [],
+      "camada_b": [
+        {
+          "id": "cb",
+          "nome": "Cashback cartão de crédito",
+          "valor": 3,
+          "ativo": true
+        }
+      ],
+      "camada_c": {
+        "percentagens": [
+          {
+            "id": "cupao-15",
+            "nome": "Cupão 15% em cartão",
+            "valor": 15,
+            "max_por_cartao": null,
+            "ativo": true,
+            "acumula_com_cupoes": false
+          }
+        ],
+        "patamares": []
+      }
+    },
+    {
+      "id": "continente-carrega-10",
+      "nome": "Continente: Carregamento 10% + 3% CB",
+      "loja": "continente",
+      "num_cartoes": 1,
+      "camada_a": [
+        {
+          "id": "carrega-10",
+          "nome": "Continente Carrega 10%",
+          "tipo": "cartao_presente",
+          "modo": "percentagem",
+          "valor": 10,
+          "valor_maximo": null,
+          "ativo": true,
+          "reduz_elegivel": false,
+          "acumula_com_cupoes": false
+        }
+      ],
+      "camada_b": [
+        {
+          "id": "cb",
+          "nome": "Cashback cartão de crédito",
+          "valor": 3,
+          "ativo": true
+        }
+      ],
+      "camada_c": {
+        "percentagens": [],
+        "patamares": []
+      }
+    }
+  ],
+  "cupoes": [],
+  "ofertas": [],
+  "definicoes": {
+    "criterio_comparacao": "com_combustivel",
+    "poupanca_minima_dividir": 5,
+    "perfis_ativos": {
+      "continente": "sem-descontos",
+      "pingo-doce": "sem-descontos",
+      "auchan": "sem-descontos"
+    },
+    "lojas": {
+      "continente": {
+        "taxa_entrega": 0,
+        "teto_compras": null,
+        "teto_rigido": false
+      },
+      "pingo-doce": {
+        "taxa_entrega": 0,
+        "teto_compras": null,
+        "teto_rigido": false
+      },
+      "auchan": {
+        "taxa_entrega": 0,
+        "teto_compras": null,
+        "teto_rigido": false
+      }
+    }
+  }
+}

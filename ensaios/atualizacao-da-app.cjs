@@ -1,0 +1,14 @@
+// atualização: v81 instalada → publica-se outra versão → a app tem de passar sozinha a ela; e abre sem internet
+const {chromium,devices}=require('playwright');const http=require('http'),fs=require('fs'),path=require('path'),cp=require('child_process');
+const R=process.env.ENSAIOS_ECRAS+'/atu-site';fs.rmSync(R,{recursive:true,force:true});cp.execSync(`mkdir -p ${R} && cd ${require('path').resolve(__dirname,'..')} && cp -r index.html manifest.webmanifest sw.js sw-avisos.js firebase-config.js app motor data ${R}/`);
+const V=+fs.readFileSync(R+'/sw.js','utf8').match(/comparador-v(\d+)/)[1];
+const T={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png'};let vivo=true;
+(async()=>{const s=http.createServer((q,r)=>{if(!vivo)return q.socket.destroy();let u=decodeURIComponent(new URL(q.url,'http://x').pathname);if(u.endsWith('/'))u+='index.html';const f=path.join(R,u);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':T[path.extname(f)]||'text/plain','cache-control':'max-age=600'});r.end(fs.readFileSync(f))});await new Promise(r=>s.listen(0,'127.0.0.1',r));const A='http://127.0.0.1:'+s.address().port+'/';
+const ok=(a,m)=>console.log(a?'ok ':'FALHA',m);const b=await chromium.launch();const c=await b.newContext({...devices['Pixel 7'],locale:'pt-PT'});await c.route(/githubusercontent|googleapis|apis\.google/,r=>r.abort());const p=await c.newPage();p.on('pageerror',e=>console.log('ERRO',e.message));
+const ver=()=>p.evaluate(async()=>(await import('/app/versao.js')).versao());const tit=()=>p.evaluate(()=>document.querySelector('meta[name=description]').content);
+await p.goto(A);await p.waitForSelector('.grupo');await p.waitForFunction(()=>navigator.serviceWorker.controller,null,{timeout:15000});ok(await ver()===V,'versão '+V);
+for(const f of ['sw.js','sw-avisos.js'])fs.writeFileSync(R+'/'+f,fs.readFileSync(R+'/'+f,'utf8').replace('comparador-v'+V,'comparador-v'+(V+1)).replace('?v='+V,'?v='+(V+1)));
+fs.writeFileSync(R+'/index.html',fs.readFileSync(R+'/index.html','utf8').replace('Lista de compras e orçamento','NOVA'));fs.writeFileSync(R+'/app/vistas/lista.js',fs.readFileSync(R+'/app/vistas/lista.js','utf8').replace('titulo = "Lista de compras"','titulo = "Lista nova"'));
+const t=Date.now();await p.goto(A);await p.waitForSelector('.grupo');const antigo=await p.innerText('#titulo');await p.waitForFunction(()=>document.getElementById('titulo')?.textContent==='Lista nova',null,{timeout:25000});ok(true,`abriu com "${antigo}" e passou sozinha à nova em ${Date.now()-t} ms`);ok(await ver()===V+1,'versão '+(V+1));ok(/NOVA/.test(await tit()),'página nova');
+vivo=false;await p.goto(A);await p.waitForSelector('.grupo');ok(await p.innerText('#titulo')==='Lista nova','abre sem internet');
+await b.close();s.close();fs.rmSync(R,{recursive:true,force:true})})().catch(e=>{console.log('PAROU',e.message.slice(0,300));process.exit(1)});

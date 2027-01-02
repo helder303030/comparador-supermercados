@@ -143,6 +143,8 @@ PWA mobile-first (GitHub Pages) + Servidor MCP local (Node.js + Playwright) para
 
 ## Regra de trabalho
 
+**Testes guardados** (pedido em 02/01/2027, para se poder voltar a testar tudo mais tarde; guia em `ensaios/README.md`): `npm test` (contas), `npm run ensaios` (a app aberta, a tocar nos botões) e `npm run ensaios:nuvem` (dois telemóveis). Cada regra nova e cada erro corrigido levam uma verificação que fica guardada. Antes de publicar correm `npm test` e os ensaios do que se mexeu; numa mudança grande, todos. Só com dados inventados ou preços públicos: nunca listas, talões ou compras verdadeiras.
+
 Avançar por fases e atualizar `PENDENTES.md` sempre que se concluir uma tarefa.
 
 **Publicação:** o utilizador autorizou (30/12/2026) publicar no `main` as alterações que pedir, sem perguntar de cada vez, desde que todos os testes passem e não haja dados pessoais no que é publicado. Avisar sempre do que foi publicado. Continuar a perguntar antes de apagar dados, mexer nas regras de acesso ou na segurança, ou fazer algo que não foi pedido.

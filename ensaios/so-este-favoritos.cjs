@@ -1,0 +1,26 @@
+const {chromium,devices}=require('playwright');const http=require('http'),fs=require('fs'),path=require('path');const R=require('path').resolve(__dirname,'..');
+const T={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png'};
+(async()=>{const s=http.createServer((q,r)=>{let u=decodeURIComponent(new URL(q.url,'http://x').pathname);if(u.endsWith('/'))u+='index.html';const f=path.join(R,u);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':T[path.extname(f)]||'text/plain'});r.end(fs.readFileSync(f))});await new Promise(r=>s.listen(0,'127.0.0.1',r));const A='http://127.0.0.1:'+s.address().port+'/';
+const b=await chromium.launch();const c=await b.newContext({...devices['Pixel 7'],locale:'pt-PT',permissions:['clipboard-read','clipboard-write']});const p=await c.newPage();const ok=(a,m)=>console.log(a?'ok ':'FALHA',m);p.on('pageerror',e=>console.log('ERRO',e.message));p.on('dialog',d=>{console.log('AVISO',d.message());d.accept()});p.setDefaultTimeout(8000);
+const tile=(id,n,pr,q,u)=>`<div class="ct-inner" data-product-tile-impression='${JSON.stringify({id,name:n,price:pr,brand:'Continente'}).replace(/'/g,'&#39;').replace(/"/g,'&quot;')}'><a href="/produto/p-${id}.html?x=1"><img data-src="https://www.continente.pt/dw/image/v2/a/images/col/${id}.jpg?sw=280"></a><h2>${n}</h2><p class="pwc-tile--quantity">${q}</p><span>${String(pr).replace('.',',')}€</span><span>${u}</span></div>`;
+let modo='tiles';await c.route(/continente\.pt/,r=>/image/.test(r.request().url())?r.abort():r.fulfill({contentType:'text/html; charset=utf-8',headers:{'content-security-policy':"script-src 'self'"},body:'<!doctype html><body><p>Olá Maria, Rua Tal 5</p>'+(modo==='tiles'?tile('11','Leite UHT Meio Gordo Continente',5.34,'emb. 6 x 1 lt','0,89€/lt')+tile('12','Arroz Agulha Continente',1.15,'emb. 1 kg','1,15€/kg')+tile('13','Coisa Estranha 100%',2.5,'emb. 500 gr','5,00€/kg'):modo==='texto'?'<div>Arroz Basmati Cigala</div><div>emb. 1 kg</div><div>3,49€</div><div>3,49€/kg</div>':'<p>nada</p>')}));
+await p.goto(A);await p.waitForSelector('.grupo');await p.evaluate(async()=>{const e=await import('/app/estado.js');e.alterar(x=>{x.lista=['batatas','bloco-sanitario','bolachas-wafer-baunilha','champo'].map(q=>{const y=x.db.produtos.find(z=>z.id===q);return {produto_id:q,variante:null,quantidade:y.quantidade_padrao||1,unidade:y.metrica}})})});
+const D=async()=>(await p.innerText('dialog')).replace(/\n+/g,' | ');
+
+
+
+
+const w=n=>p.waitForTimeout(n);const favs=()=>p.evaluate(async()=>{const {estado}=await import('/app/estado.js');return estado.db.produtos.filter(x=>x.favorito?.length&&/maionese|leite/i.test(x.nome)).map(x=>x.nome+':'+x.favorito.map(i=>i.variante).join('/'))});
+await p.evaluate(async()=>{const e=await import('/app/estado.js'),P=await import('/app/precos.js');await P.carregarArtigos();e.alterar(s=>{s.riscados={};s.lista=[];for(const y of s.db.produtos)y.favorito=null;s.db.produtos.find(x=>x.id==='maionese').favorito=[{variante:null,quantidade:.4,unidade:'kg'}];s.db.produtos.find(x=>x.id==='leite').favorito=[{variante:'Magro',quantidade:6,unidade:'L'},{variante:'Meio-gordo',quantidade:6,unidade:'L'}]})});
+console.log('antes',await favs());
+const abre=async(re)=>p.evaluate(async(re)=>{const J=await import('/app/vistas/juntar-codigo.js'),P=await import('/app/precos.js');const a=P.todosArtigos().find(x=>x.loja==='auchan'&&new RegExp(re,'i').test(x.nome));J.comArtigo(null,a)},re);
+await abre('MAIONESE HELLMANN.S TOP DOWN 412');await p.click('dialog [data-so-este]');await w(400);
+const cx=p.locator('dialog [name=favorito]');ok(await cx.isChecked(),'visto já ligado');await cx.scrollIntoViewIfNeeded();await p.screenshot({path:process.env.ENSAIOS_ECRAS+'/fa1.png'});
+await p.click('dialog [type=submit]');await w(600);let f=await favs();console.log(f);ok(f.some(x=>/hellmann/i.test(x))&&!f.some(x=>/^Maionese:/.test(x)),'troca nos favoritos');ok(f.includes('Leite:Magro/Meio-gordo'),'os outros não mudam');
+// o caso do utilizador: o "só este" já existe e o geral continua favorito
+await p.evaluate(async()=>{const e=await import('/app/estado.js');e.alterar(s=>{s.db.produtos.find(x=>x.so_juntos).favorito=null;s.db.produtos.find(x=>x.id==='maionese').favorito=[{variante:null,quantidade:.4,unidade:'kg'}]})});
+await abre('MAIONESE HELLMANN.S TOP DOWN 412');await w(400);ok(await p.locator('dialog [name=favorito]').isChecked(),'reaberto: visto ligado');await p.click('dialog [data-fechar]');await w(300);
+await p.click('#nav [data-ir=lista]');await w(500);const id=await p.evaluate(async()=>(await import('/app/estado.js')).estado.db.produtos.find(x=>x.so_juntos).id);
+await p.locator(`.estrela[data-id="${id}"]`).first().evaluate(x=>x.click());await w(500);console.log((await p.innerText('dialog')).replace(/\n+/g,' | '));await p.screenshot({path:process.env.ENSAIOS_ECRAS+'/fa2.png'});ok((await favs()).length===3,'sem confirmar ficam os dois');
+await p.click('dialog [type=submit]');await w(500);f=await favs();console.log(f);ok(f.length===2&&!f.some(x=>/^Maionese:/.test(x)),'estrela: tira o geral depois de confirmar');
+await b.close();s.close()})().catch(e=>{console.log('PAROU',e.message.slice(0,300));process.exit(1)});
