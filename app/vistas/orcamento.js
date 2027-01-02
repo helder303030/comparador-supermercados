@@ -79,7 +79,7 @@ const artigo = (x) => {
   return !nome ? "" : urlSegura(o?.url) ? html`<a href="${o.url}" target="_blank" rel="noopener noreferrer">${nome}</a> · ` : `${nome} · `;
 };
 
-const POR = { kg: "kg", L: "litro", dose: "dose", rolo: "rolo", un: "unidade" };
+const POR = { kg: "kg", L: "litro", dose: "dose", rolo: "rolo", m: "metro", un: "unidade" };
 /** Em cada artigo: onde é mais barato e onde se poupa mais com os descontos ligados. */
 function melhorPoupanca(r, ui) {
   const artigos = r.por_artigo ?? [];

@@ -172,7 +172,7 @@ addEventListener("hashchange", () => {
   if (hash.startsWith(MARCA)) {
     history.replaceState({ vista: ui.vista, produto: ui.produto }, "", location.pathname);
     document.querySelectorAll("dialog").forEach((d) => d.close());
-    return doContinente(hash);
+    return executar(() => doContinente(hash));
   }
   if (!location.hash.startsWith("#lista=")) return;
   ligacao = decodeURIComponent(location.hash.slice(7));
@@ -186,7 +186,7 @@ try {
   const { hash } = location;
   history.replaceState({ vista: "lista", produto: null }, "", location.pathname);
   desenhar();
-  if (hash.startsWith(MARCA)) doContinente(hash);
+  if (hash.startsWith(MARCA)) executar(() => doContinente(hash));
 } catch (x) {
   raiz.innerHTML = html`<p class="vazio">Não foi possível abrir a app: ${x.message}</p>`;
 }

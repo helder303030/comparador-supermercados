@@ -134,3 +134,4 @@ Se o site publicar códigos de barras, os ficheiros `ean/` só têm hoje o Aucha
 - **Pesquisa que traz de tudo** (02/01/2027): usar a categoria que o site dá a cada artigo (`motor/setores.js`), e nunca só a palavra procurada.
 - **Palavras que enganam** (02/01/2027, massas): "massa folhada", "pasta do dia" e "massa à bolonhesa" não são massa nem pasta de dentes; biológico, integral e sem glúten são produtos à parte. Correr os nomes verdadeiros da loja por `reconhecerNome` e ver os que caem em dois produtos.
 - **Espaço da app** (02/01/2027): nunca guardar no estado os artigos lidos em grande quantidade; ficam à parte e os preços fazem-se a partir deles.
+- **Uma medida nova** (02/01/2027, metros): tem de entrar em todas as tabelas de medidas do `motor/` e da `app/`; basta um produto sem ela para parar as contas todas (há teste com o catálogo inteiro).

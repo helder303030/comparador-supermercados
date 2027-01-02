@@ -95,5 +95,5 @@ export function fazerLista(f, sabidos, ui) {
     },
   });
 }
-const CAMPO = { kg: "peso_kg", L: "volume_l", dose: "doses", rolo: "rolos", un: "unidades" };
+const CAMPO = { kg: "peso_kg", L: "volume_l", dose: "doses", rolo: "rolos", m: "metros", un: "unidades" };
 const medidaNova = (a) => ["dose", "rolo", "L", "kg", "un"].find((m) => a.embalagem?.[CAMPO[m]]) ?? "un";

@@ -14,8 +14,8 @@ import { marcarComprado } from "./onde.js";
 import { calcularLoja, comExtras, codigoSemPeso, tipoDaEtiqueta, corrigirPreco, emMetrica, lerCodigo, maisBaratos, perfilAtivo, pesar, pesavel, precoDe, precoPorKg, semCompra, sugerir, vezesNoCodigo } from "../../motor/index.js";
 import { reconhecer } from "../../motor/regras.js";
 
-const CAMPO = { kg: "peso_kg", L: "volume_l", dose: "doses", rolo: "rolos", un: "unidades" };
-const POR = { kg: "kg", L: "L", dose: "dose", rolo: "rolo", un: "un" };
+const CAMPO = { kg: "peso_kg", L: "volume_l", dose: "doses", rolo: "rolos", m: "metros", un: "unidades" };
+const POR = { kg: "kg", L: "L", dose: "dose", rolo: "rolo", m: "m", un: "un" };
 export const foto = (o, desenho = "🛒") => html`<span class="imagem">${imagemSegura(o?.imagem) ? html`<img src="${imagemSegura(o.imagem)}" alt="" referrerpolicy="no-referrer" ${chaveOrigem(desenho)}>` : desenho}</span>`;
 const texto = (n) => (n == null ? "" : numero(n));
 const riscadoDe = (e, item) => Object.keys(e.riscados).filter((k) => k.endsWith(`|${chaveItem(item)}`));

@@ -173,7 +173,7 @@ export function atualizarCatalogo() {
 export function juntarEm(e, { produtos = [], ofertas = [], listas = [] }) {
   const catalogo = e.db.produtos;
   for (const p of produtos) {
-    if (typeof p?.id !== "string" || typeof p.nome !== "string" || !["kg", "L", "dose", "rolo", "un"].includes(p.metrica)) throw new Error("O ficheiro tem um produto inválido.");
+    if (typeof p?.id !== "string" || typeof p.nome !== "string" || !["kg", "L", "dose", "rolo", "m", "un"].includes(p.metrica)) throw new Error("O ficheiro tem um produto inválido.");
     const existe = catalogo.find((x) => x.id === p.id);
     if (existe) {
       if (existe.variantes.length) mudarVariantes(e, existe, [...new Set([...existe.variantes, ...(p.variantes ?? [])])]);

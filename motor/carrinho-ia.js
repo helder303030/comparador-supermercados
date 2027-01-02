@@ -20,7 +20,7 @@ ${itens.map((x, i) => `${i + 1}. ${[nomeCom(x), !x.a_peso && x.tamanho, x.a_peso
 
 Depois lê o carrinho todo. ${LER}`;
 
-const MEDIDA = { kg: "kg", L: "litro", dose: "dose", rolo: "rolo", un: "unidade" };
+const MEDIDA = { kg: "kg", L: "litro", dose: "dose", rolo: "rolo", m: "metro", un: "unidade" };
 /** A lista toda, sem se saberem ainda os preços: `itens`: [{ nome, quer: "6 L", marca, metrica }]. O ChatGPT escolhe e a pessoa ajusta no carrinho. */
 export const encherCarrinho = (itens) => `Põe no meu carrinho do Continente ${itens.length === 1 ? "este produto" : `estes ${itens.length} produtos`}.
 ${NO_FIM}

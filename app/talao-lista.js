@@ -3,7 +3,7 @@ import { chaveProduto } from "../motor/index.js";
 import { conteudo } from "../motor/ofertas.js";
 import { afinidade, sugerirProduto } from "./leitura.js";
 
-const CAMPO = { kg: "peso_kg", L: "volume_l", dose: "doses", rolo: "rolos", un: "unidades" };
+const CAMPO = { kg: "peso_kg", L: "volume_l", dose: "doses", rolo: "rolos", m: "metros", un: "unidades" };
 const arred = (x) => Math.round(x * 1000) / 1000;
 const litros = (v) => (/^\d+(?:,\d+)?L$/.test(v) ? Number(v.slice(0, -1).replace(",", ".")) : null);
 

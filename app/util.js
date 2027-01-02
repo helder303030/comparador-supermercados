@@ -57,7 +57,7 @@ export function tamanho(e, a_peso) {
   const n = e.unidades > 1 ? e.unidades : 1;
   return `${n > 1 ? `${n} × ` : ""}${e.volume_l ? medidaCurta(total / n, "L", "cl", 100) : medidaCurta(total / n, "kg", "g", 1000)}`;
 }
-const POR_CADA = { kg: "quilo", L: "litro", dose: "dose", rolo: "rolo", un: "unidade" };
+const POR_CADA = { kg: "quilo", L: "litro", dose: "dose", rolo: "rolo", m: "metro", un: "unidade" };
 const porCada = (v) => (v < 1 ? `${v.toLocaleString("pt-PT", { minimumFractionDigits: 2, maximumFractionDigits: 3 })} €` : euro(v));
 /** `porqueGanha` por palavras: custa mais, mas traz mais e cada litro sai mais barato. */
 /** "600 g", "3,5 L", "48 doses". */
@@ -72,7 +72,7 @@ export const urlSegura = (u) => (/^https?:\/\//i.test(u ?? "") ? u : null);
 export const nomeCompleto = (p, variante) => (variante ? `${p.nome} (${variante})` : p.nome);
 /** O nome de um artigo com a marca, quando o nome não a diz ("Massa Esparguete · Continente"). */
 export const descricao = (o) => [o.nome, o.marca && !semAcentos(o.nome ?? "").includes(semAcentos(o.marca)) ? o.marca : ""].filter(Boolean).join(" · ");
-export const NOME_UNIDADE = { kg: "kg", L: "L", dose: "doses", rolo: "rolos", un: "un", emb: "embalagens" };
+export const NOME_UNIDADE = { kg: "kg", L: "L", dose: "doses", rolo: "rolos", m: "m", un: "un", emb: "embalagens" };
 /** Nome da unidade para mostrar: "L", "embalagens", "packs de 6 × 1 L", "packs de 12". */
 export function nomeUnidade(u, n = 2) {
   const p = lerPack(u);

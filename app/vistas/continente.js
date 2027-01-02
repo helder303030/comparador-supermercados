@@ -17,7 +17,7 @@ import { atalho } from "../atalho-continente.js";
 import { afinidade } from "../leitura.js";
 
 const endereco = (p, variante) => `https://www.continente.pt/pesquisa/?q=${encodeURIComponent(`${p.nome} ${variante ?? ""}`.trim())}`;
-const MEDIDA = { peso_kg: "kg", volume_l: "L", doses: "dose", rolos: "rolo", unidades: "un" };
+const MEDIDA = { peso_kg: "kg", volume_l: "L", doses: "dose", rolos: "rolo", metros: "m", unidades: "un" };
 
 /** Imagens dos produtos no que foi copiado: a página dá a cada uma o nome do produto. */
 export function imagensDe(codigo) {

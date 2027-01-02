@@ -202,9 +202,9 @@ export function lerTextoContinente(texto) {
   return [...vistos.values()];
 }
 
-const CAMPO = { kg: ["peso_escorrido_kg", "peso_kg"], L: ["volume_l"], dose: ["doses", "volume_l"], rolo: ["rolos"], un: ["unidades"] };
+const CAMPO = { kg: ["peso_escorrido_kg", "peso_kg"], L: ["volume_l"], dose: ["doses", "volume_l"], rolo: ["rolos"], m: ["metros"], un: ["unidades"] };
 export function precoUnitario(o, p) {
-  const k = CAMPO[p.metrica].find((x) => o.embalagem[x] > 0);
+  const k = (CAMPO[p.metrica] ?? []).find((x) => o.embalagem[x] > 0);
   return k ? { medida: k === "peso_escorrido_kg" ? "peso_kg" : k, valor: (o.preco_imediato ?? o.preco_normal) / o.embalagem[k] } : null;
 }
 /**

@@ -12,7 +12,7 @@ export const POR_PEDIDO = 30;
 /** Na lista de atualização a pessoa escolhe quantos vão (pedido em 02/01/2027); acima de 30 é provável que fiquem alguns por responder. */
 export const TAMANHOS_PEDIDO = [30, 60, 100, Infinity];
 const FORMATO = "número | nome | marca | quantidade da embalagem | preço normal | preço com promoção (ou -) | preço por kg, litro, dose, rolo ou unidade";
-const MEDIDA = { kg: "kg", L: "litro", dose: "dose", rolo: "rolo", un: "unidade" };
+const MEDIDA = { kg: "kg", L: "litro", dose: "dose", rolo: "rolo", m: "metro", un: "unidade" };
 
 /**
  * `itens`: [{ item, produto, oferta, certo, tipo }], de `porAtualizar`. `certo`: { nome, nomes, tamanho, parecido, marca } do artigo que se quer, com o nome que as lojas

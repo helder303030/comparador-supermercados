@@ -664,3 +664,18 @@ test("códigos de barras do Continente: só os do mesmo artigo de marca no Aucha
     a("continente", "c4", "Arroz Agulha Continente", "Continente", 1), a("continente", "c5", "Massa Espiral Testina", "Testina", 0.5)], auchan);
   assert.deepEqual([...r.codigos], [["c1", "111"]]); // outro tamanho, outro sabor, marca própria ou dois códigos: nenhum
 });
+
+test("todos os produtos do catálogo se sabem comparar: o papel de alumínio, em metros, parava as contas todas (02/01/2027)", async () => {
+  const { escolher, ofertasDe } = await import("../motor/ofertas-lidas.js");
+  const { readFileSync } = await import("node:fs");
+  const produtos = new Map(JSON.parse(readFileSync(new URL("../data/db.json", import.meta.url))).produtos.map((p) => [p.id, p]));
+  const embalagem = { peso_kg: 1, volume_l: 1, doses: 20, rolos: 6, metros: 20, unidades: 4 };
+  for (const p of produtos.values()) {
+    const variante = p.id === "agua-lisa" ? null : p.variantes[0] ?? null;
+    const o = ofertasDe({ loja: "continente", id: "1", nome: p.nome, preco: 2, preco_normal: null }, [{ produto_id: p.id, variante }], produtos, "2027-01-02", { embalagem, a_peso: false, garrafa: null });
+    if (!o.length) continue;
+    assert.equal(escolher(o, produtos).ofertas.length, 1, p.id);
+    const v = escolherVencedor({ produto_id: p.id, variante: o[0].variante, quantidade: 1, unidade: p.metrica }, p, o);
+    assert.equal(v.metrica, p.metrica, p.id);
+  }
+});

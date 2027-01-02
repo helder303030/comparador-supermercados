@@ -5,7 +5,7 @@ import { comComprados } from "./calculo.js";
 import { afinidade, adivinharProduto, nomePorExtenso } from "./leitura.js";
 import { nomeCompleto, uid } from "./util.js";
 
-const CAMPO = { kg: "peso_kg", L: "volume_l", dose: "doses", rolo: "rolos", un: "unidades" };
+const CAMPO = { kg: "peso_kg", L: "volume_l", dose: "doses", rolo: "rolos", m: "metros", un: "unidades" };
 const cent = (x) => Math.round(x * 100);
 const mil = (x) => Math.round(x * 1000) / 1000;
 const chave = (i) => chaveProduto(i.produto_id, i.variante);

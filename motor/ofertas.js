@@ -5,8 +5,8 @@ import { palavras, raiz } from "./procura.js";
 import { avisosDaHistoria } from "./historia.js";
 
 const EPS = 1e-9;
-const CAMPO = { kg: "peso_kg", L: "volume_l", dose: "doses", rolo: "rolos", un: "unidades" };
-const NOME_MEDIDA = { kg: "o peso", L: "o volume", dose: "as doses", rolo: "os rolos", un: "as unidades" };
+const CAMPO = { kg: "peso_kg", L: "volume_l", dose: "doses", rolo: "rolos", m: "metros", un: "unidades" };
+const NOME_MEDIDA = { kg: "o peso", L: "o volume", dose: "as doses", rolo: "os rolos", m: "os metros", un: "as unidades" };
 const casasDe = (v) => (v < 0.2 ? 3 : 2);
 const positivo = (n) => (Number(n) > 0 ? Number(n) : null);
 
@@ -37,7 +37,7 @@ export function metricaComparacao(oferta, produto) {
       aviso: semEscorrido ? "sem_peso_escorrido" : null };
   }
   // Falta a medida habitual: usa-se outra que a embalagem indique.
-  for (const unidade of produto.metrica === "dose" ? ["L", "kg", "rolo", "un"] : ["dose", "rolo", "kg", "L", "un"]) {
+  for (const unidade of produto.metrica === "dose" ? ["L", "kg", "rolo", "un"] : ["dose", "rolo", "kg", "L", "m", "un"]) {
     const outro = conteudo(oferta, unidade, produto);
     if (outro) return { unidade, valor: outro, fiavel: false, aviso: produto.metrica === "dose" ? "sem_doses" : "sem_medida" };
   }
@@ -230,8 +230,8 @@ function doTamanhoPedido(linhas) {
   return linhas.filter((l) => proporcao(l) <= minimo * FOLGA + EPS);
 }
 
-const NOME_UNIDADE = { kg: "quilo", L: "litro", dose: "dose", rolo: "rolo", un: "unidade" };
-const PLURAL = { kg: "kg", L: "L", dose: "doses", rolo: "rolos", un: "unidades" };
+const NOME_UNIDADE = { kg: "quilo", L: "litro", dose: "dose", rolo: "rolo", m: "metro", un: "unidade" };
+const PLURAL = { kg: "kg", L: "L", dose: "doses", rolo: "rolos", m: "m", un: "unidades" };
 const medida = (v, m) => (v < 1 ? (m === "kg" ? `${Math.round(v * 1000)} g` : `${Math.round(v * 100)} cl`) : `${String(Math.round(v * 1000) / 1000).replace(".", ",")} ${m}`);
 const escreverTamanho = ({ n, cada }, m) => `${n > 1 ? `${n} × ` : ""}${medida(cada, m)}`;
 const tamanhoDe = (o, m) => packDaOferta(o, m) ?? { n: 1, cada: o.embalagem[CAMPO[m]] };

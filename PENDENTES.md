@@ -241,7 +241,8 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] v115: "Nomes para ensinar a app" guarda os nomes num documento (.txt), além de os copiar
 - [x] v116: páginas do Continente com mais de 2000 produtos (Mercearia, 5344): o atalho guarda-os num documento, que se abre em "Produtos do Continente"
 - [x] v117: "Sem espaço no telemóvel": os artigos das páginas grandes do Continente guardam-se uma só vez, e os repetidos saem sozinhos
-- [ ] Confirmar com o utilizador que já consegue guardar a página de fruta e legumes (874 produtos)
+- [x] v118: o papel de alumínio (em metros) parava todas as contas e o atalho ficava em "A ler os preços"; havia de parar também a leitura automática seguinte
+- [x] Confirmado pelo utilizador: já consegue guardar a página de fruta e legumes (874 produtos)
 - [ ] Confirmar com o utilizador, no telemóvel: atalho novo, documento nas Transferências e abrir na app
 - [ ] À espera do documento com os nomes das outras categorias (peixe, fruta, iogurtes, congelados, bebidas…), para corrigir ligações e ensinar os novos
 - [x] A cebola já aparece no Continente (confirmado pelo utilizador em 02/01/2027)

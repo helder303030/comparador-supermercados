@@ -10,7 +10,7 @@ import { lerTalao, lerCabecalho, nomePorExtenso, adivinharProduto, sugerirProdut
 import { artigosDoAtalho, copiaContinente, juntarCopia } from "../artigos-continente.js";
 import { nuvem, aoMudarNuvem, entrar, sair, tentarDeNovo } from "../nuvem.js";
 
-const CAMPO = { kg: "peso_kg", L: "volume_l", dose: "doses", rolo: "rolos", un: "unidades" };
+const CAMPO = { kg: "peso_kg", L: "volume_l", dose: "doses", rolo: "rolos", m: "metros", un: "unidades" };
 
 async function exportar() {
   const continente = await copiaContinente();

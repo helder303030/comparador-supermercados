@@ -11,9 +11,9 @@ import { codigosDoProduto } from "./confirmar-codigo.js";
 import { filtrarComLojas } from "./juntar-codigo.js";
 
 export const titulo = "Catálogo";
-const PRINCIPAIS = { kg: ["peso_kg"], L: ["volume_l"], dose: ["doses", "volume_l"], rolo: ["rolos"], un: ["unidades"] };
+const PRINCIPAIS = { kg: ["peso_kg"], L: ["volume_l"], dose: ["doses", "volume_l"], rolo: ["rolos"], m: ["metros"], un: ["unidades"] };
 const ROTULO = { peso_kg: ["Peso", "kg"], peso_escorrido_kg: ["Peso escorrido", "kg"], volume_l: ["Volume", "L"],
-  doses: ["Doses", "lavagens"], rolos: ["Rolos", "por embalagem"], unidades: ["Unidades", "por embalagem"] };
+  doses: ["Doses", "lavagens"], rolos: ["Rolos", "por embalagem"], metros: ["Metros", "m"], unidades: ["Unidades", "por embalagem"] };
 const camposPrincipais = (p) => [...PRINCIPAIS[p.metrica], ...(p.usa_peso_escorrido ? ["peso_escorrido_kg"] : [])];
 const outrosCampos = (p) => Object.keys(ROTULO).filter((k) => !camposPrincipais(p).includes(k));
 const textoEmbalagem = (o) => (o.a_peso ? "vendido ao peso" : Object.entries(o.embalagem ?? {})
@@ -88,7 +88,7 @@ export function formProduto(p, { nome = "", juntarALista = false } = {}) {
     corpo: html`
       ${campo("Nome", "nome", x.nome, { ajuda: p ? "" : "Só precisas do nome: o resto fica preenchido e podes corrigir" })}
       <div class="lado">${campo("Costumas comprar", "quantidade", x.quantidade_padrao, { tipo: "numero" })}
-        ${escolha("Em", "metrica", [["kg", "kg"], ["g", "g"], ["L", "litros"], ["ml", "ml"], ["dose", "doses"], ["rolo", "rolos"], ["un", "unidades"]], x.metrica)}</div>
+        ${escolha("Em", "metrica", [["kg", "kg"], ["g", "g"], ["L", "litros"], ["ml", "ml"], ["dose", "doses"], ["rolo", "rolos"], ["m", "metros"], ["un", "unidades"]], x.metrica)}</div>
       ${escolha("Corredor", "categoria", categorias().map((c) => [c.id, c.nome]), x.categoria)}
       <div class="foto"><span data-foto>${imagem(x)}</span><label class="btn">Escolher imagem<input class="escondido" type="file" accept="image/*" data-ficheiro></label>
         <button type="button" class="btn" data-sem-foto ${x.foto ? "" : html`hidden`}>Retirar</button></div>
