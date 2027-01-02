@@ -64,7 +64,11 @@ function reconhecidos(artigos) {
     if (pronto) ofertas = ofertasPorNome(proprios, [pronto], hoje()).map(({ automatico, por_nome, ...o }) => o);
     // Um artigo que a pessoa já disse o que é não se volta a perguntar.
     if (!ofertas.length) ofertas = ofertasDe(a, estado.db.ofertas.filter((o) => o.id.startsWith(`auto-continente-${a.id}-`)), produtos, hoje());
-    return { a, duvida, ofertas: ofertas.map((o) => ({ ...o, id: mesmoId(o), url: a.endereco ?? o.url ?? null })) };
+    return { a, duvida, ofertas: ofertas.map((o) => {
+      const id = mesmoId(o);
+      const antes = estado.db.ofertas.find((x) => x.id === id);
+      return { ...o, id, url: a.endereco ?? o.url ?? antes?.url ?? null, imagem: o.imagem ?? antes?.imagem ?? null }; // a imagem pede-se uma só vez
+    }) };
   });
 }
 const noAndroid = () => /Android/i.test(navigator.userAgent);
@@ -118,7 +122,7 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
         const mini = (x) => (imagemSegura(x.imagem) ? html`<img class="mini" src="${x.imagem}" alt="" referrerpolicy="no-referrer">` : "");
         form.querySelector("[data-lidos]").innerHTML = html`${artigos.length ? html`<p class="nota">Li ${artigos.length} ${artigos.length === 1 ? "produto" : "produtos"} e reconheci ${lidos.length - lidos.filter((x) => !x.ofertas.length).length}. Tira o visto aos que não estiverem certos.</p>${faltaAlvo ? html`<p class="alerta">${porDizer.length ? html`Não reconheci <b>${alvo.nome}</b>. Se estiver em baixo, diz que é ele.` : html`<b>${alvo.nome}</b> não está nesta página.`}</p>` : ""}` : html`<p class="alerta">${recebido?.pedidos ? "Não encontrei preços no que copiaste. Copia a resposta toda do ChatGPT e tenta outra vez." : "Não encontrei produtos com preço. Experimenta numa pesquisa ou num corredor do Continente."}</p>`}
           ${recebido?.notas ?? ""}
-          ${recebido?.pedidos ? html`<p class="nota">O ChatGPT pode enganar-se: compara um ou dois com o site. As imagens são as do teu produto noutra loja; para veres a do Continente, toca em “Ver no Continente”.</p>` : ""}
+          ${recebido?.pedidos ? html`<p class="nota">O ChatGPT pode enganar-se: compara um ou dois com o site.${ofertas.every((o) => imagemSegura(o.imagem)) ? "" : " Enquanto não trouxeres as imagens do Continente, vês a do teu produto noutra loja."}</p>` : ""}
           ${recebido?.fora?.length ? html`<p class="alerta">Ficaram de fora por as contas não baterem certo: ${recebido.fora.join(", ")}.</p>` : ""}
           ${semHaver.length ? html`<p class="nota"><b>Não há no Continente:</b> ${semHaver.map((x) => nomeCompleto(produto(x.produto_id), x.variante)).join(", ")}.</p>` : ""}
           ${semResposta.length ? html`<p class="alerta"><b>O ChatGPT não respondeu a ${semResposta.length}</b>: ${semResposta.map((x) => nomeCompleto(produto(x.produto_id), x.variante)).join(", ")}. Guarda estes preços e pede outra vez: o pedido seguinte leva só os que faltam.</p>` : ""}

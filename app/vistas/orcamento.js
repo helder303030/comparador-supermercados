@@ -6,7 +6,7 @@ import { lidos, ofertaPorId } from "../precos.js";
 import { toast } from "../dialogos.js";
 import { formEsteArtigo } from "./este-artigo.js";
 import { colarContinente } from "./continente.js";
-import { atualizarContinente, quantosFaltam } from "./atualizar-continente.js";
+import { atualizarContinente, haResposta, quantosFaltam } from "./atualizar-continente.js";
 import { carrinhoContinente, listaParaOCarrinho } from "./carrinho-continente.js";
 import { etiquetaOnde } from "./onde.js";
 import { avisoDaRegiao } from "./folhetos.js";
@@ -144,7 +144,7 @@ export function oportunidades(l, ui) {
 
 function botaoContinente() {
   const n = quantosFaltam();
-  return html`${n ? html`<button class="btn principal" data-acao="atualizar-continente">Atualizar Continente (${n})</button>` : html`<p class="nota">✓ Preços do Continente vistos hoje</p><button class="btn" data-acao="colar-continente">Trazer mais preços</button>`}
+  return html`${n ? html`<button class="btn principal" data-acao="atualizar-continente">Atualizar Continente (${n})</button>` : html`<p class="nota">✓ Preços do Continente vistos hoje</p>${haResposta() ? html`<button class="btn largo" data-acao="atualizar-continente">Última resposta e imagens</button>` : ""}<button class="btn" data-acao="colar-continente">Trazer mais preços</button>`}
     ${listaParaOCarrinho().length ? html`<button class="btn largo" data-acao="carrinho-continente">🛒 Encher o carrinho do Continente</button>` : ""}`;
 }
 /** O valor que se pode comparar entre lojas: só os artigos que há em todas. */

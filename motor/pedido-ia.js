@@ -35,6 +35,29 @@ Responde com um único bloco de código, uma linha por número, neste formato:
 ${FORMATO}
 Se pesquisaste duas vezes e não existe, escreve: número | não há`;
 }
+/** Depois dos preços, na mesma conversa (experimentado em 02/01/2027: 12 imagens em 12). */
+export const PEDIDO_IMAGENS = `Para os produtos que acabaste de me dar, diz-me o endereço da imagem de cada um, tal como veio nos dados do Continente. Não inventes nem adivinhes endereços: se um produto não trouxe imagem, escreve -.
+Responde com um único bloco de código, uma linha por número, neste formato:
+número | nome | endereço da imagem`;
+const chave = (t) => simples(String(t ?? ""));
+/** Só as imagens do próprio Continente, em tamanho pequeno. */
+const imagemDe = (t) => { const m = String(t).match(/https:\/\/(?:bdvs-prd\.my\.commercecloud\.salesforce\.com|www\.continente\.pt)\/dw\/image\/[^\s"'<>)\]?#|]+\/images\/col\/[^\s"'<>)\]?#|]+/); return m ? `${m[0]}?sw=280&sh=280` : null; };
+/** Resposta com imagens → [{ n, nome, imagem }]. */
+export const lerImagens = (texto) => String(texto).slice(0, 60000).split(/\r?\n/).flatMap((l) => {
+  const c = l.trim().replace(/^\||\|$/g, "").split("|").map((x) => x.trim());
+  const n = /^\d{1,3}\.?$/.test(c[0]) ? parseInt(c.shift(), 10) : null;
+  const imagem = imagemDe(c.slice(1).join(" | "));
+  return imagem && c[0] ? [{ n, nome: c[0], imagem }] : [];
+});
+/** A imagem deste artigo: pelo nome, às vezes cortado no fim, ou pelo número, se o nome também começar igual. */
+export function imagemPara(imagens, nome, n = null) {
+  const k = chave(nome);
+  const iguais = imagens.filter((x) => chave(x.nome) === k);
+  const perto = iguais.length ? iguais : imagens.filter((x) => { const y = chave(x.nome); return y.length >= 8 && k.startsWith(y); });
+  const [a] = perto.length > 1 ? perto.filter((x) => x.n === n) : perto;
+  return (a ?? imagens.find((x) => n && x.n === n && chave(x.nome).split("-")[0] === k.split("-")[0]))?.imagem ?? null;
+}
+
 /** Para quando o ChatGPT não quis dar a lista ou a deu sem preços. */
 export const PEDIDO_INCOMPLETO = `Faltam os preços. Abre os detalhes dos produtos que encontraste no Continente e diz o preço de cada um, sem inventar. Uma lista incompleta serve: põe - nos outros dados que faltem e salta só os produtos sem preço. Não preciso de endereços.
 Um único bloco de código, uma linha por produto, neste formato (número é o do meu pedido):
@@ -54,6 +77,7 @@ export function lerPedido(texto, quem = []) {
   const artigos = [];
   const fora = [];
   const nao_ha = [];
+  const imagens = lerImagens(texto);
   for (const linha of String(texto).slice(0, 60000).split(/\r?\n/)) {
     const c = linha.trim().replace(/^\||\|$/g, "").split("|").map((x) => x.replace(/[*`]/g, "").trim());
     const n = /^\d{1,3}\.?$/.test(c[0]) ? parseInt(c.shift(), 10) : null;
@@ -71,7 +95,7 @@ export function lerPedido(texto, quem = []) {
     const endereco = link.match(/https:\/\/www\.continente\.pt\/produto\/[^\s"'<>)\]?#]+/)?.[0] ?? null;
     const id = endereco?.match(/-(\d{3,})\.html$/)?.[1] ?? `ia-${simples(`${nome} ${marca} ${quantidade}`).slice(0, 80)}`;
     artigos.push({ loja: "continente", id, nome: nome.slice(0, 300), marca: /^[-—–]?$/.test(marca) ? "" : marca.slice(0, 100), preco, preco_normal: null, medida: ao_peso ? null : quantidade.slice(0, 100) || null,
-      por_medida: ao_peso ? null : por, por_kg: ao_peso, endereco, imagem: null, quem: (n && !DO_CARRINHO.test(link) && quem[n - 1]) || null });
+      por_medida: ao_peso ? null : por, por_kg: ao_peso, endereco, imagem: imagemPara(imagens, nome, n), quem: (n && !DO_CARRINHO.test(link) && quem[n - 1]) || null });
   }
   return { artigos, fora, nao_ha };
 }

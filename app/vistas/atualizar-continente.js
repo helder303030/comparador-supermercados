@@ -1,11 +1,11 @@
 // "Atualizar Continente": todos de uma vez pelo ChatGPT (ligação oficial do Continente), copiando o pedido e colando a resposta; ou um artigo da lista de cada vez. A app abre a pesquisa certa; quem lê a página é a pessoa, com o atalho.
 import { html, dataPt, euro, hoje, nomeCompleto, tamanho } from "../util.js";
-import { estado, chaveItem } from "../estado.js";
+import { estado, alterar, chaveItem } from "../estado.js";
 import { abrirDialogo, toast } from "../dialogos.js";
 import { imagemSegura, ofertas } from "../precos.js";
 import { colarContinente, noChrome } from "./continente.js";
 import { tamanhoDoItem } from "../../motor/escolhas.js";
-import { PEDIDO_INCOMPLETO, POR_PEDIDO, eProprio, daMarcaDaLoja, daMarcaDoProduto, escreverPedido, lerPedido, porAtualizar, precoDe } from "../../motor/index.js";
+import { PEDIDO_IMAGENS, imagemPara, lerImagens, PEDIDO_INCOMPLETO, POR_PEDIDO, eProprio, daMarcaDaLoja, daMarcaDoProduto, escreverPedido, lerPedido, porAtualizar, precoDe } from "../../motor/index.js";
 
 // Por onde se vai, só neste telemóvel e só hoje: não é uma escolha. O preço guardado, esse, passa para todos.
 const CHAVE = "continente-abertos";
@@ -39,6 +39,20 @@ const ULTIMA = "continente-ultima";
 function ultima() {
   try { const x = JSON.parse(localStorage.getItem(ULTIMA)); return x?.dia === hoje() && typeof x.texto === "string" && Array.isArray(x.quem) ? x : null; } catch { return null; }
 }
+/** Há artigos da lista com preço de hoje no Continente e sem a imagem de lá? */
+const semImagem = () => ofertas().filter((o) => o.loja === "continente" && o.nome && o.data === hoje() && !imagemSegura(o.imagem) && estado.lista.some((i) => i.produto_id === o.produto_id && (i.variante ?? null) === (o.variante ?? null)));
+/** As imagens ficam nos artigos já guardados e na última resposta, para se verem também os que ficaram sem visto. Devolve quantas. */
+function juntarImagens(texto) {
+  const imagens = lerImagens(texto);
+  const u = ultima();
+  if (u) try { localStorage.setItem(ULTIMA, JSON.stringify({ ...u, texto: `${u.texto}\n${imagens.map((x) => `${x.n ?? "-"} | ${x.nome} | ${x.imagem}`).join("\n")}` })); } catch { /* vê-se na mesma nos guardados */ }
+  const doContinente = estado.db.ofertas.filter((o) => o.loja === "continente" && o.nome);
+  const marcas = (nome) => new Set(doContinente.filter((o) => o.nome === nome).map((o) => o.marca || "")).size;
+  const novas = new Map(doContinente.flatMap((o) => { const i = imagemPara(imagens, o.nome); return i && marcas(o.nome) === 1 && i !== o.imagem ? [[o.id, i]] : []; }));
+  if (novas.size) alterar((e) => { for (const o of e.db.ofertas) if (novas.has(o.id)) o.imagem = novas.get(o.id); }, { contas: false });
+  return imagens.length;
+}
+export const haResposta = () => !!ultima();
 /** Primeiro os que ainda não se abriram hoje. */
 function fila() {
   const vistos = abertos();
@@ -82,6 +96,14 @@ export function atualizarContinente(aoMudar = () => {}) {
         const seguinte = () => setTimeout(() => atualizarContinente(aoMudar), 300);
         colarContinente([], () => { aoMudar(); if (haSeguinte() || porPedir().length) seguinte(); }, { ...lido, pedidos: quem, texto: "" }, false, { seguinte });
       };
+      /** Preços, ou só as imagens pedidas a seguir. */
+      const entregar = (t) => {
+        if (lerPedido(t).artigos.length || !lerImagens(t).length) return receber(t);
+        const n = juntarImagens(t);
+        toast(n === 1 ? "1 imagem do Continente" : `${n} imagens do Continente`);
+        aoMudar();
+        if (ultima()) receber(ultima().texto, ultima().quem); else mostrar();
+      };
       const copiar = async () => {
         const f = fila();
         const itens = (porPedir(f).length ? porPedir(f) : f).slice(0, POR_PEDIDO);
@@ -95,10 +117,10 @@ export function atualizarContinente(aoMudar = () => {}) {
       };
       const colar = async () => {
         const caixa = form.elements.resposta;
-        if (caixa.value.trim()) return receber(caixa.value);
+        if (caixa.value.trim()) return entregar(caixa.value);
         let t = "";
         try { t = await navigator.clipboard.readText(); } catch { /* o telemóvel não deixa: cola-se à mão */ }
-        if (lerPedido(t).artigos.length) return receber(t);
+        if (lerPedido(t).artigos.length || lerImagens(t).length) return entregar(t);
         form.querySelector("[data-caixa]").hidden = false;
         d.erro(t ? "O que está copiado não tem preços. Copia a resposta do ChatGPT. Se ele não deu preços, toca em “Não deu a lista?”." : "Cola a resposta na caixa e toca outra vez em “Colar resposta”.");
         caixa.focus();
@@ -112,7 +134,11 @@ export function atualizarContinente(aoMudar = () => {}) {
         const n = Math.min(pedir.length || f.length, POR_PEDIDO);
         const pedido = pedidos().length > 0;
         form.querySelector("[data-um]").hidden = !x;
-        form.querySelector("[data-ia]").innerHTML = !x ? html`<p><b>✓ Está tudo atualizado.</b></p><p class="nota">Os artigos da tua lista já têm preço de hoje no Continente.</p>${ultima() ? html`<button type="button" class="btn largo" data-rever>↩ Ver outra vez a última resposta</button>` : ""}`
+        const fotos = semImagem().length || (ultima() && lerPedido(ultima().texto).artigos.some((a) => !a.imagem));
+        const verImagens = fotos ? html`<details><summary>Trazer as imagens do Continente</summary><p class="nota">Depois dos preços: copia esta mensagem, cola-a na <b>mesma conversa</b> do ChatGPT e envia. Copia a resposta e toca em “Colar imagens”. Só é preciso uma vez por artigo.</p>
+          <button type="button" class="btn largo" data-imagens>Copiar mensagem das imagens</button><button type="button" class="btn largo" data-colar-resposta>Colar imagens</button></details>` : "";
+        const caixaTexto = html`<label class="campo" data-caixa hidden><span>Cola aqui o texto</span><textarea name="resposta" rows="4"></textarea></label>`;
+        form.querySelector("[data-ia]").innerHTML = !x ? html`<p><b>✓ Está tudo atualizado.</b></p><p class="nota">Os artigos da tua lista já têm preço de hoje no Continente.</p>${ultima() ? html`<button type="button" class="btn largo" data-rever>↩ Ver outra vez a última resposta</button>` : ""}${verImagens}${caixaTexto}`
           : html`<p class="nota">${!pedir.length ? "Está tudo pedido." : pedir.length === 1 ? "Falta 1 artigo da tua lista." : `Faltam ${pedir.length} artigos da tua lista.`}${sem.length ? ` Não há no Continente: ${sem.map((y) => y.nome).join(", ")}.` : ""}${pedir.length > n ? ` Vão ${n} de cada vez.` : ""}</p>
           <h3>Todos de uma vez, com o ChatGPT</h3>
           <button type="button" class="btn largo ${pedido || !pedir.length ? "" : "principal"}" data-copiar>${pedir.length ? "1. Copiar pedido" : "Perguntar outra vez"} (${n})</button>
@@ -121,7 +147,7 @@ export function atualizarContinente(aoMudar = () => {}) {
           <button type="button" class="btn largo ${pedido ? "principal" : ""}" data-colar-resposta>3. Colar resposta</button>
           ${pedido ? html`<details><summary>Não deu a lista?</summary><p class="nota">Copia esta mensagem, cola-a na mesma conversa do ChatGPT e envia. Depois copia a resposta nova.</p><button type="button" class="btn largo" data-insistir>Copiar mensagem</button></details>` : ""}
           ${ultima() ? html`<button type="button" class="btn largo" data-rever>↩ Ver outra vez a última resposta</button>` : ""}
-          <label class="campo" data-caixa hidden><span>Cola aqui o texto</span><textarea name="resposta" rows="4"></textarea></label>`;
+          ${verImagens}${caixaTexto}`;
         form.querySelector("[data-fila]").innerHTML = !x ? "" : html`${x.visto >= 0 ? html`<p class="nota">Já os viste todos hoje: se algum não existe no Continente, podes fechar.</p>` : ""}
           <div class="topo-espera">${imagemSegura(x.oferta?.imagem) ? html`<div class="imagem"><img src="${x.oferta.imagem}" alt="" referrerpolicy="no-referrer"></div>` : html`<div class="imagem" aria-hidden="true">🛒</div>`}
             <div><b>${x.nome}</b><small>${x.oferta?.nome ? `${x.oferta.nome} · ` : ""}${estadoDe(x)}</small></div></div>
@@ -136,6 +162,7 @@ export function atualizarContinente(aoMudar = () => {}) {
         if (a) marcar(a.dataset.abrir);
         if (ev.target.closest("[data-copiar]")) copiar();
         if (ev.target.closest("[data-insistir]")) navigator.clipboard.writeText(PEDIDO_INCOMPLETO).then(() => toast("Mensagem copiada. Cola-a na mesma conversa"), () => d.erro("O telemóvel não deixou copiar a mensagem."));
+        if (ev.target.closest("[data-imagens]")) navigator.clipboard.writeText(PEDIDO_IMAGENS).then(() => toast("Mensagem copiada. Cola-a na mesma conversa"), () => d.erro("O telemóvel não deixou copiar a mensagem."));
         if (ev.target.closest("[data-colar-resposta]")) colar();
         if (ev.target.closest("[data-rever]") && ultima()) receber(ultima().texto, ultima().quem);
         if (ev.target.closest("[data-saltar]")) { marcar(primeiro.k); mostrar(); }

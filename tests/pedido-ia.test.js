@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PEDIDO_INCOMPLETO, POR_PEDIDO, daMarcaDaLoja, daMarcaDoProduto, escreverPedido, lerPedido } from "../motor/index.js";
+import { PEDIDO_IMAGENS, imagemPara, lerImagens, PEDIDO_INCOMPLETO, POR_PEDIDO, daMarcaDaLoja, daMarcaDoProduto, escreverPedido, lerPedido } from "../motor/index.js";
 import { lerConteudo, ofertasDe } from "../motor/ofertas-lidas.js";
 
 test("pedido ao ChatGPT: numerado, com a marca e o artigo que já se conhece", () => {
@@ -121,4 +121,20 @@ test("resposta verdadeira de 13 artigos: 'não há', nomes certos e massa difere
   const o = (loja, nome) => ({ id: loja, loja, produto_id: "x", variante: null, nome, marca: "Milaneza", preco_normal: 1, embalagem: { peso_kg: 0.5 } });
   const c = daMarcaDoProduto(p, [o("auchan", "MACARRONETE MILANEZA RISCADO GE 500G"), o("pingo-doce", "Massa Macarronete Riscado")], "continente", { produto_id: "x", variante: null, quantidade: 0.5, unidade: "kg" });
   assert.deepEqual([c.nome, c.marca], ["Massa Macarronete Riscado", "Milaneza"]);
+});
+test("imagens do Continente: resposta verdadeira, pelo nome e pelo número", () => {
+  const u = (x) => `https://bdvs-prd.my.commercecloud.salesforce.com/dw/image/v2/BDVS_PRD/on/demandware.static/-/Sites-col-master-catalog/default/dw1/images/col/${x}?sw=2000&sh=2000`;
+  const t = `1 | Café Solúvel Delta | ${u("219/2192981-frente.jpg")}
+2 | não há | -
+4 | Massa Macarronete Penne Grande | ${u("266/2665109-frente.jpg")}
+5 | Coisa | https://mau.pt/dw/image/images/col/1.jpg`;
+  const i = lerImagens(t);
+  assert.deepEqual(i.map((x) => x.n), [1, 4]);
+  assert.match(i[0].imagem, /2192981-frente\.jpg\?sw=280&sh=280$/);
+  assert.equal(imagemPara(i, "Massa Macarronete Penne Grande Riscado"), i[1].imagem, "nome cortado");
+  assert.equal(imagemPara(i, "Massa Letras"), null);
+  const precos = `1 | Café Solúvel Delta | Delta | 100 g | - | 3,59 € | 35,90 €/kg\n4 | Massa Macarronete Penne Grande Riscado | Milaneza | 500 g | - | 1,03 € | 2,06 €/kg`;
+  assert.deepEqual(lerPedido(`${precos}\n${t}`).artigos.map((a) => a.imagem), i.map((x) => x.imagem));
+  assert.deepEqual(lerPedido(t).artigos, []);
+  assert.deepEqual(lerImagens(PEDIDO_IMAGENS), []);
 });
