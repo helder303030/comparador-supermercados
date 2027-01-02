@@ -1,7 +1,7 @@
 // Onde e de que marca se compra cada produto. `so_lojas` ([] ou em falta = qualquer loja) e `so_marca`
 // (null = qualquer, "propria" = marca da loja, ou o nome de uma marca) vivem no produto; um artigo da lista
 // pode ter os seus, que valem só dessa vez. `comprado_em` prende um artigo já riscado à loja onde se comprou.
-import { servePack } from "./packs.js";
+import { lerPack, servePack } from "./packs.js";
 
 const simples = (t) => ` ${String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
 /** Marcas próprias que não levam o nome da loja. */
@@ -44,6 +44,15 @@ function tamanhoServe(item, produto, oferta) {
   const cada = e.volume_l / (e.unidades || 1);
   return cada > t[0] && cada <= t[1];
 }
+
+/**
+ * Pedido em pack, e esta embalagem é de outro tamanho: compara-se na mesma por litro ou por kg, como tudo o resto.
+ * Conta quando a loja não tem o tamanho pedido, e sugere-se quando sai mais barata. Um tamanho escolhido de propósito (pequenas, grandes) mantém-se.
+ */
+export const outroTamanho = (item, produto, oferta) => {
+  const p = lerPack(item?.unidade);
+  return !!p && !servePack(item.unidade, oferta) && marcaServe({ ...item, unidade: p.metrica }, produto, oferta);
+};
 
 /** A oferta é da marca e do tamanho que a pessoa quer. */
 export function marcaServe(item, produto, oferta) {

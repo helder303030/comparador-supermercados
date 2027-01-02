@@ -121,3 +121,5 @@ Se o site publicar códigos de barras, os ficheiros `ean/` só têm hoje o Aucha
 6. Ver a app no telemóvel: Lista, Orçamento com mais uma loja, Loja, leitor de códigos, print de cupão, fatura. Dois telemóveis ao mesmo tempo. iPhone.
 7. Confirmar que uma conta já existente recebe a loja sem perder nada.
 8. Apontar no `CLAUDE.md` as regras próprias da loja e em `PENDENTES.md` o que faltar. Publicar e avisar o utilizador.
+
+- **Outro tamanho não é falta** (02/01/2027): se a loja só tiver o artigo noutro tamanho, conta na mesma, pela medida (kg, litro, dose, rolo, unidade), e sugere-se se for mais barato.

@@ -4,7 +4,7 @@
 // e `extra` (artigo fora do plano: { nome, categoria, metrica, de }).
 import { cent, euros } from "./util.js";
 import { criarLinha, escolherVencedor } from "./ofertas.js";
-import { marcaServe, podeNaLoja } from "./escolhas.js";
+import { podeNaLoja } from "./escolhas.js";
 
 export const DIAS_CORRECAO = 7;
 export const precoDe = (o) => o.preco_imediato ?? o.preco_normal;
@@ -66,7 +66,7 @@ export function maisBaratos(db, item, oferta) {
   const este = criarLinha({ ...livre }, produto, oferta);
   if (!este) return [];
   return db.lojas.filter((l) => podeNaLoja(livre, produto, l.id)).flatMap((l) => {
-    const v = escolherVencedor(livre, produto, db.ofertas.filter((o) => o.loja === l.id && o.id !== oferta.id && o.id !== oferta.corrige?.id && marcaServe(livre, produto, o)));
+    const v = escolherVencedor(livre, produto, db.ofertas.filter((o) => o.loja === l.id && o.id !== oferta.id && o.id !== oferta.corrige?.id));
     return v && v.metrica === este.metrica && v.preco_comparacao < este.preco_comparacao * 0.995
       ? [{ loja: l.id, oferta: v.oferta, metrica: v.metrica, preco: v.preco_comparacao }] : [];
   }).sort((a, b) => a.preco - b.preco);

@@ -1,6 +1,6 @@
 import { cent, euros, pct, soma, chaveProduto, numeroPt } from "./util.js";
-import { marcaServe } from "./escolhas.js";
-import { lerPack } from "./packs.js";
+import { marcaServe, outroTamanho } from "./escolhas.js";
+import { lerPack, packDaOferta, unidadePack } from "./packs.js";
 import { palavras, raiz } from "./procura.js";
 import { avisosDaHistoria } from "./historia.js";
 
@@ -228,6 +228,24 @@ function doTamanhoPedido(linhas) {
 
 const NOME_UNIDADE = { kg: "quilo", L: "litro", dose: "dose", rolo: "rolo", un: "unidade" };
 const PLURAL = { kg: "kg", L: "L", dose: "doses", rolo: "rolos", un: "unidades" };
+const medida = (v, m) => (v < 1 ? (m === "kg" ? `${Math.round(v * 1000)} g` : `${Math.round(v * 100)} cl`) : `${String(Math.round(v * 1000) / 1000).replace(".", ",")} ${m}`);
+const escreverTamanho = ({ n, cada }, m) => `${n > 1 ? `${n} × ` : ""}${medida(cada, m)}`;
+const tamanhoDe = (o, m) => packDaOferta(o, m) ?? { n: 1, cada: o.embalagem[CAMPO[m]] };
+/** Pedido em pack: outro tamanho, para a mesma quantidade, que sai mais barato por litro ou por kg. */
+function notaOutroTamanho(vencedor, outras) {
+  const iguais = outras.filter((x) => x.metrica === vencedor.metrica && x.fiavel === vencedor.fiavel);
+  const l = iguais.length && doTamanhoPedido(iguais).sort(porPreco)[0];
+  if (!l || l.preco_comparacao >= vencedor.preco_comparacao * 0.995) return null;
+  const { item, produto, oferta } = l;
+  const m = lerPack(item.unidade).metrica;
+  const g = tamanhoDe(oferta, m);
+  const total = Math.round(l.embalagens * oferta.embalagem[CAMPO[m]] * 1e6) / 1e6;
+  const casas = vencedor.preco_comparacao < 1 ? 3 : 2;
+  return { tipo: "outro_tamanho", produto_id: produto.id, variante: item.variante ?? null, oferta_id: oferta.id,
+    custo_extra: euros(l.valor - vencedor.valor), pedido: g.n > 1 ? { quantidade: l.embalagens, unidade: unidadePack(g.n, g.cada, m) } : { quantidade: total, unidade: m },
+    mensagem: `Se levares ${l.embalagens} ${l.embalagens === 1 ? "embalagem" : "embalagens"} de ${escreverTamanho(g, m)}${oferta.marca ? ` (${oferta.marca})` : ""}, fica a `
+      + `${numeroPt(l.preco_comparacao, casas)} €/${l.metrica} em vez de ${numeroPt(vencedor.preco_comparacao, casas)}. Pagas ${numeroPt(euros(l.valor))} € por ${medida(total, m)}, em vez de ${numeroPt(euros(vencedor.valor))} €.` };
+}
 /** Nota sobre um formato maior do que o pedido que fica mais barato por kg, L, dose, rolo ou unidade. */
 function notaFormatoMaior(vencedor, candidatas) {
   const l = candidatas.filter((x) => proporcao(x) > proporcao(vencedor)).sort(porPreco)[0];
@@ -314,11 +332,11 @@ const porPreco = (a, b) => a.preco_comparacao - b.preco_comparacao || a.valor - 
  */
 export function escolherVencedor(item, produto, ofertas, cupoes = []) {
   const chave = chaveProduto(item.produto_id, item.variante);
-  const linhas = ofertas
-    .filter((o) => !o.esgotado && !o.patrocinado && cent(o.preco_imediato ?? o.preco_normal) > 0 &&
-      chaveProduto(o.produto_id, o.variante) === chave && marcaServe(item, produto, o))
-    .map((o) => criarLinha(item, produto, o, cupoes))
-    .filter(Boolean);
+  const aVenda = ofertas.filter((o) => !o.esgotado && !o.patrocinado && cent(o.preco_imediato ?? o.preco_normal) > 0 && chaveProduto(o.produto_id, o.variante) === chave);
+  const linhasDe = (serve) => aVenda.filter((o) => serve(item, produto, o)).map((o) => criarLinha(item, produto, o, cupoes)).filter(Boolean);
+  const certas = linhasDe(marcaServe);
+  const outras = linhasDe(outroTamanho);
+  const linhas = certas.length ? certas : outras;
   const fiaveis = linhas.filter((l) => l.fiavel);
   if (!linhas.length) return null;
   // Sem a medida habitual em nenhuma, compara-se pela medida que mais embalagens têm em comum.
@@ -328,6 +346,7 @@ export function escolherVencedor(item, produto, ofertas, cupoes = []) {
   const pedido = servem.sort(porPreco)[0];
   const vencedor = candidatas.filter((l) => l.valor <= pedido.valor).sort(porPreco)[0];
   const notas = [oportunidade(item, produto, vencedor, servem, cupoes), notaFormatoMaior(vencedor, candidatas),
-    notaIlusao(vencedor, candidatas, linhas), notaPoupancaEnganosa(vencedor, candidatas)].filter(Boolean);
+    notaIlusao(vencedor, candidatas, linhas), notaPoupancaEnganosa(vencedor, candidatas), certas.length ? notaOutroTamanho(vencedor, outras) : { tipo: "so_outro_tamanho", produto_id: produto.id, oferta_id: vencedor.oferta.id,
+      mensagem: `Aqui conta o de ${escreverTamanho(tamanhoDe(vencedor.oferta, lerPack(item.unidade).metrica), lerPack(item.unidade).metrica)}, comparado por ${NOME_UNIDADE[lerPack(item.unidade).metrica]}: não há preço do tamanho que pediste (${escreverTamanho(lerPack(item.unidade), lerPack(item.unidade).metrica)}).` }].filter(Boolean);
   return notas.length ? { ...vencedor, avisos: [...vencedor.avisos, ...notas] } : vencedor;
 }
