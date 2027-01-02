@@ -11,7 +11,7 @@ try{await p.goto(url);await p.waitForSelector('.grupo');
 await p.check('[data-muda=produto][data-id=arroz-agulha]');await p.check('[data-muda=produto][data-id=atum]');
 await p.fill('[data-muda=qtd][data-k="arroz-agulha::_"]','200');await p.keyboard.press('Tab');
 await p.click('[data-acao=variante][data-v="Água"]');eq(await p.locator('.quantidade').count(),3,'duas variantes do atum');await p.click('[data-acao=variante][data-v="Água"]');
-await shot('1-lista');await p.fill('#pesquisa','amac');eq(await p.locator('li.produto:visible').count(),1,'pesquisa');await p.check('[data-muda=produto][data-id=amaciador]');eq(await p.locator('li.produto:visible').count(),1,'pesquisa mantida');await p.fill('#pesquisa','');
+await shot('1-lista');await p.fill('#pesquisa','amac');eq(await p.locator('li.produto:visible').count(),2,'pesquisa');await p.check('[data-muda=produto][data-id=amaciador]');eq(await p.locator('li.produto:visible').count(),2,'pesquisa mantida');await p.fill('#pesquisa','');
 await nav('Orçamento');console.log('vazio:',(await p.innerText('#vista')).slice(0,60));
 await nav('Catálogo');await p.click('[data-acao=abrir-produto][data-id=arroz-agulha]');
 await p.click('[data-acao=novo-preco][data-loja="pingo-doce"]');await p.click('dialog [type=submit]');console.log('validação:',await p.innerText('dialog .erro'));await p.click('dialog [data-fechar]');

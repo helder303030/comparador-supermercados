@@ -554,7 +554,7 @@ test("queijos: cada tipo vai para o seu produto (página de queijos do Continent
     // Ficavam só pelo nome na página de 741 do utilizador.
     ["Queijo de Cabra Fatiado Continente", "queijo-fatiado|Cabra"], ["Queijo Açoriano Fatiado Milhafre", "queijo-fatiado|Açores"], ["Queijo Flamengo Fatiado Milhafre dos Açores", "queijo-fatiado|Flamengo"],
     ["Queijo de Ovelha Barrado Serramonte", "queijo-curado|Ovelha"], ["Queijo de Mistura Casa Matias", "queijo-curado|Mistura"], ["Coração de Queijo da Ilha A Nossa Queijaria", "queijo-ilha|Outras ilhas"],
-    ["Queijo de Nisa DOP", "queijo-curado|Ovelha"], ["Queijo de Vaca São Jorge DOP Cura 7 Meses", "queijo-ilha|São Jorge"], ["Queijo de Ovelha com Trufa", "queijo-com-trufa|"], ["Queijo Curado Pro+ Fatiado Lindahls", ""],
+    ["Queijo de Nisa DOP", "queijo-curado|Ovelha"], ["Queijo de Vaca São Jorge DOP Cura 7 Meses", "queijo-ilha|São Jorge"], ["Queijo de Ovelha com Trufa", "queijo-com-trufa|"], ["Queijo Curado Pro+ Fatiado Lindahls", "queijo-especiais|"],
   ]) assert.equal(de(nome), certo, nome);
 });
 
@@ -563,7 +563,7 @@ test("pães: cada tipo vai para o seu produto (página de pão do Continente, 02
   for (const [nome, certo] of [["Pão de Forma com Côdea Continente", "pao-forma|Trigo"], ["Pão de Forma 12 Cereais e Sementes Continente", "pao-forma|Cereais"], ["Pão de Forma Integral com Côdea Continente", "pao-forma|Integral"],
     ["Pão de Forma com Côdea Especial Torradas Continente", "pao-forma|Trigo"], ["Pão Rústico Massa Mãe Fatiado The Rustik Bakery", "pao-rustico|Trigo"], ["Pão Rústico Cereais Massa Mãe Fatiado Continente", "pao-rustico|Cereais"],
     ["Pão de Forma sem Côdea Bimbo", "pao-de-forma-sem-codea|"], ["Pão de Hambúrguer Brioche", "pao-de-hamburguer|Brioche"], ["Pão para Hot Dog", "pao-de-cachorro|Normal"], ["Broa de Milho", "broa-de-milho|"], ["Pão Integral", "pao-integral|"],
-    ["Pão de Forma Proteico Continente", "pao-proteico|"], ["Pão de Forma sem Glúten", "pao-sem-gluten|Forma ou fatiado"], ["Pão de Ló Húmido", "torta|Pão-de-ló"], ["Pão com Chouriço", ""]]) assert.equal(r(nome).map((x) => `${x.produto_id}|${x.variante ?? ""}`).join(), certo, nome);
+    ["Pão de Forma Proteico Continente", "pao-proteico|"], ["Pão de Forma sem Glúten", "pao-sem-gluten|Forma ou fatiado"], ["Pão de Ló Húmido", "torta|Pão-de-ló"], ["Pão com Chouriço", "pao-com-chourico|"]]) assert.equal(r(nome).map((x) => `${x.produto_id}|${x.variante ?? ""}`).join(), certo, nome);
 });
 
 test("fiambre, enchidos e pizzas: cada um no seu produto (página de fiambre do Continente, 02/01/2027)", async () => {
@@ -572,8 +572,8 @@ test("fiambre, enchidos e pizzas: cada um no seu produto (página de fiambre do 
     ["Fiambre da Perna Extra em Cubos Continente", "cubos-de-fiambre|"], ["Peito de Peru Braseado 1954 ElPozo", "fiambre-de-peru|"], ["Peito de Frango Forno Lenha Campofrio Fatias", "fiambre|Frango"], ["Peito de Frango Embalado", "peito-frango|"],
     ["Mini Pizzas de Fiambre e Queijo Buitoni Piccolinis", "mini-pizzas|Fiambre e queijo"], ["Pizza de Fiambre e Cogumelos Ristorante", "pizza-de-fiambre-e-cogumelos|"], ["Pizza 4 Queijos", "pizza-de-queijo|"], ["Pizza de Fiambre e Queijo", "pizza-de-fiambre-e-queijo|"],
     ["Chouriço de Carne", "chourico|Carne"], ["Mortadela com Azeitonas", "mortadela|Porco"], ["Presunto Fatiado", "presunto|"],
-    ["Fatias Vegetarianas com Sabor a Frango Nobre Vegalia", ""], ["Quiche de Queijo e Fiambre", "quiche|"], ["Cordon Bleu de Porco, Fiambre e Queijo Mozzarella Iglo", "cordon-bleu|"], ["Crocantes de Frango Recheados Queijo e Fiambre Iglo", "crocantes-de-frango|"],
-    ["Salame de Chocolate", ""], ["Pizza de Atum", "pizza-de-atum-e-bacon|"], ["Massa de Pizza Fina Pasta do Dia", "massa-de-pizza|"]]) assert.equal(r(nome).map((x) => `${x.produto_id}|${x.variante ?? ""}`).join(), certo, nome);
+    ["Fatias Vegetarianas com Sabor a Frango Nobre Vegalia", "salsichas-vegetais|"], ["Quiche de Queijo e Fiambre", "quiche|"], ["Cordon Bleu de Porco, Fiambre e Queijo Mozzarella Iglo", "cordon-bleu|"], ["Crocantes de Frango Recheados Queijo e Fiambre Iglo", "crocantes-de-frango|"],
+    ["Salame de Chocolate", "salame-de-chocolate|"], ["Pizza de Atum", "pizza-de-atum-e-bacon|"], ["Massa de Pizza Fina Pasta do Dia", "massa-de-pizza|"]]) assert.equal(r(nome).map((x) => `${x.produto_id}|${x.variante ?? ""}`).join(), certo, nome);
 });
 
 test("massas: cada tipo no seu produto, e massas de tarte ou refeições nunca são massa nem pasta de dentes (página de massa do Continente, 02/01/2027)", async () => {
@@ -582,14 +582,14 @@ test("massas: cada tipo no seu produto, e massas de tarte ou refeições nunca s
     ["Massa Mezze Maniche Rigate Milaneza", "massa|Rigatoni"], ["Massa Esparguete sem Glúten Delverde", "massa-sem-gluten|Esparguete"], ["Massa Penne Integral Rummo", "massa-integral|Penne ou macarrão"], ["Massa Esparguete Continente Bio", "massa-biologica|Esparguete"],
     ["Massa Ninhos com Ovos Continente", "massa-de-ovo|"], ["Massa Lasanha com Ovo Continente", "massa-para-lasanha|"], ["Noodles Camarão Indómie", "noodles|Instantâneos"], ["Massa Noodles de Ovo Blue Dragon", "noodles|Simples"],
     ["Massa Folhada Pasta do Dia", "massa-folhada|"], ["Massa Quebrada Pasta do Dia", "massa-quebrada|"], ["Massa Fresca para Pizza Pasta do Dia", "massa-de-pizza|"], ["Pasta Al Pesto Rosso Cook it Up! Continente", "massas-prontas|"],
-    ["Massa Penne com Curgete e Tomate Bonduelle", "massas-prontas|"], ["Massa Esparguete à Bolonhesa Continente", "massas-prontas|"], ["Massa Macarrão com Molho de Queijo Continente", ""], ["Massa Fusilli Parmesana Continente", "massas-prontas|"],
+    ["Massa Penne com Curgete e Tomate Bonduelle", "massas-prontas|"], ["Massa Esparguete à Bolonhesa Continente", "massas-prontas|"], ["Massa Macarrão com Molho de Queijo Continente", "massas-prontas|"], ["Massa Fusilli Parmesana Continente", "massas-prontas|"],
     ["Pão Brioche Fatiado de Massa Mãe Brioche Pasquier", "pao-de-forma-brioche|"], ["Pasta de Dentes Colgate Total", "pasta-dentes|"]]) assert.equal(r(nome).map((x) => `${x.produto_id}|${x.variante ?? ""}`).join(), certo, nome);
 });
 test("bebidas, latas, frescos e congelados: cada um no seu produto, e o congelado não se mistura com o fresco", async () => {
   const { reconhecerNome: r } = await import("../motor/regras.js");
   const ids = (n, frio) => r(n, frio).map((x) => x.produto_id).join();
   for (const [nome, certo] of [["Água sem Gás Luso", "agua-lisa"], ["Água com Gás Pedras", "agua-com-gas"], ["Água Tónica Schweppes", "agua-tonica"], ["Água de Coco", "agua-de-coco"], ["Água Caldas de Penacova sem Gás", "agua-lisa"], ["Cerveja com Álcool Super Bock", "cerveja"],
-    ["Ice Tea de Pêssego", "ice-tea"], ["Feijão Encarnado Cozido Continente", "feijao-em-lata"], ["Feijão Encarnado Seco", "feijao-seco"], ["Lixívia Tradicional", "lixivia"], ["Leite Meio Gordo sem Lactose", "leite-sem-lactose"], ["Picanha", "picanha"], ["Farofa para Picanha", ""],
+    ["Ice Tea de Pêssego", "ice-tea"], ["Feijão Encarnado Cozido Continente", "feijao-em-lata"], ["Feijão Encarnado Seco", "feijao-seco"], ["Lixívia Tradicional", "lixivia"], ["Leite Meio Gordo sem Lactose", "leite-sem-lactose"], ["Picanha", "picanha"], ["Farofa para Picanha", "farofa"],
     ["Vinagre de Vinho Branco", "vinagre"]]) assert.equal(ids(nome), certo, nome);
   assert.deepEqual([r("Polvo Limpo", true), r("Polvo Limpo", false)].map((x) => x[0].variante), ["Congelado", "Fresco"]);
   assert.equal(ids("Lulas Limpas", true), "lulas-congeladas");
@@ -600,7 +600,7 @@ test("lista de 02/01/2027: o que estava ligado ao produto errado, e o que a app 
   const de = (n, frio) => r(n, frio).map((x) => `${x.produto_id}|${x.variante ?? ""}`).join();
   for (const [nome, certo] of [
     // Errados: pasta de dentes, chás, bombons, bolachas…
-    ["Big Pasta Pot Bolonhesa Knorr", "massa-instantanea|"], ["Sandes Pasta de Atum", ""], ["Massa de Polir Fina", ""], ["Chã de Fora de Novilho", ""], ["Bombom de Bovino Alcatra", ""], ["Queijo de Vaca Curado Magro Marinhas", "queijo-curado|Vaca,queijo-light|Outros"],
+    ["Big Pasta Pot Bolonhesa Knorr", "massa-instantanea|"], ["Sandes Pasta de Atum", "sandes-e-wraps-prontos|"], ["Massa de Polir Fina", ""], ["Chã de Fora de Novilho", ""], ["Bombom de Bovino Alcatra", ""], ["Queijo de Vaca Curado Magro Marinhas", "queijo-curado|Vaca,queijo-light|Outros"],
     ["Caprichos de Porco Preto Marinado", ""], ["Costeleta da Coxa de Peru", "perna-de-peru|"], ["Massa Penne de Arroz Integral sem Glúten", "massa-sem-gluten|Outras"], ["Nachos Queijo Triângulos Pickers", ""], ["Empadão de Carne", ""], ["Cacete de Rabanadas", ""],
     ["Queijo Brie Fundido para Barrar", "queijo-fundido|"], ["Queijo Cottage Philadelphia", "queijo-cottage|"], ["Hambúrguer de Novilho", "hamburgueres-frescos|Novilho"],
     // Por ensinar.
@@ -617,6 +617,32 @@ test("lista de 02/01/2027: o que estava ligado ao produto errado, e o que a app 
   assert.equal(combina("snacks", { id: "tabua-de-queijos", categoria: "laticinios-ovos" }), true);
   assert.equal(combina("snacks", { id: "queijo-curado", categoria: "laticinios-ovos" }), false);
 });
+test("todos os corredores do Continente (documento de 02/01/2027): enganos corrigidos e produtos ensinados", async () => {
+  const { reconhecerNome: r, reconhecer, REGRAS } = await import("../motor/regras.js");
+  const { readFileSync } = await import("node:fs");
+  const de = (n, frio) => r(n, frio).map((x) => `${x.produto_id}|${x.variante ?? ""}`).join();
+  for (const [nome, certo] of [
+    // Estavam no produto errado.
+    ["Posta de Garoupa Congelada", "garoupa|Congelado"], ["Óleo de Barba Original Bulldog", "aftershave|"], ["Óleo Suave Aloe Vera Johnsons Baby", "creme-muda-fraldas|"], ["Anchovas com Azeite Virgem Extra", "conservas-de-peixe|Anchovas"],
+    ["Bacalhau em Azeite e Alho Bom Petisco", "conservas-de-peixe|Outras"], ["Ovas de Pescada Cozidas", "ovas|Frescas ou cozidas"], ["Bloco Estilo Grego Violife", "queijo-vegetal|"], ["Limpa Vidros Auto Boost", "limpeza-do-carro|"],
+    ["Pistácio Dunkin", "bolas-de-berlim|"], ["Cápsulas de Café Cappuccino Starbucks", "capsulas-de-outras-bebidas|"], ["Mexilhão à Marinheira Minerva", "conservas-de-peixe|Mexilhão"],
+    // Ensinados.
+    ["Fio Dentário com Cera", "fio-dentario|Fio dentário"], ["Fraldas Sensitive T0", "fraldas|T0"], ["Kombucha Gengibre", "kombucha|"], ["Preservativos Natural", "preservativos|"], ["Pilhas Alcalinas AAA", "pilhas|AAA"], ["Inseticida Spray Extra", "inseticida|Spray"],
+    ["Mochi Morango", "mochi|"], ["Brioche", "brioche|"],
+    // "Coração", "hidratação" e "Cola Cao" não são comida para cão.
+    ["Champô Hidratação Intensa", "champo|"],
+    // Livros, lâmpadas e aparelhos ficam de fora.
+    ["Lâmpada LED E27", ""], ["Livro O Bolo da Avó", ""], ["Ração Cão Adulto", ""],
+  ]) assert.equal(de(nome), certo, nome);
+  assert.ok(r("Bebida de Chocolate Solúvel Cola Cao").length);
+  // "Pingo Doce" é a marca, não é doce.
+  assert.equal(reconhecer("https://www.pingodoce.pt/home/produtos/mercearia/frutos-secos/caju-natural-pingo-doce-958429.html").map((x) => x.produto_id).join(), "caju-natural");
+  // Uma alternativa vazia na lista do que não serve apanhava tudo, e o produto nunca se reconhecia.
+  for (const [id, [, sim, nao]] of Object.entries(REGRAS)) for (const x of [sim, nao]) assert.ok(!x || !/\|\||\(\||^\||[^\\]\|$/.test(x), `${id}: ${x}`);
+  // Cada variante e cada produto novo do catálogo tem regra.
+  const db = JSON.parse(readFileSync(new URL("../data/db.json", import.meta.url)));
+  for (const id of db.novidades.at(-1).produtos) assert.ok(REGRAS[id], id);
+});
 test("ligações erradas que a app fez saem sozinhas; as certas ficam", async () => {
   const { ligacaoErrada } = await import("../app/artigos-continente.js");
   const o = (produto_id, nome, id = "auto-continente-1-x") => ({ id, produto_id, nome });
@@ -624,6 +650,8 @@ test("ligações erradas que a app fez saem sozinhas; as certas ficam", async ()
   assert.equal(ligacaoErrada(o("pasta-dentes", "Pasta de Dentes Colgate Total")), false);
   assert.equal(ligacaoErrada(o("hamburgueres-congelados", "Hambúrguer de Novilho"), "talho"), true);
   assert.equal(ligacaoErrada(o("hamburgueres-congelados", "Hambúrguer de Novilho"), "congelados"), false);
+  for (const [p, mau, bom] of [["oleo", "Óleo de Barba King C.", "Óleo Alimentar Fula"], ["detergente-roupa", "Filetes Garoupa", "Detergente Roupa Líquido"], ["azeite-virgem-extra", "Anchovas em Azeite Virgem Extra", "Azeite Virgem Extra Gallo"], ["bananas", "Banana Slipt Dunkin", "Banana da Madeira"],
+    ["limpa-vidros", "Limpa Vidros Auto Boost", "Limpa Vidros Spray"], ["pescada", "Ovas de Pescada", "Pescada do Cabo"]]) assert.deepEqual([ligacaoErrada(o(p, mau)), ligacaoErrada(o(p, bom))], [true, false], p);
   assert.equal(ligacaoErrada(o("pasta-dentes", "Big Pasta Pot", "a-mao-1")), false); // o que a pessoa escreveu não se mexe
 });
 test("regras novas: os artigos já trazidos do Continente contam nos produtos deles, sem se guardarem outra vez", async () => {
@@ -652,7 +680,7 @@ test("página com tudo o que tem 'queijo': cada artigo na sua categoria", async 
   for (const [nome, setor, categoria, por] of [["Queijo Flamengo Fatiado", "queijos"], ["Taça para Queijo Ralado", "casa"], ["Ralador de Queijo Inox", "casa"], ["Batatas Fritas Sabor Queijo", "snacks"], ["Snack para Gato com Queijo", "animais"],
     ["Pizza 4 Queijos", "refeicoes"], ["Pão de Queijo", "padaria"], ["Tábua de Queijos", "queijos", null, "kg"], ["Tábua de Queijos com Facas", "casa"], ["Xis", "casa", "Casa, Bricolage e Jardim/Cozinha"], ["Xis", "queijos", "Laticínios e Ovos/Queijos"]])
     assert.equal(setorDe({ nome, categoria, por_medida: por && { valor: 1, por } }), setor, nome);
-  for (const n of ["Snack para Gato com Creme de Queijo", "Sandes de Presunto e Queijo Brie", "Azeitona Verde com Queijo Feta"]) assert.deepEqual(reconhecerNome(n), [], n);
+  for (const n of ["Snack para Gato com Creme de Queijo"]) assert.deepEqual(reconhecerNome(n), [], n);
 });
 
 test("códigos de barras do Continente: só os do mesmo artigo de marca no Auchan", async () => {

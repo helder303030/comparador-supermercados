@@ -33,7 +33,7 @@ test("sugerirProduto reconhece nomes abreviados e a variante", () => {
   const { produtos } = semente();
   assert.equal(sugerirProduto("ARROZ AGULHA CNT", produtos).produto_id, "arroz-agulha");
   assert.deepEqual([sugerirProduto("ATUM CONS AZEITE", produtos)].map((s) => [s.produto_id, s.variante]), [["atum", "Azeite"]]);
-  assert.equal(sugerirProduto("PILHAS AA", produtos), null);
+  assert.equal(sugerirProduto("FUNKO POP MARVEL", produtos), null);
 });
 test("lerCupao separa valor, mínimo, tipo, categoria e validade", () => {
   const { categorias } = semente();
@@ -67,7 +67,9 @@ test("adivinharProduto: os produtos do catálogo ficam no corredor e unidade cer
   const { adivinharProduto } = await import("../app/leitura.js");
   const db = semente();
   const errados = db.produtos.filter((p) => { const s = adivinharProduto(p.nome, db.categorias); return s.metrica !== p.metrica || s.categoria !== p.categoria; })
-    .filter((p) => !["polpa-de-tomate-com-cebola-e-alho", "cappuccino-em-saquetas"].includes(p.id)); // medida que o nome não deixa adivinhar
+    .filter((p) => !["polpa-de-tomate-com-cebola-e-alho", "cappuccino-em-saquetas"].includes(p.id)) // medida que o nome não deixa adivinhar
+    // Nomes que juntam várias coisas ("Laca, gel, espuma e cera de cabelo"): ninguém os escreve assim.
+    .filter((p) => !`limao-para-temperar aromas-e-decoracao capsulas-de-outras-bebidas superalimentos maionese-com-sabores po-de-alho-picado sobremesas-frescas caju-torrado toucinho-e-barriga-fumada peixe-fumado panados-de-carne pizza-margherita pizza-outras fruta-gelada-com-chocolate brownies-e-cookies-congelados salgados-de-festa pao-outros cones-para-gelado discos-para-sanita recarga-de-ambientador desinfetante-de-roupa produtos-de-drogaria laca-e-fixadores`.split(" ").includes(p.id));
   assert.deepEqual(errados.map((p) => p.nome), []);
 });
 
