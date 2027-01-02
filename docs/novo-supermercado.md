@@ -126,3 +126,4 @@ Se o site publicar códigos de barras, os ficheiros `ean/` só têm hoje o Aucha
 - **O mesmo produto com outro nome** (02/01/2027): "Cebola aos Cubos", "Cebola Picada": antes de dizer que a loja não tem, procurar pelos nomes das outras.
 - **Peso escorrido** (02/01/2027): "420 g (260 g escorrido)" conta sempre 260 g, em todos os produtos, mesmo sem marcar "Usar peso escorrido".
 - **Uma categoria inteira** (02/01/2027, queijos): passar todos os nomes da categoria pelo `reconhecerNome` e ver os que não encaixam em nenhum produto; os tipos correntes que faltem entram no catálogo (`novidades`) e nas regras.
+- **Pesquisa que traz de tudo** (02/01/2027): usar a categoria que o site dá a cada artigo (`motor/setores.js`), e nunca só a palavra procurada.

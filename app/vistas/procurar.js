@@ -14,7 +14,9 @@ let falhou = false;
 function todos() {
   const nomes = new Map(estado.db.produtos.map((p) => [p.id, p.nome]));
   const aMao = estado.db.ofertas.filter((o) => !lidos.lojas[o.loja]?.lido).map((o) => ({ ...o, nome: o.nome || `${nomes.get(o.produto_id) ?? ""} ${o.variante ?? ""}`.trim(), a_mao: true }));
-  return [...todosArtigos(), ...aMao];
+  const artigos = todosArtigos();
+  const ja = new Set(artigos.filter((a) => a.loja === "continente").map((a) => a.url));
+  return [...artigos, ...aMao.filter((o) => !(o.loja === "continente" && ja.has(o.url)))];
 }
 const unitario = (v, m) => `${v < 0.2 ? numero(v) : euro(v).replace(/\s?€/, "")} €/${POR[m]}`;
 const preco = (a) => a.preco_imediato ?? a.preco_normal;

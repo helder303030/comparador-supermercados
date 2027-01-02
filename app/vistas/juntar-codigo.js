@@ -296,8 +296,8 @@ export function filtrarComLojas(raiz, ui) {
     if (caixa.hidden) return;
     encontrados = sugerir([...artigosDoContinente(), ...todosArtigos()], t, 12);
     caixa.innerHTML = html`<h3>Nas lojas</h3>${encontrados.length ? html`<p class="nota">Toca num para o juntares à lista.</p>
-      <ul class="ladrilhos">${encontrados.map((a, i) => html`<li><button type="button" class="ladrilho sugestao" data-acao="juntar-da-loja" data-i="${i}">${foto(a)}<span class="nome">${a.guardado ? descricao(a) : a.nome}</span>
-        <small>${tamanho(a.embalagem, a.a_peso)}${a.guardado && a.data !== hoje() ? ` · preço de ${dataPt(a.data)}` : ""}</small><small class="loja ${a.loja}">${loja(a.loja).nome}</small><b>${euro(a.preco_imediato ?? a.preco_normal)}${a.a_peso ? "/kg" : ""}</b></button></li>`)}</ul>`
+      <ul class="ladrilhos">${encontrados.map((a, i) => html`<li><button type="button" class="ladrilho sugestao" data-acao="juntar-da-loja" data-i="${i}">${foto(a)}<span class="nome">${a.loja === "continente" ? descricao(a) : a.nome}</span>
+        <small>${tamanho(a.embalagem, a.a_peso)}${a.loja === "continente" && (a.data ?? a.lido) !== hoje() ? ` · preço de ${dataPt(a.data ?? a.lido)}` : ""}</small><small class="loja ${a.loja}">${loja(a.loja).nome}</small><b>${euro(a.preco_imediato ?? a.preco_normal)}${a.a_peso ? "/kg" : ""}</b></button></li>`)}</ul>`
       : html`<p class="nota">${aCarregar ? "A procurar nas lojas…" : todosArtigos().length ? "Também não encontrei nas lojas. Experimenta uma palavra mais simples." : "Não consegui ir buscar os artigos das lojas. Confirma a internet."}</p>`}`;
   };
   const procurar = () => {

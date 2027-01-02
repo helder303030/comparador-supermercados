@@ -49,6 +49,12 @@ await A.p.click('#nav [data-ir=lista]');
 // os dois mudam o mesmo produto, ele sem internet
 await A.p.click('#nav [data-ir=lista]');await B.p.click('#nav [data-ir=lista]');await A.ctx.setOffline(true);await A.p.waitForTimeout(300);await A.p.click('.estrela[data-id=sal]');await onde(B,'sal','auchan');await A.ctx.setOffline(false);
 await ate(async()=>{const a=P(await est(A),'sal'),b=P(await est(B),'sal');return a.favorito?.length&&b.favorito?.length&&a.so_lojas.includes('auchan')&&b.so_lojas.includes('auchan')},'mesmo produto nos dois, um sem internet: ficam as duas mudanças',25000);
+// Artigos do Continente trazidos com o atalho: passam para o outro, mesmo trazidos sem internet, e nenhum apaga os do outro.
+const ac=x=>x.p.evaluate(async()=>(await import('/app/artigos-continente.js')).artigosDoAtalho().map(a=>a.id+':'+a.preco_normal).sort());
+const traz=(x,l)=>x.p.evaluate(async l=>{(await import('/app/artigos-continente.js')).guardarArtigos(l.map(([id,preco])=>({loja:'continente',id,nome:'Queijo com Nozes '+id,marca:'Teste',preco,preco_normal:null,medida:'200 gr',por_medida:null,endereco:'https://www.continente.pt/produto/queijo-'+id+'.html',imagem:null})))},l);
+await traz(A,Array.from({length:120},(_,k)=>[String(9000+k),1+k/100]));await ate(async()=>(await ac(B)).length===120,'artigos do Continente chegam ao outro');
+await B.ctx.setOffline(true);await B.p.waitForTimeout(200);await traz(B,[['9000',5],['9900',2]]);await traz(A,[['9901',3]]);await B.ctx.setOffline(false);
+await ate(async()=>{const a=await ac(A),b=await ac(B);return a.length===122&&a.includes('9000:5')&&JSON.stringify(a)===JSON.stringify(b)},'trazidos sem internet: juntam-se aos do outro',25000);
 await igual('no fim, tudo igual nos dois');await A.p.setViewportSize({width:320,height:700});
 }catch(e){console.log('PAROU',e.message.slice(0,500))}
 await b.close();srvs.forEach(s=>s.close());process.exit()})()

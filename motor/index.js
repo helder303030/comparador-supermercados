@@ -22,5 +22,6 @@ export { completarJuntos, mesmoArtigo, talvezEste } from "./mesmo-artigo.js";
 export { emMetrica, lerPack, packDaOferta, packsDe, unidadePack, unidadeValida, vezesNoCodigo } from "./packs.js";
 export { completarEscorrido, ofertasDaMarca } from "./ofertas-lidas.js";
 export { reconhecerNome } from "./regras.js";
+export { combina, SETORES, setorDe } from "./setores.js";
 export { artigosDoCodigo, lojaDaMarcaPropria } from "./marca-propria.js";
 export * from "./regioes.js";

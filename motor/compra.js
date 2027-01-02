@@ -51,10 +51,13 @@ export function correcaoVale(o, doSite, hoje) {
 export function juntarPrecos(aMao, autos, hoje) {
   const site = new Map(autos.map((o) => [o.id, o]));
   const chave = (o) => `${o.loja}|${o.produto_id}|${o.variante ?? ""}`;
-  const datas = new Map(autos.map((o) => [chave(o), o.data]));
-  const ficam = aMao.filter((o) => (o.corrige ? correcaoVale(o, site.get(o.corrige.id), hoje) : !(datas.get(chave(o)) > o.data)));
+  // `avulso`: artigos que a pessoa foi trazendo do Continente. Não são a loja toda: só tomam o lugar do mesmo artigo.
+  const datas = new Map(autos.filter((o) => !o.avulso).map((o) => [chave(o), o.data]));
+  const avulsos = new Map(autos.filter((o) => o.avulso).map((o) => [o.id, o.data]));
+  const ficam = aMao.filter((o) => (o.corrige ? correcaoVale(o, site.get(o.corrige.id), hoje) : !(datas.get(chave(o)) > o.data) && !(avulsos.get(o.id) > o.data)));
+  const ja = new Set(ficam.map((o) => o.id));
   const corrigidas = new Set(ficam.map((o) => o.corrige?.id));
-  return [...ficam, ...autos.filter((o) => !corrigidas.has(o.id))];
+  return [...ficam, ...autos.filter((o) => !corrigidas.has(o.id) && !(o.avulso && ja.has(o.id)))];
 }
 
 /** O mais barato por kg, L, dose… que não seja este artigo, em cada loja onde se pode comprar. Só o que compensa. */

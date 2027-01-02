@@ -105,6 +105,7 @@ const FORA = /^(pt\/)?(animalia|garrafeira)\b|animais|bebe-e-crianca\/alimentaca
 /** Produtos do catálogo a que este artigo pode corresponder: [{ produto_id, variante }]. */
 export function reconhecer(url) {
   const { nome, corredor } = partirEndereco(url);
+  if (/^https:\/\/www\.continente\.pt\//.test(url)) return aplicar(nome, null); // o endereço não diz o corredor
   // Secções sem corredor (a marca da loja, as promoções): vai só pelo nome.
   return FORA.test(corredor) ? [] : aplicar(nome, /(as-nossas-marcas|promocoes)\//.test(corredor) ? null : corredor);
 }
@@ -112,7 +113,11 @@ export function reconhecer(url) {
 export const reconhecerNome = (nome) => aplicar(semAcentos(nome).replace(/[^a-z0-9%&']+/g, "-").replace(/^-|-$/g, ""), null);
 
 function aplicar(nome, corredor) {
+  // Só pelo nome: comida para animais não é comida, e "sandes de queijo" ou "snack com queijo" não são queijo.
+  if (corredor == null && /(^|-)(gatos?|cao|caes|racao)(-|$)/.test(nome) && !/linguas?-de-gato/.test(nome)) return [];
+  const levaQueijo = corredor == null && /-(com|de|e|a|ao|sabor)-(creme-de-)?queijo/.test(nome) && !/^(fatias|cubos|barra|bola|creme|palitos)-/.test(nome);
   return compiladas.flatMap((r) => {
+    if (levaQueijo && r.id.startsWith("queijo")) return [];
     // Sem corredor, o nome tem de dizer o que é: "cereais" ou uma palavra do corredor.
     if (!(corredor == null ? nome.includes(r.id.split("-")[0].replace(/s$/, "").slice(0, 5)) || (r.corredor.source !== "(?:)" && r.corredor.test(nome)) : r.corredor.test(corredor)) || !r.sim.test(nome) || r.nao?.test(nome)) return [];
     if (!r.variantes) return [{ produto_id: r.id, variante: null }];

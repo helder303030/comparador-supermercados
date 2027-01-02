@@ -1,0 +1,133 @@
+// Todos os artigos do Continente que a pessoa já trouxe com o atalho, para se encontrarem pelo nome como os das outras
+// lojas, mesmo sem produto no catálogo. São muitos: ficam fora do estado da app (que se grava a cada toque) e, no
+// Firestore, em poucos blocos. O índice diz que blocos mudaram, para se lerem só esses.
+import { recalcular } from "./estado.js";
+import { hoje } from "./util.js";
+import { criarArtigo } from "../motor/ofertas-lidas.js";
+
+const CACHE = "precos-lidos";
+const FICHEIRO = "./artigos-continente.json";
+const BLOCOS = 32;
+const SITE = "https://www.continente.pt/";
+const blocoDe = (id) => `b${[...id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % BLOCOS, 7)}`;
+
+let mapa = new Map(); // número do artigo → [nome, marca, preço, embalagem, a peso, endereço, imagem, dia, setor]
+let lidos = {}; // bloco → carimbo do que já se leu
+let porEnviar = new Set();
+let prontos = null;
+let aAbrir = null;
+let ligacao = () => null; // só depois de iniciarArtigosContinente
+/** Muda sempre que há artigos novos: quem guarda contas feitas com eles sabe que tem de as refazer. */
+export let carimbo = "";
+
+const mudou = () => { carimbo = `${mapa.size}-${Date.now()}`; prontos = null; };
+async function gravar() {
+  try {
+    await (await caches.open(CACHE)).put(FICHEIRO, new Response(JSON.stringify({ artigos: Object.fromEntries(mapa), lidos, porEnviar: [...porEnviar], carimbo })));
+  } catch { /* sem espaço: ficam no servidor */ }
+}
+/** Os que já estavam neste telemóvel. */
+export const abrir = () => (aAbrir ??= (async () => {
+  try {
+    const d = await (await (await caches.open(CACHE)).match(FICHEIRO))?.json();
+    if (!d?.artigos) return;
+    mapa = new Map(Object.entries(d.artigos));
+    lidos = d.lidos ?? {};
+    porEnviar = new Set(d.porEnviar ?? []);
+    carimbo = d.carimbo ?? "";
+    prontos = null;
+  } catch { /* primeira vez */ }
+})());
+
+const noSite = (u) => (u ? (u.startsWith("https://") ? u : SITE + u) : null);
+const curto = (u) => (u ? String(u).replace(SITE, "") : null);
+/** Com a mesma forma dos artigos lidos das outras lojas. */
+export function artigosDoAtalho() {
+  return (prontos ??= [...mapa].filter(([, a]) => Array.isArray(a) && a[0] && a[2] > 0).map(([id, [nome, marca, preco, embalagem, peso, url, imagem, lido, setor]]) => ({
+    loja: "continente", id, nome: String(nome), marca: String(marca ?? ""), preco_normal: preco, preco_imediato: null, embalagem: embalagem ?? {}, a_peso: !!peso, esgotado: false, url: noSite(url), imagem: noSite(imagem), codigo: null, lido, ...(setor === "animais" && { animais: true }) })));
+}
+/** Só artigos com página no site: são os que têm número certo. */
+export const temNumero = (a) => /^\d{1,20}$/.test(a?.id ?? "") && !!a.endereco;
+
+/** Guarda os que vieram do atalho. Devolve quantos são. */
+export async function guardarArtigos(artigos) {
+  await abrir();
+  let n = 0;
+  for (const a of artigos.filter(temNumero)) {
+    const x = criarArtigo(a);
+    if (!x) continue;
+    const imagem = curto(a.imagem) ?? mapa.get(a.id)?.[6] ?? null;
+    mapa.set(a.id, [x.nome, x.marca, x.preco_imediato ?? x.preco_normal, x.embalagem, x.a_peso ? 1 : 0, curto(a.endereco), imagem, hoje(), a.setor ?? null]);
+    porEnviar.add(a.id);
+    n++;
+  }
+  if (!n) return 0;
+  mudou();
+  recalcular();
+  await gravar();
+  enviar();
+  return n;
+}
+
+async function enviar() {
+  const l = ligacao();
+  if (!l || !porEnviar.size) return;
+  const ids = [...porEnviar].filter((id) => mapa.has(id));
+  const blocos = {};
+  for (const id of ids) (blocos[blocoDe(id)] ??= {})[id] = mapa.get(id);
+  const lote = l.fb.writeBatch(l.bd);
+  const agora = Date.now();
+  // Junta ao que lá está: o que o outro telemóvel tiver trazido fica.
+  for (const [b, x] of Object.entries(blocos)) lote.set(l.fb.doc(l.bd, "continente", b), { artigos: x }, { merge: true });
+  lote.set(l.fb.doc(l.bd, "continente", "indice"), Object.fromEntries(Object.keys(blocos).map((b) => [b, agora])), { merge: true });
+  try {
+    await lote.commit();
+    ids.forEach((id) => porEnviar.delete(id));
+    await gravar();
+  } catch (e) { console.error("Artigos do Continente por enviar", e); } // tenta-se na próxima ligação
+}
+
+/** Lê um bloco uma vez, já com o que está no servidor. */
+const lerBloco = (l, b) => new Promise((fim) => {
+  let parar = () => {};
+  const acabar = (d) => { clearTimeout(relogio); setTimeout(() => parar()); fim(d); };
+  const relogio = setTimeout(acabar, 15000, null);
+  parar = l.fb.onSnapshot(l.fb.doc(l.bd, "continente", b), { includeMetadataChanges: true }, (s) => { if (!s.metadata.fromCache) acabar(s.data() ?? null); }, () => acabar(null));
+});
+let aReceber = Promise.resolve();
+async function receberIndice(l, indice) {
+  const novos = Object.entries(indice ?? {}).filter(([b, c]) => /^b\d+$/.test(b) && lidos[b] !== c);
+  if (!novos.length) return;
+  let mais = false;
+  await Promise.all(novos.map(async ([b, c]) => {
+    const d = await lerBloco(l, b);
+    if (!d?.artigos) return;
+    for (const [id, a] of Object.entries(d.artigos)) {
+      const meu = mapa.get(id);
+      if (!Array.isArray(a) || (meu && (meu[7] > a[7] || JSON.stringify(meu) === JSON.stringify(a)))) continue;
+      mapa.set(id, a);
+      mais = true;
+    }
+    lidos[b] = c;
+  }));
+  if (mais) { mudou(); recalcular(); }
+  await gravar();
+}
+let deixar = null;
+/** `nuvem.js` vem de fora, para os testes das contas não precisarem da rede. */
+export async function iniciarArtigosContinente({ aoMudarNuvem, nuvem, ligacao: dar }) {
+  ligacao = dar;
+  await abrir();
+  const ver = () => {
+    const l = nuvem.fase === "ligado" ? ligacao() : null;
+    if (!l) { if (!["ligado", "sem_internet"].includes(nuvem.fase)) { deixar?.(); deixar = null; } return; }
+    if (deixar) return;
+    deixar = l.fb.onSnapshot(l.fb.doc(l.bd, "continente", "indice"), (s) => {
+      if (s.metadata.fromCache || s.metadata.hasPendingWrites) return;
+      aReceber = aReceber.then(() => receberIndice(l, s.data())).catch((e) => console.error(e));
+    }, (e) => { console.error(e); deixar = null; });
+    enviar();
+  };
+  aoMudarNuvem(ver);
+  ver();
+}

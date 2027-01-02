@@ -562,3 +562,12 @@ test("histórico: numa página inteira só fica registo novo quando o preço mud
   assert.deepEqual(e.db.historico.map((h) => h.data), ["2027-01-01", "2027-01-03", "2027-01-04"]);
   assert.equal(e.db.ofertas[0].data, "2027-01-04"); // a data do preço atualiza-se sempre
 });
+
+test("página com tudo o que tem 'queijo': cada artigo na sua categoria", async () => {
+  const { setorDe } = await import("../motor/setores.js");
+  const { reconhecerNome } = await import("../motor/regras.js");
+  for (const [nome, setor, categoria, por] of [["Queijo Flamengo Fatiado", "queijos"], ["Taça para Queijo Ralado", "casa"], ["Ralador de Queijo Inox", "casa"], ["Batatas Fritas Sabor Queijo", "snacks"], ["Snack para Gato com Queijo", "animais"],
+    ["Pizza 4 Queijos", "refeicoes"], ["Pão de Queijo", "padaria"], ["Tábua de Queijos", "queijos", null, "kg"], ["Tábua de Queijos com Facas", "casa"], ["Xis", "casa", "Casa, Bricolage e Jardim/Cozinha"], ["Xis", "queijos", "Laticínios e Ovos/Queijos"]])
+    assert.equal(setorDe({ nome, categoria, por_medida: por && { valor: 1, por } }), setor, nome);
+  for (const n of ["Snack para Gato com Creme de Queijo", "Sandes de Presunto e Queijo Brie", "Azeitona Verde com Queijo Feta"]) assert.deepEqual(reconhecerNome(n), [], n);
+});

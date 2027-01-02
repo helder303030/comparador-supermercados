@@ -127,7 +127,7 @@ export function ofertasPorNome(produtos, artigos, hoje) {
       if (p.so_juntos) return false; // "Só este artigo": nem outro tamanho nem o refil
       const w = palavrasDe(a);
       return comecaPor(a, w, alvo) && contem(w, alvo) && !oposto(a)
-        && (animais || !ANIMAIS.test(a.url ?? ""));
+        && (animais || !a.animais && !ANIMAIS.test(a.url ?? ""));
     });
     const certas = new Set(servem.filter((a) => eEsteMesmo(p, a)).map((a) => a.loja));
     return servem.filter((a) => (a.preco_imediato ?? a.preco_normal) > 0 && (!certas.has(a.loja) || juntos.has(`${a.loja}|${a.id}`) || eEsteMesmo(p, a))).flatMap((a) => {
@@ -144,7 +144,7 @@ export function ofertasPorNome(produtos, artigos, hoje) {
 /** Comida de animais só aparece se for pedida ("arroz para cão") ou se não houver mais nada com esse nome ("whiskas"). */
 export function semAnimais(artigos, termo) {
   if (/\b(gatos?|cao|caes|ca[ce]horros?|animal|animais|passaros?)\b/.test(semAcentos(termo))) return artigos;
-  const pessoas = artigos.filter((a) => !ANIMAIS.test(`${a.url ?? ""}-${/activpet/i.test(a.marca ?? "") ? "/animais/" : ""}`));
+  const pessoas = artigos.filter((a) => !a.animais && !ANIMAIS.test(`${a.url ?? ""}-${/activpet/i.test(a.marca ?? "") ? "/animais/" : ""}`));
   return pessoas.length ? pessoas : artigos;
 }
 /** "com gás" não é "sem gás", nem o contrário. */

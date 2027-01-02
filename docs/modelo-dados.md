@@ -102,3 +102,7 @@ A divisão de talões é exata para 2 cartões quando não há cupões. Com cup�
 
 - `folhetos-lidos.json`: o que se leu das imagens, por folheto (`url`, `regiao`, `inicio`, `fim`, `versao`, `artigos: [{nome, antes, preco, por, pct}]`). Serve para não ler o mesmo folheto duas vezes; a `versao` muda quando a leitura melhora.
 - `regioes.json`: `{versao, gerado, folhetos: [{url, nome, regiao, inicio, fim, precos: {id: [antes, novo]}, artigos, ofertas}]}`. `precos` são artigos do site; `artigos` só existem no folheto; `ofertas` são os frescos ao kg ligados a um produto do catálogo.
+
+## Artigos do Continente trazidos com o atalho
+
+Coleção `continente` (privada, só no Firestore e no aparelho): documentos `b0` a `b31` com `{artigos: {número: [nome, marca, preço, embalagem, a_peso, endereço, imagem, dia, setor]}}` e `indice` com `{bloco: carimbo}`. Não vão no backup: voltam a trazer-se com o atalho.

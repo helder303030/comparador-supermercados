@@ -4,6 +4,7 @@ import { estado, recalcular } from "./estado.js";
 import { hoje, semAcentos } from "./util.js";
 import { eIlha, naRegiao, artigosDoCodigo, completarEscorrido, lojaDaMarcaPropria, chaveArtigo, comPrecoVisto, eProprio, escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, ofertasDaMarca, completarJuntos, ofertasPorNome, packsDe, podeNaLoja, prepararNomes, tamanhoDoItem, unidadeValida } from "../motor/index.js";
 import { lerOpenFoodFacts } from "./leitura.js";
+import { abrir as abrirContinente, artigosDoAtalho, carimbo } from "./artigos-continente.js";
 
 const BASE = "https://raw.githubusercontent.com/helder303030/comparador-supermercados/precos/";
 const BASE_ARTIGOS = "https://raw.githubusercontent.com/helder303030/comparador-supermercados/codigos/"; // todos os artigos, lidos de noite
@@ -60,6 +61,7 @@ let ligacaoPronta = async () => {};
 /** `esperar`: promessa de que já há ligação aos outros telemóveis, para os ficheiros grandes não a atrasarem. */
 export async function iniciarPrecos(esperar) {
   if (esperar) ligacaoPronta = esperar;
+  await abrirContinente();
   nome.guardada = await guardado("proprias.json", "./");
   usar(await guardado("precos.json"));
   await refrescarPrecos();
@@ -102,12 +104,13 @@ export async function carregarNomes(lojas = ["auchan", "pingo-doce"]) {
 /** Artigos dos corredores (preço de hoje) e, a seguir, os da leitura noturna que lá não estão. */
 export function todosArtigos() {
   carregarRegioes();
-  if (!lidos.todos || lidos.todosDe !== `${regiaoAtual()}|${hoje()}`) {
-    lidos.todosDe = `${regiaoAtual()}|${hoje()}`;
+  const de = `${regiaoAtual()}|${hoje()}|${carimbo}`;
+  if (!lidos.todos || lidos.todosDe !== de) {
+    lidos.todosDe = de;
     const base = lidos.artigos?.artigos ?? [];
     const codigos = new Map(Object.values(nomes).flat().filter((a) => a.codigo).map((a) => [`${a.loja}|${a.id}`, a.codigo]));
     const tem = new Set(base.map((a) => `${a.loja}|${a.id}`));
-    lidos.todos = naRegiao([...base.map((a) => ({ ...a, codigo: codigos.get(`${a.loja}|${a.id}`) ?? null })), ...Object.values(nomes).flat().filter((a) => !tem.has(`${a.loja}|${a.id}`))], lidos.regioes, regiaoAtual(), hoje(), "artigos");
+    lidos.todos = naRegiao([...base.map((a) => ({ ...a, codigo: codigos.get(`${a.loja}|${a.id}`) ?? null })), ...Object.values(nomes).flat().filter((a) => !tem.has(`${a.loja}|${a.id}`)), ...artigosDoAtalho().map((a) => ({ ...a, imagem: imagemSegura(a.imagem) }))], lidos.regioes, regiaoAtual(), hoje(), "artigos");
   }
   return lidos.todos;
 }
@@ -194,7 +197,7 @@ export async function nomeDoCodigo(codigo) {
 export function marcaPropriaDoCodigo(codigo, f) {
   const l = lojaDaMarcaPropria(codigo, f, estado.db.lojas.map((x) => x.id));
   // O Continente só tem os artigos trazidos pelo atalho.
-  return l && { loja: l, artigos: () => artigosDoCodigo(f, l, l === "continente" ? ofertas().filter((o) => o.loja === l && o.nome) : todosArtigos()) };
+  return l && { loja: l, artigos: () => artigosDoCodigo(f, l, l === "continente" ? [...ofertas().filter((o) => o.loja === l && o.nome), ...artigosDoAtalho()] : todosArtigos()) };
 }
 
 /** Ofertas para as contas: as escritas ou corrigidas à mão e as lidas dos sites. */
@@ -234,7 +237,7 @@ export const automaticas = () => { ofertas(); return memoria.autos; };
 // Produtos criados pela pessoa: os artigos encontram-se pelo nome, neste aparelho. O leitor dos sites não sabe quais são.
 const NADA = [];
 const nome = { produtos: null, daLista: null, prontos: null, guardada: null, chave: "", lista: NADA, aPreparar: false, tentou: 0 };
-const assinatura = (ps, marcas) => JSON.stringify([ps.map((p) => [p.id, p.nome, p.variantes, p.metrica, p.categoria, p.artigos_fora, p.artigos_juntos, p.so_juntos]), marcas.map((x) => [x.produto.id, x.marca])]);
+const assinatura = (ps, marcas) => JSON.stringify([ps.map((p) => [p.id, p.nome, p.variantes, p.metrica, p.categoria, p.artigos_fora, p.artigos_juntos, p.so_juntos]), marcas.map((x) => [x.produto.id, x.marca]), ...(carimbo ? [carimbo] : [])]);
 /** Produtos do catálogo em que se escolheu uma marca, no produto ou só na lista. */
 function comMarca() {
   const daLista = estado.lista.flatMap((i) => { const p = estado.db.produtos.find((x) => x.id === i.produto_id); return p && i.so_marca ? [{ produto: p, marca: i.so_marca }] : []; });
@@ -242,7 +245,8 @@ function comMarca() {
 }
 function ofertasProprias() {
   if (!estado) return NADA;
-  const mudou = nome.produtos !== estado.db.produtos || nome.daLista !== estado.lista;
+  if (nome.prontos && nome.carimbo !== carimbo) nome.prontos = todosArtigos();
+  const mudou = nome.produtos !== estado.db.produtos || nome.daLista !== estado.lista || nome.carimbo !== carimbo;
   if (!mudou && (nome.prontos ? nome.gerado : nome.servida) === lidos.gerado && lidos.gerado) return nome.lista;
   const ps = estado.db.produtos.filter((p) => eProprio(p) && p.nome);
   const marcas = comMarca();
@@ -253,7 +257,7 @@ function ofertasProprias() {
     const chave = g && mudou ? assinatura(ps, marcas) : nome.chave;
     if (g && g.chave === chave && g.regiao === (regiaoAtual() ?? null)) {
       if (nome.lista !== g.lista && !nome.prontos) Object.assign(nome, { chave, lista: g.lista });
-      if (!nome.prontos) Object.assign(nome, { produtos: estado.db.produtos, daLista: estado.lista });
+      if (!nome.prontos) Object.assign(nome, { produtos: estado.db.produtos, daLista: estado.lista, carimbo });
       if (g.gerado === lidos.gerado && Date.now() - g.quando < HORAS_NOMES * 36e5 && !eIlha(regiaoAtual())) {
         nome.servida = lidos.gerado;
         return nome.lista;
@@ -261,11 +265,11 @@ function ofertasProprias() {
     }
     prepararProprias();
   }
-  if (nome.prontos && (nome.produtos !== estado.db.produtos || nome.daLista !== estado.lista)) {
-    Object.assign(nome, { produtos: estado.db.produtos, daLista: estado.lista });
+  if (nome.prontos && mudou) {
+    Object.assign(nome, { produtos: estado.db.produtos, daLista: estado.lista, carimbo });
     const chave = assinatura(ps, marcas);
     if (chave !== nome.chave) { Object.assign(nome, { chave, lista: [...ofertasPorNome(completarJuntos(ps, nome.prontos), nome.prontos, lidos.artigos.gerado.slice(0, 10)),
-      ...(marcas.length ? ofertasDaMarca(marcas, nome.prontos, new Map(estado.db.produtos.map((p) => [p.id, p])), lidos.artigos.gerado.slice(0, 10)).map((o) => ({ ...o, automatico: true, da_marca: true })) : [])] }); guardarProprias(); }
+      ...(marcas.length ? ofertasDaMarca(marcas, nome.prontos, new Map(estado.db.produtos.map((p) => [p.id, p])), lidos.artigos.gerado.slice(0, 10)).map((o) => ({ ...o, automatico: true, da_marca: true })) : [])].map((o) => (o.loja === "continente" ? { ...o, avulso: true } : o)) }); guardarProprias(); }
   }
   return nome.lista;
 }
@@ -318,11 +322,14 @@ function artigoMostrado(p, item) {
   return memoria.imagens.mapa.get(`${p.id}|${item?.variante ?? p.variante_padrao ?? ""}`) ?? memoria.imagens.mapa.get(p.id)
     ?? ofertasDoProduto(p.id).find((o) => o.imagem && (o.variante ?? null) === (item?.variante ?? p.variante_padrao ?? null)) ?? null; // só há a do Continente
 }
-/** Artigos do Continente que a pessoa já trouxe, para aparecerem também nas pesquisas. */
+const chaveDoNome = (o) => semAcentos(`${o.nome}|${o.marca ?? ""}|${JSON.stringify(o.embalagem ?? {})}`);
+/** Artigos do Continente que a pessoa já trouxe sem o atalho, para aparecerem também nas pesquisas. */
 export function artigosDoContinente() {
   const feitos = new Map();
+  const noAtalho = new Set(artigosDoAtalho().map(chaveDoNome));
   for (const o of estado.db.ofertas) if (o.loja === "continente" && o.nome && estado.db.produtos.some((p) => p.id === o.produto_id)) {
-    const k = semAcentos(`${o.nome}|${o.marca ?? ""}|${JSON.stringify(o.embalagem ?? {})}`);
+    const k = chaveDoNome(o);
+    if (noAtalho.has(k)) continue; // já vem com todosArtigos()
     if (!(feitos.get(k)?.data >= o.data)) feitos.set(k, { ...o, guardado: true });
   }
   return [...feitos.values()];

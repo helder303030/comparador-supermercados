@@ -30,6 +30,9 @@ let sessao = 0; // invalida respostas de uma ligação anterior
 let desligar = [];
 let remoto = vazio();
 
+/** Para quem guarda outras coisas à parte (artigos do Continente): null se não houver ligação. */
+export const ligacao = () => (ativa ? { fb, bd } : null);
+
 const lerFila = () => JSON.parse(localStorage.getItem(FILA) ?? "[]");
 const porNaFila = (ops) => localStorage.setItem(FILA, JSON.stringify([...lerFila(), ...ops]));
 
