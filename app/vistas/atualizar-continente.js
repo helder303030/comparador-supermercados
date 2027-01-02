@@ -4,7 +4,8 @@ import { estado, chaveItem } from "../estado.js";
 import { abrirDialogo, toast } from "../dialogos.js";
 import { imagemSegura, ofertas } from "../precos.js";
 import { colarContinente, noChrome } from "./continente.js";
-import { PEDIDO_INCOMPLETO, POR_PEDIDO, eProprio, daMarcaDaLoja, escreverPedido, lerPedido, porAtualizar, precoDe } from "../../motor/index.js";
+import { tamanhoDoItem } from "../../motor/escolhas.js";
+import { PEDIDO_INCOMPLETO, POR_PEDIDO, eProprio, daMarcaDaLoja, daMarcaDoProduto, escreverPedido, lerPedido, porAtualizar, precoDe } from "../../motor/index.js";
 
 // Por onde se vai, só neste telemóvel e só hoje: não é uma escolha. O preço guardado, esse, passa para todos.
 const CHAVE = "continente-abertos";
@@ -20,13 +21,28 @@ export function igualNoContinente(p, item) {
   const { volume_l, ...e } = x?.oferta?.embalagem ?? {};
   return x ? { nome: x.nome, tamanho: x.oferta ? tamanho(e.peso_kg ? e : x.oferta.embalagem, x.oferta.a_peso) : "" } : null;
 }
+/** O artigo que se quer, com o nome, a marca e o tamanho que as outras lojas lhe dão; null se serve o mais barato. */
+function artigoCerto(p, item) {
+  const igual = igualNoContinente(p, item);
+  if (igual) return { ...igual, marca: "Continente" };
+  const x = eProprio(p) && daMarcaDoProduto(p, ofertas(), "continente", item);
+  return x ? { nome: x.nome, marca: x.marca, tamanho: tamanhoDoItem(item, p) ? TIPO[tamanhoDoItem(item, p)] : tamanho(x.oferta.embalagem, x.oferta.a_peso) } : null;
+}
+export const TIPO = { solo: "do solo", "ar-livre": "de ar livre", bio: "biológicos", pequena: "em embalagens pequenas, até 33 cl", media: "em embalagens de 50 cl", grande: "em garrafas ou pacotes de 1 L ou mais (ou pack desses), não mais pequenos" };
+/** Os que o ChatGPT disse hoje que o Continente não tem: não se voltam a pedir no mesmo dia. Só neste telemóvel. */
+const NAO_HA = "continente-nao-ha";
+function naoHa() {
+  try { const x = JSON.parse(localStorage.getItem(NAO_HA)); return x?.dia === hoje() && Array.isArray(x.itens) ? x.itens : []; } catch { return []; }
+}
 /** Primeiro os que ainda não se abriram hoje. */
 function fila() {
   const vistos = abertos();
-  return porAtualizar(estado, "continente", hoje()).map((x) => ({ ...x, igual: igualNoContinente(x.produto, x.item), k: chaveItem(x.item), nome: nomeCompleto(x.produto, x.item.variante) }))
+  return porAtualizar(estado, "continente", hoje()).map((x) => ({ ...x, igual: igualNoContinente(x.produto, x.item), nao_ha: naoHa().includes(chaveItem(x.item)), k: chaveItem(x.item), nome: nomeCompleto(x.produto, x.item.variante) }))
     .map((x) => ({ ...x, visto: vistos.indexOf(x.k) })).sort((a, b) => a.visto - b.visto);
 }
-export const quantosFaltam = () => fila().length;
+/** Os que vale a pena pedir agora. */
+const porPedir = (f = fila()) => f.filter((x) => !x.nao_ha);
+export const quantosFaltam = () => porPedir().length;
 /** O que se abriu há pouco e ainda não tem preço de hoje: o que se espera que o atalho traga. */
 export const esperado = () => { const k = abertos().at(-1); return fila().find((x) => x.k === k) ?? null; };
 /** Ainda há algum que hoje não se abriu? */
@@ -53,12 +69,15 @@ export function atualizarContinente(aoMudar = () => {}) {
         const quem = pedidos();
         d.fechar();
         try { localStorage.removeItem(PEDIDO); } catch { /* fica para a próxima */ }
+        const lido = lerPedido(texto, quem);
+        try { if (lido.nao_ha.length) localStorage.setItem(NAO_HA, JSON.stringify({ dia: hoje(), itens: [...new Set([...naoHa(), ...lido.nao_ha.map(chaveItem)])] })); } catch { /* volta-se a pedir */ }
         const seguinte = () => setTimeout(() => atualizarContinente(aoMudar), 300);
-        colarContinente([], () => { aoMudar(); if (haSeguinte()) seguinte(); }, { ...lerPedido(texto, quem), pedidos: quem, texto: "" }, false, { seguinte });
+        colarContinente([], () => { aoMudar(); if (haSeguinte() || porPedir().length) seguinte(); }, { ...lido, pedidos: quem, texto: "" }, false, { seguinte });
       };
       const copiar = async () => {
-        const itens = fila().slice(0, POR_PEDIDO);
-        const texto = escreverPedido(itens);
+        const f = fila();
+        const itens = (porPedir(f).length ? porPedir(f) : f).slice(0, POR_PEDIDO);
+        const texto = escreverPedido(itens.map((x) => ({ ...x, certo: artigoCerto(x.produto, x.item), tipo: TIPO[tamanhoDoItem(x.item, x.produto)] })));
         try { await navigator.clipboard.writeText(texto); } catch { return d.erro("O telemóvel não deixou copiar o pedido."); }
         try { localStorage.setItem(PEDIDO, JSON.stringify({ dia: hoje(), itens: itens.map((x) => ({ produto_id: x.produto.id, variante: x.item.variante ?? null })) })); } catch { /* reconhece-se pelo nome */ }
         itens.forEach((x) => marcar(x.k));
@@ -80,13 +99,15 @@ export function atualizarContinente(aoMudar = () => {}) {
         const f = fila();
         const [x, ...resto] = f;
         primeiro = x;
-        const n = Math.min(f.length, POR_PEDIDO);
+        const pedir = porPedir(f);
+        const sem = f.filter((y) => y.nao_ha);
+        const n = Math.min(pedir.length || f.length, POR_PEDIDO);
         const pedido = pedidos().length > 0;
         form.querySelector("[data-um]").hidden = !x;
         form.querySelector("[data-ia]").innerHTML = !x ? html`<p><b>✓ Está tudo atualizado.</b></p><p class="nota">Os artigos da tua lista já têm preço de hoje no Continente.</p>`
-          : html`<p class="nota">${f.length === 1 ? "Falta 1 artigo" : `Faltam ${f.length} artigos`} da tua lista.${f.length > n ? ` Vão ${n} de cada vez.` : ""}</p>
+          : html`<p class="nota">${!pedir.length ? "Está tudo pedido." : pedir.length === 1 ? "Falta 1 artigo da tua lista." : `Faltam ${pedir.length} artigos da tua lista.`}${sem.length ? ` Não há no Continente: ${sem.map((y) => y.nome).join(", ")}.` : ""}${pedir.length > n ? ` Vão ${n} de cada vez.` : ""}</p>
           <h3>Todos de uma vez, com o ChatGPT</h3>
-          <button type="button" class="btn largo ${pedido ? "" : "principal"}" data-copiar>1. Copiar pedido (${n})</button>
+          <button type="button" class="btn largo ${pedido || !pedir.length ? "" : "principal"}" data-copiar>${pedir.length ? "1. Copiar pedido" : "Perguntar outra vez"} (${n})</button>
           <a class="btn largo" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">2. Abrir o ChatGPT</a>
           <p class="nota">Escreve <b>@</b>, escolhe <b>Continente</b>, cola o pedido e envia. Quando responder, copia a resposta e volta aqui.</p>
           <button type="button" class="btn largo ${pedido ? "principal" : ""}" data-colar-resposta>3. Colar resposta</button>

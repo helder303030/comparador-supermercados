@@ -12,21 +12,28 @@ export const POR_PEDIDO = 30;
 const FORMATO = "número | nome | marca | quantidade da embalagem | preço normal | preço com promoção (ou -) | preço por kg, litro, dose, rolo ou unidade";
 const MEDIDA = { kg: "kg", L: "litro", dose: "dose", rolo: "rolo", un: "unidade" };
 
-/** `itens`: [{ item, produto, oferta, igual }], de `porAtualizar`. `igual`: { nome, tamanho } do artigo da marca de outra loja, para pedir o da marca Continente (experimentado em 02/01/2027). */
+/**
+ * `itens`: [{ item, produto, oferta, certo, tipo }], de `porAtualizar`. `certo`: { nome, tamanho, marca } do artigo que se quer, com o nome que as lojas
+ * lhe dão; sem ele pede-se o mais barato. `tipo`: "em garrafas de 1 L ou mais". Texto experimentado em 02/01/2027: 13 pedidos, 12 com preço e 1 "não há".
+ * O anterior dizia que uma lista incompleta servia e, em 24, desistiu a meio.
+ */
 export function escreverPedido(itens) {
-  const linhas = itens.map(({ item, produto, oferta, igual }, i) => {
-    if (igual) return `${i + 1}. ${[igual.nome, igual.tamanho, "da marca Continente"].filter(Boolean).join(", ")} (o mais parecido em nome e tamanho)${oferta?.nome ? `; inclui também "${oferta.nome}"` : ""}`;
+  const linhas = itens.map(({ item, produto, oferta, certo, tipo }, i) => {
     const marca = marcaDoItem(item, produto);
-    return `${i + 1}. ${[produto.nome, item.variante].filter(Boolean).join(" ")}${marca ? `, só ${marca === "propria" ? "marca Continente" : `da marca ${marca}`}` : ""} (mais baratos por ${MEDIDA[produto.metrica] ?? "unidade"})${oferta?.nome ? `; inclui também "${oferta.nome}"` : ""}`;
+    const oque = certo ? [certo.nome, certo.tamanho, `marca ${certo.marca}`]
+      : [[produto.nome, item.variante].filter(Boolean).join(" "), tipo, marca ? `só marca ${marca === "propria" ? "Continente" : marca}` : "", `o mais barato por ${MEDIDA[produto.metrica] ?? "unidade"}`];
+    return `${i + 1}. ${oque.filter(Boolean).join(", ")}${oferta?.nome ? `; vê também "${oferta.nome}"` : ""}`;
   });
-  return `Vê no Continente o preço de hoje destes ${itens.length === 1 ? "produtos" : `${itens.length} produtos`}.
+  const muitos = itens.length > 4;
+  return `Vê no Continente o preço de hoje ${itens.length === 1 ? "deste produto" : `destes ${itens.length} produtos`}.
 ${linhas.join("\n")}
 
-Como fazer: ${itens.length > 4 ? "trabalha por grupos de 4 números, uns a seguir aos outros, sem parar nem me perguntar nada entre grupos. Para" : "para"} cada número, faz uma pesquisa, escolhe 2 produtos que pareçam os mais baratos e abre os detalhes desses 2 para veres o preço. O preço é o mais importante: não respondas antes de o teres procurado nos detalhes.${itens.length > 4 ? ` Só respondes no fim, com os ${itens.length} juntos.` : ""}
+Como fazer: ${muitos ? "trabalha em grupos de 4 números, sem parar nem me perguntar nada entre grupos. Para" : "para"} cada número faz uma pesquisa própria e abre os detalhes do produto certo para veres o preço. Se a pesquisa não der nada, pesquisa outra vez com menos palavras (por exemplo "macarronete").${muitos ? ` Os últimos números são tão importantes como os primeiros: não respondas enquanto não tiveres pesquisado os ${itens.length}.` : ""}
 
-Regras: não mexas no carrinho. Usa só dados que vieram do Continente e não inventes. Uma lista incompleta serve: se faltar outro dado, põe - nesse campo; se um produto não tiver preço nem nos detalhes, salta-o e responde com os outros. Não preciso de endereços. O preço com promoção é o que se paga na caixa: não contes descontos em saldo no Cartão Continente nem cupões.
-Responde com um único bloco de código, uma linha por produto, sem mais texto, neste formato:
-${FORMATO}`;
+Regras: não mexas no carrinho. Usa só dados que vieram do Continente e não inventes. Não preciso de endereços. O preço com promoção é o que se paga na caixa: não contes saldo no Cartão Continente nem cupões.
+Responde com um único bloco de código, uma linha por número, neste formato:
+${FORMATO}
+Se pesquisaste duas vezes e não existe, escreve: número | não há`;
 }
 /** Para quando o ChatGPT não quis dar a lista ou a deu sem preços. */
 export const PEDIDO_INCOMPLETO = `Faltam os preços. Abre os detalhes dos produtos que encontraste no Continente e diz o preço de cada um, sem inventar. Uma lista incompleta serve: põe - nos outros dados que faltem e salta só os produtos sem preço. Não preciso de endereços.
@@ -40,15 +47,17 @@ const POR = { litro: "l", litros: "l", unidade: "un", unid: "un", doses: "dose",
 const simples = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 /**
- * Resposta → { artigos, fora }. `quem`: os produtos pedidos, pela ordem dos números ([{ produto_id, variante }]).
+ * Resposta → { artigos, fora, nao_ha }. `nao_ha`: dos pedidos, os que o ChatGPT diz que o Continente não tem. `quem`: os produtos pedidos, pela ordem dos números ([{ produto_id, variante }]).
  * Uma resposta sem números também serve: aí os artigos reconhecem-se pelo nome. `fora`: nomes em que o preço, o tamanho e o preço por medida se contradizem.
  */
 export function lerPedido(texto, quem = []) {
   const artigos = [];
   const fora = [];
+  const nao_ha = [];
   for (const linha of String(texto).slice(0, 60000).split(/\r?\n/)) {
     const c = linha.trim().replace(/^\||\|$/g, "").split("|").map((x) => x.replace(/[*`]/g, "").trim());
     const n = /^\d{1,3}\.?$/.test(c[0]) ? parseInt(c.shift(), 10) : null;
+    if (n && quem[n - 1] && /^n[ãa]o (h[áa]|existe)/i.test(c[0] ?? "")) nao_ha.push(quem[n - 1]);
     if (c.length < 6 || !c[0]) continue;
     const [nome, marca, escrita, normal, promocao, medida, link = ""] = c;
     // "420 g (260 g escorrido)" lê-se como nas etiquetas: "420(260) g".
@@ -64,7 +73,7 @@ export function lerPedido(texto, quem = []) {
     artigos.push({ loja: "continente", id, nome: nome.slice(0, 300), marca: /^[-—–]?$/.test(marca) ? "" : marca.slice(0, 100), preco, preco_normal: null, medida: ao_peso ? null : quantidade.slice(0, 100) || null,
       por_medida: ao_peso ? null : por, por_kg: ao_peso, endereco, imagem: null, quem: (n && !DO_CARRINHO.test(link) && quem[n - 1]) || null });
   }
-  return { artigos, fora };
+  return { artigos, fora, nao_ha };
 }
 /** O preço por kg ou litro bate certo com o tamanho escrito (até 4% de diferença ou um cêntimo)? Sem peso nem volume, não se pode dizer. */
 function confere(preco, quantidade, por) {

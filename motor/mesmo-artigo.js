@@ -79,6 +79,7 @@ const mesmoPreco = (a, b) => Math.abs(a.preco_normal / b.preco_normal - 1) <= 0.
 
 /**
  * Quantas palavras que contam ficam sem par, ou null se for outro artigo.
+ * `a_mais`: as que só o segundo tem ("Penne Grande").
  * { sobra, lados: palavras a mais num só lado ou nos dois, leves: diferenças sem importância }
  */
 export function diferencas(a, b) {
@@ -98,7 +99,7 @@ export function diferencas(a, b) {
   const [fx, fy] = [falta(x, y), falta(y, x)];
   const conta = (l) => l.filter((w) => !SEM_PESO.has(w)).length;
   const comuns = x.palavras.filter((w) => !marca.has(w) && y.palavras.some((z) => mesma(w, z))).length;
-  return { sobra: conta(fx) + conta(fy) + numeros, lados: (conta(fx) > 0) + (conta(fy) > 0), leves: fx.length + fy.length, comuns };
+  return { sobra: conta(fx) + conta(fy) + numeros, lados: (conta(fx) > 0) + (conta(fy) > 0), leves: fx.length + fy.length, comuns, a_mais: conta(fy) };
 }
 const serve = (d, a, b) => d && (d.sobra === 0 ? d.comuns > 0 || mesmoPreco(a, b) : d.comuns > 0 && d.sobra === 1 && mesmoPreco(a, b));
 const ordem = (x, y) => x.d.sobra - y.d.sobra || x.d.leves - y.d.leves || y.preco - x.preco;

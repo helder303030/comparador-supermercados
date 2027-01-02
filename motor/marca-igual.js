@@ -98,6 +98,19 @@ export function daMarcaDaLoja(p, ofertas, loja, item = null) {
   return new RegExp(`\\b(pingo doce|auchan)\\b`, "i").test(p.nome) && loja === "continente" && nome ? { nome, oferta: null } : null;
 }
 
+/**
+ * Um produto criado que é de uma marca ("Macarronete milaneza riscado ge"), com o nome que uma loja dá ao artigo: { nome, marca, oferta }, ou null.
+ * Prefere um nome escrito por extenso ("Massa Macarronete Riscado") a um abreviado em maiúsculas.
+ */
+export function daMarcaDoProduto(p, ofertas, loja, item) {
+  const doNome = new Set(palavras(p.nome).map(raiz));
+  const servem = ofertas.filter((o) => o.produto_id === p.id && o.loja !== loja && o.nome && o.marca && !eMarcaPropria(o) && (p.so_juntos || palavras(o.marca).some((w) => w.length > 2 && doNome.has(raiz(w)))));
+  if (!servem.length) return null;
+  const porExtenso = servem.filter((o) => o.nome !== o.nome.toUpperCase());
+  const oferta = escolherVencedor(item, p, porExtenso)?.oferta ?? escolherVencedor(item, p, servem)?.oferta ?? porExtenso[0] ?? servem[0];
+  return { nome: semLoja(oferta.nome), marca: oferta.marca, oferta };
+}
+
 /** O produto criado chama-se como este artigo da loja: "Cebola aos Cubos Congelada Pingo Doce". */
 const nomes = new WeakMap();
 const chave = (t) => [...new Set(palavras(t).filter((x) => !/\d/.test(x)).map(raiz))].sort().join(" ");

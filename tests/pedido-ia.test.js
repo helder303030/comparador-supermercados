@@ -1,19 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PEDIDO_INCOMPLETO, POR_PEDIDO, daMarcaDaLoja, escreverPedido, lerPedido } from "../motor/index.js";
+import { PEDIDO_INCOMPLETO, POR_PEDIDO, daMarcaDaLoja, daMarcaDoProduto, escreverPedido, lerPedido } from "../motor/index.js";
 import { lerConteudo, ofertasDe } from "../motor/ofertas-lidas.js";
 
 test("pedido ao ChatGPT: numerado, com a marca e o artigo que já se conhece", () => {
   const t = escreverPedido([{ item: { variante: "Meio-Gordo" }, produto: { nome: "Leite", metrica: "L" }, oferta: null },
     { item: { variante: null, so_marca: "propria" }, produto: { nome: "Arroz agulha", metrica: "kg" }, oferta: { nome: "Arroz Agulha Continente" } }]);
-  assert.match(t, /1\. Leite Meio-Gordo \(mais baratos por litro\)/);
-  assert.match(t, /2\. Arroz agulha, só marca Continente .*inclui também "Arroz Agulha Continente"/);
+  assert.match(t, /1\. Leite Meio-Gordo, o mais barato por litro/);
+  assert.match(t, /2\. Arroz agulha, só marca Continente, o mais barato por kg; vê também "Arroz Agulha Continente"/);
   assert.match(t, /não mexas no carrinho/);
   assert.match(t, /abre os detalhes/, "sem isto os preços não vêm");
   assert.match(t, /Não preciso de endereços/, "com isto recusou responder");
   assert.doesNotMatch(t, /grupos/);
   const muitos = escreverPedido(Array.from({ length: 12 }, () => ({ item: { variante: null }, produto: { nome: "Mel", metrica: "kg" }, oferta: null })));
-  assert.match(muitos, /destes 12 produtos[^]*grupos de 4 números[^]*com os 12 juntos/);
+  assert.match(muitos, /destes 12 produtos[^]*grupos de 4 números[^]*pesquisado os 12/);
   assert.ok(POR_PEDIDO >= 30, "a lista vai toda de uma vez");
   assert.deepEqual(lerPedido(PEDIDO_INCOMPLETO).artigos, [], "a própria mensagem não se lê como resposta");
   assert.deepEqual(lerPedido(t).artigos, []);
@@ -75,8 +75,8 @@ test("marca de outra loja: pede-se o da marca Continente, e a resposta verdadeir
   assert.equal(daMarcaDaLoja(feijao, [], "continente").nome, "Feijão Encarnado em Lata", "sem os artigos ainda prontos");
   assert.equal(daMarcaDaLoja(p("a", "Azeite As Nossas Planícies", { so_juntos: true, artigos_juntos: ["pingo-doce|1"] }), [o("a", "Azeite Virgem Extra As Nossas Planícies", {})], "continente").nome, "Azeite Virgem Extra");
   assert.equal(daMarcaDaLoja(p("c", "Conchas Milaneza"), [{ ...o("c", "Massa Conchas", {}), marca: "Milaneza" }], "continente"), null);
-  const t = escreverPedido([{ item: { variante: null }, produto: feijao, oferta: null, igual: { nome: "Feijão Encarnado em Lata", tamanho: "260 g" } }]);
-  assert.match(t, /1\. Feijão Encarnado em Lata, 260 g, da marca Continente/);
+  const t = escreverPedido([{ item: { variante: null }, produto: feijao, oferta: null, certo: { nome: "Feijão Encarnado em Lata", tamanho: "260 g", marca: "Continente" } }]);
+  assert.match(t, /1\. Feijão Encarnado em Lata, 260 g, marca Continente/);
   assert.doesNotMatch(t, /Pingo Doce/);
   const quem = [{ produto_id: "f", variante: null }, { produto_id: "x", variante: null }, { produto_id: "t", variante: null }];
   const { artigos, fora } = lerPedido(`1 | Feijão Encarnado Cozido Continente | Continente | 420 g (260 g escorrido) | 0,84 € | - | 3,23 €/kg
@@ -94,4 +94,31 @@ test("resposta verdadeira de 24 artigos em que o ChatGPT desistiu a meio", () =>
 17 | - | - | - | - | - | -`, []);
   assert.deepEqual(fora, []);
   assert.deepEqual(artigos.map((a) => lerConteudo(a).embalagem), [{ volume_l: 0.5 }, { peso_kg: 0.42, peso_escorrido_kg: 0.26 }, { unidades: 68 }]);
+});
+test("resposta verdadeira de 13 artigos: 'não há', nomes certos e massa diferente", async () => {
+  const quem = Array.from({ length: 13 }, (_, i) => ({ produto_id: `p${i + 1}`, variante: null }));
+  const { artigos, fora, nao_ha } = lerPedido(`1 | Café Solúvel Delta | Delta | 100 g | - | 3,59 € | 35,90 €/kg
+2 | não há
+3 | Refrigerante com Gás Cola Zero | Coca-Cola | 4 x 1 L | - | 5,40 € | 1,35 €/l
+4 | Massa Macarronete Penne Grande Riscado | Milaneza | 500 g | - | 1,03 € | 2,06 €/kg
+5 | Massa de Pimentão sem Glúten | Continente | 200 g | - | 0,85 € | 4,25 €/kg
+6 | Massa Esparguete | Continente | 500 g | - | 0,69 € | 1,38 €/kg
+7 | Massinha Letras | Continente | 250 g | - | 0,54 € | 2,16 €/kg
+8 | Massa Laços Farfalle | Milaneza | 500 g | - | 1,09 € | 2,18 €/kg
+9 | Polpa de Tomate com Cebola e Alho | Continente | 500 g | - | 1,39 € | 2,78 €/kg
+10 | Queijo Fundido para Barrar ERU Queru | ERU Queru | 200 g | - | 2,39 € | 11,95 €/kg
+11 | Queijo Fundido Light Palitos | A Vaca que ri | 140 g | - | 1,99 € | 14,21 €/kg
+12 | Pão de Forma sem Côdea | Continente | 450 g | - | 1,29 € | 2,87 €/kg
+13 | Azeite Virgem Extra | Continente | 75 cl | 4,69 € | 3,45 € | 4,60 €/l`, quem);
+  assert.equal(artigos.length, 12);
+  assert.deepEqual(fora, []);
+  assert.deepEqual(nao_ha, [quem[1]]);
+  const { diferencas } = await import("../motor/mesmo-artigo.js");
+  const m = (nome) => ({ nome, marca: "Milaneza", preco_normal: 1.09, embalagem: { peso_kg: 0.5 } });
+  assert.equal(diferencas(m("Massa Macarronete Riscado"), m("Massa Macarronete Penne Grande Riscado")).a_mais, 2);
+  assert.equal(diferencas(m("MASSA MILANEZA LAÇOS FARFALLE 500G"), m("Massa Laços Farfalle")).a_mais, 0);
+  const p = { id: "x", nome: "Macarronete milaneza riscado ge", metrica: "kg", variantes: [] };
+  const o = (loja, nome) => ({ id: loja, loja, produto_id: "x", variante: null, nome, marca: "Milaneza", preco_normal: 1, embalagem: { peso_kg: 0.5 } });
+  const c = daMarcaDoProduto(p, [o("auchan", "MACARRONETE MILANEZA RISCADO GE 500G"), o("pingo-doce", "Massa Macarronete Riscado")], "continente", { produto_id: "x", variante: null, quantidade: 0.5, unidade: "kg" });
+  assert.deepEqual([c.nome, c.marca], ["Massa Macarronete Riscado", "Milaneza"]);
 });

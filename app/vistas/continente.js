@@ -5,9 +5,10 @@ import { estado, alterar, gravarOferta, produto } from "../estado.js";
 import { abrirDialogo, toast } from "../dialogos.js";
 import { criarArtigo, criarOfertas, lerConteudo, lerTextoContinente, ofertasDe, precoUnitario } from "../../motor/ofertas-lidas.js";
 import { chaveProduto, eProprio, escolherVencedor, ofertasPorNome, precoDe } from "../../motor/index.js";
+import { diferencas } from "../../motor/mesmo-artigo.js";
 import { semPreferencia } from "../../motor/escolhas.js";
 import { favoritos } from "../listas.js";
-import { imagemSegura } from "../precos.js";
+import { imagemSegura, ofertasDoProduto } from "../precos.js";
 import { atalho } from "../atalho-continente.js";
 import { afinidade } from "../leitura.js";
 
@@ -54,7 +55,10 @@ function reconhecidos(artigos) {
     // "Box Fraldas Premium T3", da marca Rascals, é o "Fraldas Bebé T3 Big Pack Rascals": a marca vem à parte do nome.
     const mesmaMarca = proprio && a.marca && semAcentos(proprio).includes(semAcentos(a.marca));
     const doPar = proprio && afinidade(`${a.nome} ${mesmaMarca ? a.marca : ""}`, proprio, proprio) >= (mesmaMarca ? 0.35 : 0.5);
-    const duvida = !!a.duvida || !doPar && ofertas.length > 0 && peloNome.length > 0 && !peloNome.some((o) => o.produto_id === a.quem.produto_id && o.variante === ofertas[0].variante);
+    // "Macarronete Penne Grande Riscado" não é o "Macarronete Riscado": tem palavras que as outras lojas não dão ao artigo.
+    const conhecidas = proprio ? ofertasDoProduto(a.quem.produto_id).filter((o) => o.loja !== "continente" && o.nome).map((o) => diferencas(o, { nome: a.nome, marca: a.marca, embalagem: ofertas[0].embalagem, preco_normal: a.preco })).filter(Boolean) : [];
+    const outro = conhecidas.length > 0 && conhecidas.every((d) => d.a_mais >= 2);
+    const duvida = !!a.duvida || outro || !doPar && ofertas.length > 0 && peloNome.length > 0 && !peloNome.some((o) => o.produto_id === a.quem.produto_id && o.variante === ofertas[0].variante);
     if (!ofertas.length) ofertas = peloNome;
     const pronto = !ofertas.length && proprios.length && criarArtigo(a);
     if (pronto) ofertas = ofertasPorNome(proprios, [pronto], hoje()).map(({ automatico, por_nome, ...o }) => o);
@@ -104,6 +108,8 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
         opcoes.sort((a, b) => eAlvo(b) - eAlvo(a));
         const faltaAlvo = !!alvo && !ofertas.some(eAlvo);
         const semResposta = (recebido?.pedidos ?? []).filter((x) => !ofertas.some((o) => o.produto_id === x.produto_id && (o.variante ?? null) === (x.variante ?? null)) && produto(x.produto_id));
+        const semHaver = (recebido?.nao_ha ?? []).filter((x) => semResposta.includes(x));
+        for (const x of semHaver) semResposta.splice(semResposta.indexOf(x), 1);
         const naLista = (o) => estado.lista.some((i) => i.produto_id === o.produto_id && (i.variante ?? null) === o.variante);
         ofertas.sort((a, b) => eAlvo(b) - eAlvo(a) || naLista(b) - naLista(a));
         const mini = (x) => (imagemSegura(x.imagem) ? html`<img class="mini" src="${x.imagem}" alt="" referrerpolicy="no-referrer">` : "");
@@ -111,6 +117,7 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
           ${recebido?.notas ?? ""}
           ${recebido?.pedidos ? html`<p class="nota">O ChatGPT pode enganar-se: compara um ou dois com o site.</p>` : ""}
           ${recebido?.fora?.length ? html`<p class="alerta">Ficaram de fora por as contas não baterem certo: ${recebido.fora.join(", ")}.</p>` : ""}
+          ${semHaver.length ? html`<p class="nota"><b>Não há no Continente:</b> ${semHaver.map((x) => nomeCompleto(produto(x.produto_id), x.variante)).join(", ")}.</p>` : ""}
           ${semResposta.length ? html`<p class="alerta"><b>O ChatGPT não respondeu a ${semResposta.length}</b>: ${semResposta.map((x) => nomeCompleto(produto(x.produto_id), x.variante)).join(", ")}. Guarda estes preços e pede outra vez: o pedido seguinte leva só os que faltam.</p>` : ""}
           ${ofertas.map((o, i) => {
             const p = produto(o.produto_id);
