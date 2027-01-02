@@ -87,3 +87,19 @@ test("marca própria: o equivalente da marca da outra loja conta; o que for dife
   assert.equal(ofertasPorNome(polpa, l, "2027-01-02").find((o) => o.loja === "auchan").embalagem.volume_l, 0.5);
   assert.deepEqual(completarJuntos([p("x", { artigos_juntos: ["pingo-doce|7"], artigos_fora: ["auchan|7"] })], l)[0].artigos_juntos, ["pingo-doce|7"]);
 });
+
+test("um artigo retirado, ou que saiu do site, não impede de encontrar o certo", () => {
+  const e = (peso_kg, peso_escorrido_kg) => ({ peso_kg, ...(peso_escorrido_kg && { peso_escorrido_kg }) });
+  const l = [
+    { loja: "pingo-doce", id: "1", nome: "Feijão Encarnado em Lata", marca: "Pingo Doce", preco_normal: 0.84, embalagem: e(0.26), url: "" },
+    { loja: "auchan", id: "2", nome: "FEIJÃO ENCARNADO AUCHAN FRASCO 540(400)G", marca: "AUCHAN", preco_normal: 0.85, embalagem: e(0.54, 0.4), url: "" },
+    { loja: "auchan", id: "3", nome: "FEIJÃO ENCARNADO AUCHAN COZIDO 420(260)G", marca: "AUCHAN", preco_normal: 0.84, embalagem: e(0.42, 0.26), url: "" },
+  ];
+  const juntos = (mais) => completarJuntos([{ id: "p", nome: "x", ...mais }], l)[0].artigos_juntos;
+  assert.ok(juntos({ artigos_juntos: ["pingo-doce|1", "auchan|2"], artigos_fora: ["auchan|2"] }).includes("auchan|3"));
+  assert.ok(juntos({ artigos_juntos: ["auchan|2", "pingo-doce|1"], artigos_fora: ["auchan|2"] }).includes("auchan|3"));
+  assert.ok(juntos({ artigos_juntos: ["pingo-doce|1", "auchan|999"] }).includes("auchan|3"));
+  // O que ainda serve fica, e o que a pessoa disse que não é não volta.
+  assert.ok(!juntos({ artigos_juntos: ["pingo-doce|1", "auchan|2"] }).includes("auchan|3"));
+  assert.ok(!juntos({ artigos_juntos: ["pingo-doce|1"], artigos_fora: ["auchan|3"] }).includes("auchan|3"));
+});

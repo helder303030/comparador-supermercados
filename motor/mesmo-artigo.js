@@ -152,14 +152,17 @@ export function completarJuntos(produtos, artigos) {
 }
 function juntar(produtos, artigos) {
   const numero = (a) => `${a.loja}|${a.id}`;
-  const procurados = new Set(produtos.flatMap((p) => p.artigos_juntos?.[0] ?? []));
+  const validos = (p) => (p.artigos_juntos ?? []).filter((n) => !p.artigos_fora?.includes(n));
+  const procurados = new Set(produtos.flatMap(validos));
   // Os criados só com o nome do artigo de uma loja ("Conchas milaneza") também têm de onde partir.
-  const nomes = produtos.filter((p) => !p.artigos_juntos?.length && palavras(p.nome).length > 1).map((p) => [p.id, new RegExp(`^${limpo(p.nome).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}( [\\d(].*)?$`)]);
+  const nomes = produtos.filter((p) => !validos(p).length && palavras(p.nome).length > 1).map((p) => [p.id, new RegExp(`^${limpo(p.nome).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}( [\\d(].*)?$`)]);
   if (!procurados.size && !nomes.length) return produtos;
-  const proprios = produtos.filter((p) => !p.artigos_juntos?.length && palavras(p.nome).length > 1);
+  const proprios = produtos.filter((p) => !validos(p).length && palavras(p.nome).length > 1);
   const bases = new Map();
   const porNome = new Map();
+  const comArtigos = new Set();
   for (const a of artigos) {
+    comArtigos.add(a.loja);
     if (procurados.has(numero(a))) bases.set(numero(a), a);
     if (nomes.length && eDaLoja(a)) {
       for (const p of proprios) if (mesmoNome(p.nome, a)) porNome.set(p.id, [...(porNome.get(p.id) ?? []), a]);
@@ -170,9 +173,12 @@ function juntar(produtos, artigos) {
   }
   return produtos.map((p) => {
     // Com o mesmo nome em vários tamanhos, cada um procura o seu par.
-    const de = p.artigos_juntos?.length ? [bases.get(p.artigos_juntos[0])].filter(Boolean) : porNome.get(p.id) ?? [];
+    const valem = validos(p);
+    const base = valem.map((n) => bases.get(n)).find(Boolean);
+    const de = valem.length ? [base].filter(Boolean) : porNome.get(p.id) ?? [];
     if (!de.length || de.length > 6) return p;
-    const ja = new Set((p.artigos_juntos ?? []).map((n) => n.split("|")[0]));
+    // Um artigo que a pessoa retirou, ou que saiu do site, não ocupa o lugar do certo. Do Continente não se sabe: não há lista.
+    const ja = new Set(valem.filter((n) => bases.has(n) || !comArtigos.has(n.split("|")[0])).map((n) => n.split("|")[0]));
     const fora = new Set(p.artigos_fora ?? []);
     const novos = new Set(de.flatMap((a) => Object.values((eDaLoja(a) ? marcaIgual : mesmoArtigo)(a, artigos, { lojas: (l) => !ja.has(l), fora })).map(numero)));
     return novos.size ? { ...p, artigos_juntos: [...(p.artigos_juntos ?? []), ...novos] } : p;

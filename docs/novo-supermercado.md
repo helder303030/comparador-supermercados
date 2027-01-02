@@ -108,6 +108,8 @@ Se o site publicar códigos de barras, os ficheiros `ean/` só têm hoje o Aucha
 | Página que não abria em iPhones antigos | nada de `(?<!` nem `(?<=`; iOS a partir do 15.4 |
 | Preços que só mudavam num telemóvel | tudo passa por `alterar()` e pelo Firestore |
 | "Sem preço" num artigo que a loja tem com o nome trocado (massas, barras, queijo) | `mesmo-artigo.js`; medir em todos os artigos de marca, não só nos da lista |
+| Artigo retirado com "Não é este", ou que saiu do site, impedia a procura do certo nessa loja | `completarJuntos` só conta os que ainda valem |
+| Bolachas normais comparadas com as sem glúten | "gluten" e "sem-acucar" na exclusão da regra |
 
 ## 5. Ordem do trabalho
 
