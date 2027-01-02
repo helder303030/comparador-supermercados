@@ -1,5 +1,5 @@
 import { linhaNaHora, naHoraLigado } from "../na-hora.js";
-import { html, descricao, euro, numero, nomeCompleto, dataPt, dataHora, urlSegura } from "../util.js";
+import { html, descricao, euro, numero, nomeCompleto, dataPt, dataHora, urlSegura, textoPorque, NOME_UNIDADE } from "../util.js";
 import { estado, alterar, loja, produto } from "../estado.js";
 import { calculo } from "../calculo.js";
 import { lidos, ofertaPorId } from "../precos.js";
@@ -11,6 +11,7 @@ import { carrinhoContinente, listaParaOCarrinho } from "./carrinho-continente.js
 import { etiquetaOnde } from "./onde.js";
 import { avisoDaRegiao } from "./folhetos.js";
 import { planoPagamento } from "./cartoes.js";
+import { porqueGanha } from "../../motor/index.js";
 import { podeDividir } from "./lojas.js";
 import { faixaTrocar } from "./listas.js";
 
@@ -87,11 +88,15 @@ function melhorPoupanca(r, ui) {
       const d = a.melhorComDescontos;
       // A verde, o mais barato dos dois; nenhum se só há uma loja ou se custa o mesmo em todo o lado.
       const ganha = (x, y) => a.opcoes.length > 1 && x <= y + 0.0005 && !(iguais(a, "valor") && iguais(a, "com_descontos") && Math.abs(x - y) < 0.0005);
+      const nome = (l) => loja(l).nome;
+      const pq = porqueGanha(a);
+      const pqd = porqueGanha(a, "com_descontos", "total_com_descontos");
+      const porques = [pq && textoPorque(pq, nome), pqd && pqd.loja !== pq?.loja && `Com os teus descontos: ${textoPorque(pqd, nome)}`].filter(Boolean);
       const verde = (sim) => (sim ? "ganhou" : "");
       return html`<li class="poupar"><b>${nomeItem(a)}</b>
         <div class="escolhas"><div class="${verde(ganha(a.melhor.valor, d.com_descontos))}"><small>Melhor preço</small><span class="${iguais(a, "valor") ? "" : `loja ${a.melhor.loja}`}">${onde(a, a.melhor, "valor")}</span><strong>${texto(a.melhor.valor, a.metrica)}</strong></div>
           <div class="${verde(ganha(d.com_descontos, a.melhor.valor))}"><small>Com os teus descontos</small><span class="${iguais(a, "com_descontos") ? "" : `loja ${d.loja}`}">${onde(a, d, "com_descontos")}</span><strong>${texto(d.com_descontos, a.metrica)}</strong></div></div>
-        ${a.opcoes.length > 1 ? html`<small>${a.opcoes.map((o) => `${loja(o.loja).nome}: ${euro(o.total)}${o.com_descontos < o.valor * 0.999 ? `, com descontos fica a ${euro(o.total_com_descontos)}` : ""}`).join(" · ")}</small>` : html`<small>${etiquetaOnde(produto(a.produto_id), estado.lista.find((i) => i.produto_id === a.produto_id && (i.variante ?? null) === a.variante)) || `Só há preço no ${loja(a.melhor.loja).nome}`}.</small>`}</li>`;
+        ${a.opcoes.length > 1 ? html`<small>${a.opcoes.map((o) => `${loja(o.loja).nome}: ${euro(o.total)}${o.com_descontos < o.valor * 0.999 ? `, com descontos fica a ${euro(o.total_com_descontos)}` : ""}`).join(" · ")}</small>` : html`<small>${etiquetaOnde(produto(a.produto_id), estado.lista.find((i) => i.produto_id === a.produto_id && (i.variante ?? null) === a.variante)) || `Só há preço no ${loja(a.melhor.loja).nome}`}.</small>`}${porques.map((t) => html`<small class="porque">${t}</small>`)}</li>`;
     })}</ul>
     ${comDesconto.length ? porChegar.map((x) => html`<p class="alerta">O desconto do ${loja(x.l).nome} só fica assim se chegares a ${euro(x.compras)} de compras lá. Esta lista tem ${euro(x.tem)}.</p>`) : html`<p class="nota">Nenhum dos descontos ligados mexe nestes artigos. Liga as promoções de hoje em Descontos.</p>`}
     </details></section>`;
@@ -104,13 +109,16 @@ function quantoSai(r) {
   if (opcoes.length < 2) return "";
   const bonus = opcoes.some((o) => Math.abs(o.com_bonus - o.valor_caixa) >= 0.005);
   const n = (x) => `${x} ${x === 1 ? "artigo" : "artigos"}`;
+  // Uma loja pode custar mais por lá se trazer mais quantidade: diz-se em que artigos, para o total não enganar.
+  const trazMais = (l) => (r.por_artigo ?? []).flatMap((a) => { const j = porqueGanha(a); return j?.metrica && j.loja === l && !sem_par.some((x) => x.produto_id === a.produto_id && x.variante === a.variante) ? [`${nomeItem(a)} (${numero(j.traz)} ${NOME_UNIDADE[j.metrica]} em vez de ${numero(j.outra.traz)})`] : []; });
+  const nota = (l) => { const t = trazMais(l); return t.length ? html`<small class="porque">Aqui trazes mais, e sai mais barato pela quantidade: ${t.slice(0, 3).join("; ")}${t.length > 3 ? ` e mais ${t.length - 3}` : ""}.</small>` : ""; };
   const naCaixa = (d) => (Math.abs(d) < 0.005 ? "o mesmo" : `${d > 0 ? "mais" : "menos"} ${euro(Math.abs(d))}`);
   const falta = (x) => [[true, "esgotado"], [false, "não encontrei"]].flatMap(([e, t]) => { const l = x.falta.filter((y) => y.esgotado === e); return l.length ? [`${t} no ${l.map((y) => loja(y.loja).nome).join(" nem no ")}`] : []; }).join(", ");
   return html`<section class="cartao"><h2>Quanto sai em cada opção</h2>
     <p class="nota">${artigos === 1 ? "O mesmo artigo em todos." : `Os mesmos ${artigos} artigos em todos, para ser justo.`}${bonus ? " O valor grande é o que pagas na caixa; a ordem já conta com os teus descontos." : ""}</p><ul class="opcoes">
     ${opcoes.map((o, i) => html`<li class="linha"><span><b>${o.loja ? `Tudo no ${loja(o.loja).nome}` : "Dividir pelo mais barato"}</b>
         ${o.partes.length > 1 ? o.partes.map((x) => html`<small>${loja(x.loja).nome}: ${euro(x.valor_caixa)} (${n(x.artigos)})</small>`) : ""}
-        ${bonus ? html`<small>Com os teus descontos: ${euro(o.com_bonus)}${i && o.mais >= 0.01 ? ` (mais ${euro(o.mais)})` : ""}</small>` : ""}</span>
+        ${bonus ? html`<small>Com os teus descontos: ${euro(o.com_bonus)}${i && o.mais >= 0.01 ? ` (mais ${euro(o.mais)})` : ""}</small>` : ""}${o.loja ? nota(o.loja) : ""}</span>
       <b>${euro(o.valor_caixa)}<small class="${i ? "a-mais" : "melhor-opcao"}">${i ? naCaixa(o.valor_caixa - opcoes[0].valor_caixa) : "o mais barato"}</small></b></li>`)}</ul>
     ${sem_par.length ? html`<div class="alerta"><b>${sem_par.length === 1 ? "1 artigo não conta aqui" : `${sem_par.length} artigos não contam aqui`}, porque não há em todos:</b>
       <ul class="sem-par">${sem_par.map((x) => html`<li>${nomeItem(x)}: ${falta(x)} (${x.ha.map((y) => `${loja(y.loja).nome}, ${euro(y.valor)}`).join("; ")})</li>`)}</ul></div>` : ""}

@@ -1,6 +1,6 @@
 // Os ficheiros da app saem do telemóvel: pedi-los todos à internet a cada abertura demorava segundos.
 // Uma versão nova traz outro CACHE, descarrega-se inteira e a app recomeça com ela (app/versao.js). O resto: rede primeiro.
-const CACHE = "comparador-v94";
+const CACHE = "comparador-v95";
 const BASE = ["./", "manifest.webmanifest", "data/db.json", "app/estilo.css", "app/compat.js", "app/main.js", "app/estado.js", "app/sincronizacao.js",
   "app/nuvem.js", "app/vendor/firebase.min.js", "firebase-config.js",
   "app/util.js", "app/versao.js", "app/precos.js", "app/na-hora.js", "app/atalho-continente.js", "motor/na-hora.js", "motor/regioes.js", "app/leitura-artigos.js", "app/vistas/procurar.js", "app/vistas/sites.js", "app/vistas/folhetos.js", "app/vistas/continente.js", "app/vistas/onde.js", "app/avisos.js", "motor/escolhas.js", "motor/packs.js", "motor/nas-lojas.js", "app/vistas/nas-lojas.js", "motor/meta.js", "app/vistas/meta.js", "motor/marca-propria.js", "motor/historia.js", "motor/espera.js", "motor/regras.js", "motor/ofertas-lidas.js", "motor/procura.js", "motor/equivalentes.js", "motor/mesmo-artigo.js", "motor/marca-igual.js", "app/vistas/este-artigo.js", "app/leitura.js", "app/ficheiro.js", "app/fatura.js", "app/vistas/faturas.js", "app/dialogos.js", "app/calculo.js", "app/calculo.worker.js",

@@ -208,9 +208,24 @@ export function pouparPorArtigo(db, orcamento, itens, { hoje }) {
     const opcoes = linhas.map(({ loja, x }) => {
       const t = taxa(loja, excluido);
       const valor = mesma ? x.precos_unitarios[metrica] : x.valor;
-      return { loja, oferta_id: x.oferta_id, nome: x.nome || x.marca || "", valor, com_descontos: valor * t.taxa, compras: t.compras, total: x.valor, total_com_descontos: x.valor * t.taxa };
+      // Já sem o cupão deste produto ou marca e sem o saldo em cartão que ele dá.
+      const fica = x.precos_unitarios[x.metrica] * x.traz || x.valor;
+      return { fica, loja, oferta_id: x.oferta_id, nome: x.nome || x.marca || "", valor, com_descontos: valor * t.taxa, compras: t.compras, traz: x.traz, total: x.valor, total_com_descontos: fica * t.taxa };
     });
     const menor = (k) => opcoes.reduce((a, b) => (b[k] < a[k] - 1e-9 ? b : a));
     return [{ produto_id: item.produto_id, variante: item.variante ?? null, metrica: mesma ? metrica : null, opcoes, melhor: menor("valor"), melhorComDescontos: menor("com_descontos") }];
   });
+}
+
+/**
+ * Porque ganha um artigo que custa mais na etiqueta: traz mais, e cada litro, kg, dose… sai mais barato; ou tem um cupão ou saldo em cartão (`fica`). null se não for o caso.
+ * `opcoes` e `metrica` de `pouparPorArtigo`; `k` e `t`: "valor" e "total", ou os mesmos com descontos.
+ */
+export function porqueGanha({ opcoes, metrica }, k = "valor", t = "total") {
+  if (!metrica || opcoes.length < 2) return null;
+  const a = opcoes.reduce((x, y) => (y[k] < x[k] - 1e-9 ? y : x));
+  const b = opcoes.filter((x) => x !== a && x[t] < a[t] - 0.005 && x.traz > 0 && a.traz > x.traz * 1.005 && x[k] > a[k] * 1.0005).sort((x, y) => x[t] - y[t])[0];
+  if (b) return { metrica, loja: a.loja, mais: Math.round((a[t] - b[t]) * 100) / 100, traz: a.traz, cada: a[k], outra: { loja: b.loja, traz: b.traz, cada: b[k] } };
+  const c = opcoes.filter((x) => x !== a && x[t] < a[t] - 0.005 && x[k] > a[k] * 1.0005).sort((x, y) => x[t] - y[t])[0];
+  return c && t === "total" && a.fica < a.total - 0.005 ? { loja: a.loja, total: a.total, fica: a.fica, outra: { loja: c.loja, total: c.total } } : null;
 }

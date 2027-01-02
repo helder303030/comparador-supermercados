@@ -324,6 +324,18 @@ export function ilusaoEntreLojas(linhas, nomeLoja) {
   return avisos;
 }
 
+/** Na mesma loja: o escolhido custa mais na etiqueta, mas traz mais e sai mais barato pela medida. */
+function notaPagaMais(vencedor, servem) {
+  const m = vencedor.metrica;
+  const traz = (l) => l.embalagens * conteudo(l.oferta, m, l.produto);
+  const b = vencedor.oferta.a_peso ? null : servem.filter((l) => !l.oferta.a_peso && l.metrica === m && l.valor < vencedor.valor - 4 && traz(vencedor) > traz(l) * 1.005).sort((x, y) => x.valor - y.valor)[0];
+  if (!b) return null;
+  const casas = vencedor.preco_comparacao < 1 ? 3 : 2;
+  const q = (l) => `${String(Math.round(traz(l) * 1000) / 1000).replace(".", ",")} ${PLURAL[m]}`;
+  return { tipo: "porque", produto_id: vencedor.produto.id, oferta_id: vencedor.oferta.id,
+    mensagem: `Porquê este? Pagas mais ${numeroPt(euros(vencedor.valor - b.valor))} €, mas trazes ${q(vencedor)} em vez de ${q(b)}. Cada ${NOME_UNIDADE[m]} sai a ${numeroPt(vencedor.preco_comparacao, casas)} € em vez de ${numeroPt(b.preco_comparacao, casas)} €.` };
+}
+
 const porPreco = (a, b) => a.preco_comparacao - b.preco_comparacao || a.valor - b.valor;
 /**
  * Vencedor por preço unitário real, entre as embalagens que servem a quantidade pedida. Uma maior
@@ -346,7 +358,7 @@ export function escolherVencedor(item, produto, ofertas, cupoes = []) {
   const pedido = servem.sort(porPreco)[0];
   const vencedor = candidatas.filter((l) => l.valor <= pedido.valor).sort(porPreco)[0];
   const notas = [oportunidade(item, produto, vencedor, servem, cupoes), notaFormatoMaior(vencedor, candidatas),
-    notaIlusao(vencedor, candidatas, linhas), notaPoupancaEnganosa(vencedor, candidatas), certas.length ? notaOutroTamanho(vencedor, outras) : { tipo: "so_outro_tamanho", produto_id: produto.id, oferta_id: vencedor.oferta.id,
+    notaIlusao(vencedor, candidatas, linhas), notaPoupancaEnganosa(vencedor, candidatas), notaPagaMais(vencedor, servem), certas.length ? notaOutroTamanho(vencedor, outras) : { tipo: "so_outro_tamanho", produto_id: produto.id, oferta_id: vencedor.oferta.id,
       mensagem: `Aqui conta o de ${escreverTamanho(tamanhoDe(vencedor.oferta, lerPack(item.unidade).metrica), lerPack(item.unidade).metrica)}, comparado por ${NOME_UNIDADE[lerPack(item.unidade).metrica]}: não há preço do tamanho que pediste (${escreverTamanho(lerPack(item.unidade), lerPack(item.unidade).metrica)}).` }].filter(Boolean);
   return notas.length ? { ...vencedor, avisos: [...vencedor.avisos, ...notas] } : vencedor;
 }

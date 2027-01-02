@@ -1,5 +1,5 @@
 import { cent, chaveProduto, euros, numeroPt, soma } from "./util.js";
-import { criarLinha, escolherVencedor, ilusaoEntreLojas, textoPrecoUnitario } from "./ofertas.js";
+import { conteudo, criarLinha, escolherVencedor, ilusaoEntreLojas, textoPrecoUnitario } from "./ofertas.js";
 import { cupaoValido, custoPor, otimizarDescontos } from "./descontos.js";
 import { carteira, pagarCom } from "./cartoes.js";
 import { lojasDoItem, podeNaLoja, semPreferencia } from "./escolhas.js";
@@ -163,6 +163,7 @@ function apresentar(r, entreLojas = new Map(), divisao = false, patamar = []) {
       oferta_id: l.oferta.id, nome: l.oferta.nome, marca: l.oferta.marca ?? null,
       embalagens: l.embalagens, valor: euros(l.valor), metrica: l.metrica,
       precos_unitarios: l.precos_unitarios, texto_preco_unitario: textoPrecoUnitario(l),
+      traz: Math.round(l.embalagens * (conteudo(l.oferta, l.metrica, l.produto) ?? 0) * 1000) / 1000,
     })),
     taloes: r.taloes.map((t, i) => {
       const artigos = new Map();

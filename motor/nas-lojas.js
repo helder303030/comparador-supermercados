@@ -1,6 +1,6 @@
 // Um só artigo da lista em cada loja, para já se ter uma noção de onde é mais barato. A decisão final é do orçamento.
 import { calcularLoja } from "./orcamento.js";
-import { pouparPorArtigo } from "./procura.js";
+import { porqueGanha, pouparPorArtigo } from "./procura.js";
 import { conteudo } from "./ofertas.js";
 import { semPreferencia } from "./escolhas.js";
 
@@ -18,7 +18,7 @@ export function nasLojas(db, pedido, { hoje }) {
   const calculadas = lojas.map((loja) => ({ loja, linhas: calcularLoja(meu, loja, [item], { hoje }).linhas }));
   const faltam = calculadas.filter((l) => !l.linhas.length).map((l) => l.loja);
   const [r] = pouparPorArtigo(meu, { lojas: calculadas }, [item], { hoje });
-  if (!r) return { opcoes: [], melhor: null, por_medida: false, faltam };
+  if (!r) return { opcoes: [], melhor: null, por_medida: false, porque: null, faltam };
   const opcoes = r.opcoes.map((o) => {
     const x = calculadas.find((l) => l.loja === o.loja).linhas[0];
     const of = meu.ofertas.find((y) => y.id === o.oferta_id);
@@ -27,5 +27,5 @@ export function nasLojas(db, pedido, { hoje }) {
   }).sort((a, b) => a.valor - b.valor || a.total - b.total);
   const [a, b] = opcoes;
   const melhor = b && b.valor - a.valor > 0.0005 * a.valor ? a.loja : null;
-  return { opcoes, melhor, por_medida: !!melhor && opcoes.some((o) => o !== a && o.total < a.total + 0.005), faltam };
+  return { opcoes, melhor, por_medida: !!melhor && opcoes.some((o) => o !== a && o.total < a.total + 0.005), porque: melhor ? porqueGanha(r) : null, faltam };
 }

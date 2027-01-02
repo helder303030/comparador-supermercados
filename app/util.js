@@ -57,6 +57,10 @@ export function tamanho(e, a_peso) {
   const n = e.unidades > 1 ? e.unidades : 1;
   return `${n > 1 ? `${n} × ` : ""}${e.volume_l ? medidaCurta(total / n, "L", "cl", 100) : medidaCurta(total / n, "kg", "g", 1000)}`;
 }
+const POR_CADA = { kg: "quilo", L: "litro", dose: "dose", rolo: "rolo", un: "unidade" };
+const porCada = (v) => (v < 1 ? `${v.toLocaleString("pt-PT", { minimumFractionDigits: 2, maximumFractionDigits: 3 })} €` : euro(v));
+/** `porqueGanha` por palavras: custa mais, mas traz mais e cada litro sai mais barato. */
+export const textoPorque = (j, nome) => j.fica ? `Porquê o ${nome(j.loja)}? Na etiqueta custa ${euro(j.total)}, e no ${nome(j.outra.loja)} ${euro(j.outra.total)}, mas com o desconto deste artigo (cupão ou saldo em cartão) fica a ${euro(j.fica)}.` : `Porquê o ${nome(j.loja)}? Pagas mais ${euro(j.mais)} do que no ${nome(j.outra.loja)}, mas trazes ${numero(j.traz)} ${NOME_UNIDADE[j.metrica]} em vez de ${numero(j.outra.traz)}. Cada ${POR_CADA[j.metrica]} sai a ${porCada(j.cada)} em vez de ${porCada(j.outra.cada)}.`;
 export const urlSegura = (u) => (/^https?:\/\//i.test(u ?? "") ? u : null);
 export const nomeCompleto = (p, variante) => (variante ? `${p.nome} (${variante})` : p.nome);
 /** O nome de um artigo com a marca, quando o nome não a diz ("Massa Esparguete · Continente"). */

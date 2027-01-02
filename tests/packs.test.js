@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { emMetrica, escolherVencedor, lerPack, maisBaratos, packsDe, unidadeValida } from "../motor/index.js";
-import { nomeUnidade } from "../app/util.js";
+import { emMetrica, escolherVencedor, lerPack, maisBaratos, nasLojas, packsDe, porqueGanha, unidadeValida } from "../motor/index.js";
+import { nomeUnidade, textoPorque } from "../app/util.js";
 
 const leite = { id: "leite", nome: "Leite", metrica: "L", variantes: [], usa_peso_escorrido: false };
 const of = (id, preco, volume_l, unidades) => ({ id, loja: "auchan", produto_id: "leite", variante: null, marca: id, nome: id, data: "2026-12-31", preco_normal: preco, preco_imediato: null, retorno_cartao: 0, embalagem: { volume_l, ...(unidades && { unidades }) }, a_peso: false });
@@ -67,4 +67,35 @@ test("packs: na loja, avisa de outro tamanho mais barato pela medida noutra loja
   const db = { produtos: [{ id: "leite", nome: "Cola", metrica: "L" }], lojas: [{ id: "auchan" }, { id: "continente" }], ofertas: [of("2x175", 3.5, 3.5, 2), { ...of("4x1", 3.6, 4, 4), loja: "continente" }] };
   const [m] = maisBaratos(db, item(1, "pack:2:1.75:L"), db.ofertas[0]);
   assert.deepEqual([m.loja, m.oferta.id, m.preco], ["continente", "4x1", 0.9]);
+});
+test("diz porque ganha um artigo mais caro na etiqueta", () => {
+  const op = (loja, total, traz) => ({ loja, total, traz, valor: total / traz });
+  const j = porqueGanha({ metrica: "L", opcoes: [op("auchan", 3.39, 3.5), op("continente", 3.6, 4)] });
+  assert.deepEqual([j.loja, j.mais, j.traz, j.outra.loja, j.outra.traz], ["continente", 0.21, 4, "auchan", 3.5]);
+  assert.match(textoPorque(j, (l) => l), /Pagas mais 0,21.*trazes 4 L em vez de 3,5\. Cada litro sai a 0,90.*em vez de 0,969/);
+  assert.equal(porqueGanha({ metrica: "L", opcoes: [op("auchan", 3.39, 3.5), op("continente", 5.4, 4)] }), null, "ganha o mais barato na etiqueta: não é preciso explicar");
+  assert.equal(porqueGanha({ metrica: null, opcoes: [op("auchan", 1, 1), op("continente", 2, 3)] }), null);
+  const l = escolherVencedor(item(1, "L"), leite, [of("um", 1, 1), of("maior", 1.1, 1.2)]);
+  assert.equal(l.oferta.id, "maior");
+  assert.match(l.avisos.find((a) => a.tipo === "porque").mensagem, /Pagas mais 0,10 €, mas trazes 1,2 L em vez de 1 L\. Cada litro sai a 0,917 € em vez de 1,000 €/);
+});
+test("porquê: vale para kg, peso escorrido, litro, dose, rolo e unidade", () => {
+  for (const [metrica, campo, escorrido] of [["kg", "peso_kg"], ["kg", "peso_escorrido_kg", true], ["L", "volume_l"], ["dose", "doses"], ["rolo", "rolos"], ["un", "unidades"]]) {
+    const p = { id: "leite", nome: "Ensaio", metrica, variantes: [], categoria: "Mercearia", usa_peso_escorrido: !!escorrido };
+    const o = (id, loja, preco, n) => ({ ...of(id, preco), loja, embalagem: { [campo]: n, ...(escorrido && { peso_kg: 50 }) } });
+    const db = { produtos: [p], lojas: [{ id: "auchan", nome: "Auchan" }, { id: "continente", nome: "Continente" }], perfis: [], cupoes: [], definicoes: {}, ofertas: [o("a", "auchan", 4, 20), o("c", "continente", 4.4, 24)] };
+    const r = nasLojas(db, item(20, metrica), { hoje: "2027-01-02" });
+    assert.deepEqual([r.melhor, r.porque?.mais, r.porque?.traz, r.porque?.outra.traz], ["continente", 0.4, 24, 20], campo);
+    const v = escolherVencedor(item(20, metrica), p, db.ofertas);
+    assert.ok(v.oferta.id === "c" && v.avisos.some((a) => a.tipo === "porque"), campo);
+  }
+});
+test("porquê: ganha por causa de um cupão do produto, e o total com descontos já o conta", () => {
+  const p = { id: "leite", nome: "Ensaio", metrica: "L", variantes: [], categoria: "Mercearia" };
+  const db = { produtos: [p], lojas: [{ id: "auchan", nome: "Auchan" }, { id: "continente", nome: "Continente" }], perfis: [], definicoes: {}, ofertas: [of("a", 4, 1), { ...of("c", 5, 1), loja: "continente" }],
+    cupoes: [{ id: "x", loja: "continente", ambito: "produto_especifico", alvo: { produto_id: "leite" }, tipo: "percentagem_cartao", valor: 40, acumula: true, ativo: true, validade_inicio: "2027-01-01", validade_fim: "2027-01-31" }] };
+  const r = nasLojas(db, item(1, "L"), { hoje: "2027-01-02" });
+  assert.equal(r.melhor, "continente");
+  assert.deepEqual([r.porque.total, r.porque.fica, r.porque.outra.total], [5, 3, 4]);
+  assert.match(textoPorque(r.porque, (l) => l), /custa 5,00.*com o desconto deste artigo.*fica a 3,00/);
 });
