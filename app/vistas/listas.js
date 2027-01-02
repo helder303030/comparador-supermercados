@@ -54,7 +54,7 @@ function trocar(ui) {
         d.fechar();
         const l = lista(estado, b.dataset.lista);
         if (!l) return toast("Essa lista já foi apagada");
-        ui.plano = "recomendado";
+        Object.assign(ui, { plano: "recomendado", so: null });
         alterar((e) => abrirLista(e, l.id));
         toast(`Aberta: ${nomeLista(l)}`);
       });

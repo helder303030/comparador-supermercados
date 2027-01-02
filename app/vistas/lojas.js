@@ -16,7 +16,9 @@ export const precisaCalculo = true;
 /** A recomendação só divide se passar a poupança mínima; quem quiser pode ver na mesma cada artigo na loja onde sai melhor. */
 export const podeDividir = (r) => !r.recomendacao.dividir && !!r.melhor_loja_unica && r.divisao.lojas.length > 1 && r.divisao.poupanca > 0;
 const conjunto = (plano) => plano === "recomendado" || plano === "dividir";
-const planos = (r) => [["recomendado", "Recomendado"], ...(podeDividir(r) ? [["dividir", "Máxima poupança"]] : []), ...r.lojas.filter((l) => l.linhas.length || semPreco(r, l.loja).length).map((l) => [l.loja, loja(l.loja).nome])];
+const planos = (r) => [...conjuntos(r), ...umaSo(r)];
+const conjuntos = (r) => [["recomendado", "Recomendado"], ...(podeDividir(r) ? [["dividir", "Máxima poupança"]] : [])];
+const umaSo = (r) => [...r.lojas.filter((l) => l.linhas.length || semPreco(r, l.loja).length).map((l) => [l.loja, `Tudo no ${loja(l.loja).nome}`])];
 const vazia = (id) => ({ loja: id, linhas: [], em_falta: [], fora: [], avisos: [], taloes: [], pagamentos: [], pre_pagos: [], taxa_entrega: 0 });
 /** Junta as lojas onde só há artigos sem preço: também é preciso ir lá. */
 function lojasDoPlano(r, plano) {
@@ -110,14 +112,32 @@ function contas(r, l, i, as) {
     <p>${certas ? "✓ Contas certas: está tudo apanhado e confirmado." : falta.length ? `Falta: ${falta.join(", ")}.` : "A refazer as contas…"}</p></div>`;
 }
 
+const botoesPlano = (opcoes, ui) => opcoes.map(([k, t]) => html`<button class="chip" data-acao="plano" data-plano="${k}" aria-pressed="${k === ui.plano ? "true" : "false"}">${t}</button>`);
+/** Com a compra dividida: a lista de uma loja de cada vez, para quem vai a cada uma em seu dia. */
+function qualLoja(r, ls, ui) {
+  if (ls.length < 2) return "";
+  const conta = (l) => {
+    const ks = [...l.taloes.flatMap((_, i) => artigos(l, i).map((a) => a.chave)), ...semPreco(r, l.loja).map((i) => chaveRiscado(l, 0, i))];
+    const feitos = ks.filter((k) => estado.riscados[k]).length;
+    return ks.length && feitos === ks.length ? "✓" : feitos ? `${feitos}/${ks.length}` : quantos(ks.length, "artigo", "artigos");
+  };
+  return html`<h2 class="qual-loja">A tua lista em cada loja</h2><div class="chips" role="group" aria-label="Ver a lista de">
+    <button class="chip" data-acao="so-loja" data-loja="" aria-pressed="${ui.so ? "false" : "true"}">Todas</button>
+    ${ls.map((l) => html`<button class="chip" data-acao="so-loja" data-loja="${l.loja}" aria-pressed="${ui.so === l.loja ? "true" : "false"}"><b>${loja(l.loja).nome}</b>&nbsp;· ${conta(l)}</button>`)}</div>`;
+}
+
 export function desenhar(ui) {
   const r = calculo.resultado;
   const vazio = !(estado.lista.length && r?.pendentes.length) && semResultado();
   if (vazio) return html`${faixaTrocar()}${vazio}${estado.db.lojas.map((l) => { const x = esperaNaLoja(l.id); return x && html`<h2 class="loja ${l.id}">${l.nome}</h2>${x}`; })}`;
   const opcoes = planos(r);
   if (!opcoes.some(([k]) => k === ui.plano)) ui.plano = "recomendado";
-  return html`${faixaTrocar()}<div class="chips" role="group" aria-label="Plano de compras">${opcoes.map(([k, t]) => html`<button class="chip" data-acao="plano" data-plano="${k}" aria-pressed="${k === ui.plano ? "true" : "false"}">${t}</button>`)}</div>${ui.plano === "dividir" ? html`<p class="nota">Uma lista para cada supermercado, com cada artigo onde sai melhor: ${r.divisao.lojas.map((l) => `${loja(l.loja).nome} ${euro(l.valor_caixa)}`).join(" + ")} = <b>${euro(r.divisao.valor_caixa)}</b>. Poupas ${euro(r.divisao.poupanca)} face a comprar tudo no ${loja(r.melhor_loja_unica).nome}${Math.abs(r.recomendacao.valor_caixa - r.divisao.valor_caixa - r.divisao.poupanca) >= 0.01 ? ", a contar com os bónus" : ""}.</p>` : ""}${faixaNaHora()}
-    ${lojasDoPlano(r, ui.plano).map((l) => html`<section>
+  const ls = lojasDoPlano(r, ui.plano);
+  if (ls.length < 2 || !ls.some((l) => l.loja === ui.so)) ui.so = null;
+  return html`${faixaTrocar()}${conjuntos(r).length > 1 || !conjunto(ui.plano) ? html`<div class="chips" role="group" aria-label="Plano de compras">${botoesPlano(conjuntos(r), ui)}</div>` : ""}${ui.plano === "dividir" ? html`<p class="nota">Uma lista para cada supermercado, com cada artigo onde sai melhor: ${r.divisao.lojas.map((l) => `${loja(l.loja).nome} ${euro(l.valor_caixa)}`).join(" + ")} = <b>${euro(r.divisao.valor_caixa)}</b>. Poupas ${euro(r.divisao.poupanca)} face a comprar tudo no ${loja(r.melhor_loja_unica).nome}${Math.abs(r.recomendacao.valor_caixa - r.divisao.valor_caixa - r.divisao.poupanca) >= 0.01 ? ", a contar com os bónus" : ""}.</p>` : ""}
+    ${umaSo(r).length ? html`<details class="uma-so" data-det="uma-so" ${!conjunto(ui.plano) || ui.abertos.has("uma-so") ? html`open` : ""}><summary>Comprar a lista toda numa só loja</summary><div class="chips">${botoesPlano(umaSo(r), ui)}</div></details>` : ""}
+    ${faixaNaHora()}${qualLoja(r, ls, ui)}
+    ${ls.filter((l) => !ui.so || l.loja === ui.so).map((l) => html`<section>
       <h2 class="loja ${l.loja}">${loja(l.loja).nome}</h2>
       ${faltam(l, r).length ? html`<p class="alerta">Sem preço nesta loja: ${faltam(l, r).map((i) => nomeCompleto(produto(i.produto_id), i.variante)).join(", ")}</p>` : ""}
       <div class="acoes"><button class="btn principal" data-acao="ler-codigo" data-loja="${l.loja}">Ler código de barras</button><button class="btn" data-acao="juntar-artigo" data-loja="${l.loja}">+ Juntar artigo</button></div>
@@ -156,6 +176,7 @@ export const acoes = {
   ...acoesCompra,
   "fechar-categoria": (el, ui) => { if (!fechadas.delete(el.dataset.k)) fechadas.add(el.dataset.k); ui.redesenhar(); },
   "fechar-categorias": (el, ui) => { for (const k of JSON.parse(el.dataset.ks)) if (el.dataset.abrir) fechadas.delete(k); else fechadas.add(k); ui.redesenhar(); },
+  "so-loja": (el, ui) => { ui.so = el.dataset.loja || null; ui.redesenhar(); },
   plano: (el, ui) => { ui.plano = el.dataset.plano; ui.redesenhar(); },
   partilhar: async (el, ui) => {
     const texto = textoLista(lojasDoPlano(calculo.resultado, ui.plano).find((l) => l.loja === el.dataset.loja), semPreco(calculo.resultado, el.dataset.loja));

@@ -119,6 +119,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Continente pelo ChatGPT (ligação oficial): copiar pedido e colar resposta, com contas conferidas
 - [x] Texto do pedido ao ChatGPT acertado com o utilizador: a lista toda de uma vez, 12 artigos com preço (31/12/2026)
 - [x] Carrinho do Continente pelo ChatGPT: pôr lá o que o Orçamento manda, ler e acertar os preços (31/12/2026)
+- [x] Loja: um botão para a lista de cada loja do plano, à parte de "Tudo no…" (02/01/2027)
 - [x] Nome da lista aberta e "Trocar" na Loja e no Orçamento (02/01/2027)
 - [x] "Máxima poupança": uma lista por supermercado, mesmo abaixo da poupança mínima (02/01/2027)
 - [x] Comparação justa: os mesmos artigos em todas as lojas, sem olhar às preferências; o que falta numa sai da conta de todas, com nota (02/01/2027)
