@@ -553,3 +553,12 @@ test("queijos: cada tipo vai para o seu produto (página de queijos do Continent
     ["Queijo Mini Babybel Light", "queijo-mini|Light"], ["Queijo Gouda com Nozes", ""],
   ]) assert.equal(de(nome), certo, nome);
 });
+
+test("histórico: numa página inteira só fica registo novo quando o preço muda", async () => {
+  const { gravarOferta } = await import("../app/estado.js");
+  const e = { db: { ofertas: [], historico: [] } };
+  const o = (data, preco_normal) => ({ id: "x", loja: "continente", produto_id: "q", variante: null, data, preco_normal, preco_imediato: null, retorno_cartao: 0, embalagem: { peso_kg: 0.2 } });
+  for (const [d, p] of [["2027-01-01", 2], ["2027-01-02", 2], ["2027-01-03", 1.8], ["2027-01-04", 2]]) gravarOferta(e, o(d, p), { soSeMudou: true });
+  assert.deepEqual(e.db.historico.map((h) => h.data), ["2027-01-01", "2027-01-03", "2027-01-04"]);
+  assert.equal(e.db.ofertas[0].data, "2027-01-04"); // a data do preço atualiza-se sempre
+});

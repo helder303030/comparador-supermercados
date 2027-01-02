@@ -115,6 +115,10 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
       form.addEventListener("change", (e) => {
         if (e.target.dataset.guardado != null) e.target.closest(".visto").querySelector("[data-retirar]").hidden = e.target.checked;
       });
+      const copiarAtalho = async () => {
+        try { await navigator.clipboard.writeText(atalho(location.origin + location.pathname)); toast("Atalho copiado"); } catch { erro("O telemóvel não deixou copiar o atalho."); }
+      };
+      form.addEventListener("click", (e) => { if (e.target.closest("[data-copiar-novo]")) copiarAtalho(); });
       const mostrar = (artigos) => {
         erro("");
         lidos = reconhecidos(artigos);
@@ -135,8 +139,9 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
           const outra = recebido?.pedidos ? imagemSegura(ofertasDoProduto(p.id).find((x) => x.loja !== "continente" && x.imagem && (x.variante ?? null) === (o.variante ?? null))?.imagem) ?? imagemDoSite(p, item) : null;
           return imagemSegura(o.imagem) ? mini(o, outra) : mini({ imagem: outra });
         };
-        const mini = (x, outra) => (imagemSegura(x.imagem) ? html`<img class="mini" src="${imagemSegura(x.imagem)}" ${outra ? html`data-outra="${outra}"` : ""} alt="" referrerpolicy="no-referrer">` : "");
+        const mini = (x, outra) => (imagemSegura(x.imagem) ? html`<img class="mini" src="${imagemSegura(x.imagem)}" ${outra ? html`data-outra="${outra}"` : ""} alt="" loading="lazy" referrerpolicy="no-referrer">` : "");
         form.querySelector("[data-lidos]").innerHTML = html`${artigos.length ? html`<p class="nota">Li ${artigos.length} ${artigos.length === 1 ? "produto" : "produtos"} e reconheci ${lidos.length - lidos.filter((x) => !x.ofertas.length).length}. Tira o visto aos que não estiverem certos.</p>${faltaAlvo ? html`<p class="alerta">${porDizer.length ? html`Não reconheci <b>${alvo.nome}</b>. Se estiver em baixo, diz que é ele.` : html`<b>${alvo.nome}</b> não está nesta página.`}</p>` : ""}` : html`<p class="alerta">${recebido?.pedidos ? "Não encontrei preços no que copiaste. Copia a resposta toda do ChatGPT e tenta outra vez." : "Não encontrei produtos com preço. Experimenta numa pesquisa ou num corredor do Continente."}</p>`}
+          ${recebido?.antigo ? html`<div class="alerta"><p>O teu atalho é o antigo e só traz 200 de cada vez. O novo traz até 1000.</p><p>No Chrome, edita o favorito <b>precos</b>, apaga o que está em URL e cola o novo.</p><button type="button" class="btn" data-copiar-novo>Copiar atalho novo</button></div>` : ""}
           ${recebido?.notas ?? ""}
           ${recebido?.pedidos ? html`<p class="nota">O ChatGPT pode enganar-se: compara um ou dois com o site.${ofertas.every((o) => imagemSegura(o.imagem)) ? "" : " Enquanto não trouxeres as imagens do Continente, vês a do teu produto noutra loja."}</p>` : ""}
           ${recebido?.fora?.length ? html`<p class="alerta">Ficaram de fora por as contas não baterem certo: ${recebido.fora.join(", ")}.</p>` : ""}
@@ -151,13 +156,23 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
             return html`<label class="visto"><input type="checkbox" name="o${i}" ${guardado(o) ? html`checked data-guardado` : duvidas.has(o) ? "" : html`checked`}>${minha(o, p, item)}<span>${o.nome}${quem ? ` (${quem})` : ""}<small>→ ${nomeCompleto(p, o.variante)}${guardado(o) ? " · ✓ já guardado" : duvidas.has(o) ? " (será este?)" : naLista(o) ? " · na lista" : ""}${aEspera(o) ? " · à espera de promoção" : ""} · ${euro(precoDe(o))}${o.a_peso ? "/kg" : ""}${u && !o.a_peso ? ` · ${euro(u.valor)}/${MEDIDA[u.medida]}` : ""}</small>${outroTamanho ? html`<small class="outro-tamanho">⚠ Não é o tamanho que tens na lista: fica guardado, mas não conta nesta compra.</small>` : ""}${promocaoDoSite(o, hoje()) ? html`<small class="porque">🏷️ Em promoção: ${euro(precoDe(o))}, antes ${euro(o.antes)}</small>` : ""}${guardado(o) ? html`<small class="outro-tamanho" data-retirar hidden>Sem visto: ao guardar, este preço sai da app.</small>` : ""}${recebido?.pedidos ? html`<small><a href="${noChrome(`https://www.continente.pt/pesquisa/?q=${encodeURIComponent(`${o.nome} ${o.marca ?? ""}`.trim())}`)}" target="_blank" rel="noopener noreferrer">Ver no Continente</a></small>` : ""}</span></label>`;
           })}
           ${porDizer.length && opcoes.length ? html`<details ${ofertas.length && !faltaAlvo ? "" : html`open`}><summary>${porDizer.length === 1 ? "Um que não reconheci" : `${porDizer.length} que não reconheci`}</summary>
-            ${porDizer.map((a, i) => html`<div class="foto">${mini(a)}<label class="campo"><span>${a.nome} · ${euro(a.preco)}${a.por_kg ? "/kg" : ""}</span><select name="m${i}"><option value="">Não guardar</option>${opcoes.map((x, k) => html`<option value="${k}">É ${x.nome}</option>`)}</select></label></div>`)}</details>` : ""}`;
+            <div data-por-dizer></div><button type="button" class="btn" data-mais-por-dizer hidden></button></details>` : ""}`;
+        // Podem ser centenas: aparecem 40 de cada vez, para o telemóvel não prender.
+        const caixa = form.querySelector("[data-por-dizer]");
+        const mais = form.querySelector("[data-mais-por-dizer]");
+        const linhaPorDizer = (a, i) => html`<div class="foto">${mini(a)}<label class="campo"><span>${a.nome} · ${euro(a.preco)}${a.por_kg ? "/kg" : ""}</span><select name="m${i}"><option value="">Não guardar</option>${opcoes.map((x, k) => html`<option value="${k}">É ${x.nome}</option>`)}</select></label></div>`;
+        const juntar = () => {
+          const ja = caixa.children.length;
+          caixa.insertAdjacentHTML("beforeend", String(html`${porDizer.slice(ja, ja + 40).map((a, i) => linhaPorDizer(a, ja + i))}`));
+          const falta = porDizer.length - caixa.children.length;
+          mais.hidden = !falta;
+          mais.textContent = `Ver mais (faltam ${falta})`;
+        };
+        if (caixa) { juntar(); mais.addEventListener("click", juntar); }
       };
       const ler = (texto) => mostrar(lerTextoContinente(texto).map((a) => ({ ...a, imagem: a.imagem ?? imagens.get(a.nome) ?? null })));
       if (recebido) { if (recebido.artigos.length || recebido.pedidos) mostrar(recebido.artigos); else ler(recebido.texto); return; }
-      form.querySelector("[data-copiar-atalho]").addEventListener("click", async () => {
-        try { await navigator.clipboard.writeText(atalho(location.origin + location.pathname)); toast("Atalho copiado"); } catch { erro("O telemóvel não deixou copiar o atalho."); }
-      });
+      form.querySelector("[data-copiar-atalho]").addEventListener("click", copiarAtalho);
       form.elements.texto.addEventListener("paste", (e) => { imagens = imagensDe(e.clipboardData?.getData("text/html")); });
       form.elements.texto.addEventListener("input", (e) => ler(e.target.value));
       form.querySelector("[data-colar]").addEventListener("click", async () => {
@@ -188,7 +203,7 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
       if (!novas.length && !fora.size) return "Ainda não há preços para guardar. Usa o atalho numa página do Continente.";
       alterar((e) => {
         if (fora.size) e.db.ofertas = e.db.ofertas.filter((o) => !fora.has(o.id));
-        novas.forEach((o) => gravarOferta(e, o));
+        novas.forEach((o) => gravarOferta(e, o, { soSeMudou: true }));
       });
       const promo = [...new Set(novas.filter((o) => aEspera(o) && promocaoDoSite(o, hoje())).map((o) => nomeCompleto(produto(o.produto_id), o.variante)))];
       toast([novas.length || !fora.size ? `${novas.length} ${novas.length === 1 ? "preço guardado" : "preços guardados"}` : "", fora.size ? `${fora.size} ${fora.size === 1 ? "retirado" : "retirados"}` : "", promo.length ? `🏷️ em promoção: ${promo.join(", ")}` : ""].filter(Boolean).join(", "));

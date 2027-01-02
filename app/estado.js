@@ -217,7 +217,8 @@ export function novoItem(p, variante = p.variante_padrao ?? p.variantes[0] ?? nu
 
 /** Grava uma oferta e acrescenta-a ao histórico (uma entrada por oferta e dia). */
 /** `deTalao`: um talão mais antigo do que o preço atual só entra no histórico. */
-export function gravarOferta(e, oferta, { deTalao = false } = {}) {
+/** `soSeMudou`: no histórico só fica um registo novo se o preço ou o tamanho mudaram (páginas inteiras, com centenas de artigos). */
+export function gravarOferta(e, oferta, { deTalao = false, soSeMudou = false } = {}) {
   const { ofertas, historico } = e.db;
   const i = ofertas.findIndex((o) => o.id === oferta.id);
   if (i >= 0) { if (!deTalao || ofertas[i].data <= oferta.data) ofertas[i] = oferta; }
@@ -225,6 +226,11 @@ export function gravarOferta(e, oferta, { deTalao = false } = {}) {
   const registo = { oferta_id: oferta.id, loja: oferta.loja, produto_id: oferta.produto_id,
     variante: oferta.variante, marca: oferta.marca, data: oferta.data, preco_normal: oferta.preco_normal,
     preco_imediato: oferta.preco_imediato, retorno_cartao: oferta.retorno_cartao, embalagem: oferta.embalagem };
+  if (soSeMudou) {
+    const ultimo = historico.filter((h) => h.oferta_id === oferta.id).sort((a, b) => (a.data < b.data ? 1 : -1))[0];
+    const conta = (h) => JSON.stringify([h.preco_normal, h.preco_imediato ?? null, h.retorno_cartao ?? 0, h.embalagem]);
+    if (ultimo && ultimo.data < oferta.data && conta(ultimo) === conta(registo)) return;
+  }
   const j = historico.findIndex((h) => h.oferta_id === oferta.id && h.data === oferta.data);
   if (j >= 0) historico[j] = registo;
   else historico.push(registo);

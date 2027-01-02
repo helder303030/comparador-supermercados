@@ -12,7 +12,7 @@ function apanhar(app) {
   document.querySelectorAll("[data-product-tile-impression]").forEach((e) => {
     try {
       const d = JSON.parse(e.getAttribute("data-product-tile-impression"));
-      if (!d.id || !d.name || !(Number(d.price) > 0) || visto[d.id] || lista.length > 199) return;
+      if (!d.id || !d.name || !(Number(d.price) > 0) || visto[d.id] || lista.length > 999) return;
       visto[d.id] = 1;
       const a = e.querySelector('a[href*="/produto/"]');
       const i = [...e.querySelectorAll("img")].map((x) => x.getAttribute("data-src") || x.src).find((u) => /\/images\/col\//.test(u));
@@ -29,7 +29,10 @@ function apanhar(app) {
     linhas = Object.keys(fica).map(Number).sort((a, b) => a - b).map((n) => t[n]).filter(Boolean).slice(0, 600);
   }
   if (!lista.length && !linhas.length) { alert("Não vi produtos com preço nesta página do Continente."); return; }
-  location.href = `${app}#continente=${encodeURIComponent(JSON.stringify({ v: 1, lista, texto: linhas.join("\n") }))}`;
+  const endereco = () => `${app}#continente=${encodeURIComponent(JSON.stringify({ v: 2, lista, texto: linhas.join("\n") }))}`;
+  // O Chrome não abre endereços com mais de 2 milhões de letras: nesse caso vão sem as imagens.
+  if (endereco().length > 1900000) lista.forEach((x) => { x[7] = ""; });
+  location.href = endereco();
 }
 export const atalho = (app) => `javascript:(${apanhar.toString().replace(/^\s*\/\/.*$/gm, "").replace(/\/\*.*?\*\//g, "").replace(/\s*\n\s*/g, " ")})(${JSON.stringify(app)});void 0`.replace(/%/g, "%25");
 
@@ -39,7 +42,7 @@ export function lerAtalho(hash) {
   try { d = JSON.parse(decodeURIComponent(hash.slice(MARCA.length))); } catch { return null; }
   if (!Array.isArray(d?.lista)) return null;
   const t = (x) => String(x ?? "").slice(0, 300);
-  const artigos = d.lista.slice(0, 200).filter((x) => Array.isArray(x) && /^\w{1,20}$/.test(x[0]) && x[1] && x[3] > 0 && x[3] < 10000).map(([id, nome, marca, preco, medida, por, url, imagem]) => {
+  const artigos = d.lista.slice(0, 1000).filter((x) => Array.isArray(x) && /^\w{1,20}$/.test(x[0]) && x[1] && x[3] > 0 && x[3] < 10000).map(([id, nome, marca, preco, medida, por, url, imagem]) => {
     const por_medida = porMedida(t(por));
     // "1,99 €/kg" igual ao preço, sem embalagem de peso certo: vende-se ao quilo.
     const quantidade = t(medida).replace(/^(emb|quant)\.?\s*/i, "").replace(/[()]/g, " ").trim();
@@ -47,5 +50,6 @@ export function lerAtalho(hash) {
     return { loja: "continente", id: t(id), nome: t(nome), marca: t(marca), preco: Number(preco), preco_normal: null, medida: quantidade || null, por_medida: por_kg ? null : por_medida, por_kg,
       endereco: /^https:\/\/www\.continente\.pt\/produto\/[^\s"'<>]+$/.test(url) ? url : null, imagem: /^https:\/\/www\.continente\.pt\/[^\s"'<>]+$/.test(imagem) ? imagem : null };
   });
-  return { artigos, texto: String(d.texto ?? "").slice(0, 60000) };
+  // O atalho guardado no Chrome antes de 02/01/2027 só trazia 200 de cada vez.
+  return { artigos, antigo: d.v === 1 && d.lista.length >= 200, texto: String(d.texto ?? "").slice(0, 60000) };
 }
