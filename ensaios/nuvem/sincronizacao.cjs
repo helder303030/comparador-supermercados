@@ -27,7 +27,7 @@ await A.p.evaluate(async()=>{const e=await import('/app/estado.js');e.alterar(x=
 await ate(async()=>{const o=(await est(B)).db.ofertas.find(y=>y.id==='auto-continente-ia-sal');return o?.preco_normal===.35&&o.marca==='Continente'&&/x\.jpg/.test(o.imagem)},'preço do Continente chega ao outro telemóvel, com imagem');
 await A.p.evaluate(async()=>{const e=await import('/app/estado.js');e.alterar(x=>{x.db.ofertas=x.db.ofertas.filter(o=>o.id!=='auto-continente-ia-sal')})});await ate(async()=>!(await est(B)).db.ofertas.some(y=>y.id==='auto-continente-ia-sal'),'retirado, sai também do outro');
 await ate(async()=>await item(A,'leite')&&await item(B,'arroz-agulha'),'listas juntas');
-eq([(await est(A)).db.produtos.length,(await est(B)).db.produtos.length],[176,176],'catálogo sem duplicados');
+eq([(await est(A)).db.produtos.length,(await est(B)).db.produtos.length],Array(2).fill(JSON.parse(require('fs').readFileSync(require('path').resolve(__dirname,'../../data/db.json'))).produtos.length),'catálogo sem duplicados');
 await marcar(A,'ovos');await ate(()=>item(B,'ovos'),'A -> B em tempo real',3000);
 await marcar(B,'ovos');await ate(async()=>!(await item(A,'ovos')),'apagar em B -> A',3000);
 // escrever em B enquanto A altera

@@ -28,9 +28,9 @@ antigo=false;
 await B.p.goto(url+'#'+lk);await B.p.waitForSelector('dialog button[type=submit]',{timeout:15000});
 eq((await est(B)).db.definicoes.lojas['pingo-doce'].teto_compras,200,'definição do outro telemóvel não se perde');
 await B.p.click('dialog button[type=submit]');
-await ate(async()=>{const e=await est(A);return e.db.produtos.length===176&&e.db.listas.some(l=>l.id==='compras-habituais'&&l.artigos.length===41)},'produtos e lista chegam ao outro telemóvel');
+await ate(async()=>{const e=await est(A);return e.db.produtos.length===catalogo.length&&e.db.listas.some(l=>l.id==='compras-habituais'&&l.artigos.length===41)},'produtos e lista chegam ao outro telemóvel');
 await ate(async()=>(await est(A)).lista.length===41&&(await est(B)).lista.length===41,'lista aberta nos dois');eq((await est(A)).db.listas.length,2,'a lista anterior ficou guardada');eq((await est(A)).db.definicoes.lojas['pingo-doce'].teto_compras,200,'definição mantida');
-await A.p.reload();await A.p.waitForSelector('[data-acao=dados][data-fase=ligado]');await A.p.waitForTimeout(800);eq((await est(A)).db.produtos.length,176,'reabrir não duplica');
-await B.p.click('#nav [data-ir=lista]');await B.p.waitForTimeout(300);await B.p.screenshot({path:__dirname+'/h2.png'});
+await A.p.reload();await A.p.waitForSelector('[data-acao=dados][data-fase=ligado]');await A.p.waitForTimeout(800);eq((await est(A)).db.produtos.length,catalogo.length,'reabrir não duplica');
+await B.p.click('#nav [data-ir=lista]');await B.p.waitForTimeout(300);await B.p.screenshot({path:process.env.ENSAIOS_ECRAS+'/h2.png'});
 }catch(e){console.log('PAROU',e.message.slice(0,500))}
 await b.close();srvs.forEach(s=>s.close());process.exit()})()
