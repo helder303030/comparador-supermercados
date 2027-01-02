@@ -12,7 +12,7 @@ function apanhar(app) {
   document.querySelectorAll("[data-product-tile-impression]").forEach((e) => {
     try {
       const d = JSON.parse(e.getAttribute("data-product-tile-impression"));
-      if (!d.id || !d.name || !(Number(d.price) > 0) || visto[d.id] || lista.length > 999) return;
+      if (!d.id || !d.name || !(Number(d.price) > 0) || visto[d.id] || lista.length > 1999) return;
       visto[d.id] = 1;
       const a = e.querySelector('a[href*="/produto/"]');
       const i = [...e.querySelectorAll("img")].map((x) => x.getAttribute("data-src") || x.src).find((u) => /\/images\/col\//.test(u));
@@ -30,14 +30,20 @@ function apanhar(app) {
   }
   if (!lista.length && !linhas.length) { alert("Não vi produtos com preço nesta página do Continente."); return; }
   // O Android fecha a app se o endereço for muito grande (700 produtos eram 400 mil letras): vai comprimido.
-  const json = () => JSON.stringify({ v: 4, lista, texto: linhas.join("\n") });
+  const json = () => JSON.stringify({ v: 5, lista, texto: linhas.join("\n") });
   const normal = () => {
     if (encodeURIComponent(json()).length > 200000) lista.forEach((x) => { x[7] = ""; });
     while (encodeURIComponent(json()).length > 200000) lista.length = Math.floor(lista.length * 0.8);
     location.href = `${app}#continente=${encodeURIComponent(json())}`;
   };
   if (typeof CompressionStream === "undefined") { normal(); return; }
-  new Response(new Blob([json()]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer().then((b) => {
+  const comprimir = () => new Response(new Blob([json()]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer();
+  comprimir().then((b) => {
+    if (b.byteLength < 145000) return b;
+    // Ainda grande de mais: vão sem as imagens.
+    lista.forEach((x) => { x[7] = ""; });
+    return comprimir();
+  }).then((b) => {
     let s = "";
     new Uint8Array(b).forEach((x) => { s += String.fromCharCode(x); });
     location.href = `${app}#continente=z${btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
@@ -45,7 +51,7 @@ function apanhar(app) {
 }
 export const atalho = (app) => `javascript:(${apanhar.toString().replace(/^\s*\/\/.*$/gm, "").replace(/\/\*.*?\*\//g, "").replace(/\s*\n\s*/g, " ")})(${JSON.stringify(app)});void 0`.replace(/%/g, "%25");
 
-const MAXIMO = 5e6; // letras depois de descomprimido: muito acima de 1000 produtos
+const MAXIMO = 5e6; // letras depois de descomprimido: muito acima de 2000 produtos
 async function descomprimir(t) {
   const b = Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
   const leitor = new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate")).getReader();
@@ -65,7 +71,7 @@ export async function lerAtalho(hash) {
   try { d = JSON.parse(dados.startsWith("z") ? await descomprimir(dados.slice(1)) : decodeURIComponent(dados)); } catch { return null; }
   if (!Array.isArray(d?.lista)) return null;
   const t = (x) => String(x ?? "").slice(0, 300);
-  const artigos = d.lista.slice(0, 1000).filter((x) => Array.isArray(x) && /^\w{1,20}$/.test(x[0]) && x[1] && x[3] > 0 && x[3] < 10000).map(([id, nome, marca, preco, medida, por, url, imagem, categoria]) => {
+  const artigos = d.lista.slice(0, 2000).filter((x) => Array.isArray(x) && /^\w{1,20}$/.test(x[0]) && x[1] && x[3] > 0 && x[3] < 10000).map(([id, nome, marca, preco, medida, por, url, imagem, categoria]) => {
     const por_medida = porMedida(t(por));
     // "1,99 €/kg" igual ao preço, sem embalagem de peso certo: vende-se ao quilo.
     const quantidade = t(medida).replace(/^(emb|quant)\.?\s*/i, "").replace(/[()]/g, " ").trim();
@@ -74,5 +80,6 @@ export async function lerAtalho(hash) {
       endereco: /^https:\/\/www\.continente\.pt\/produto\/[^\s"'<>]+$/.test(url) ? url : null, imagem: /^https:\/\/www\.continente\.pt\/[^\s"'<>]+$/.test(imagem) ? imagem : null, categoria: t(categoria) || null };
   });
   // O atalho guardado no Chrome antes de 02/01/2027 só trazia 200 de cada vez; o seguinte, com muitos, fechava a app no Android.
-  return { artigos, antigo: d.lista.length > 0 && !(d.v >= 4), texto: String(d.texto ?? "").slice(0, 60000) };
+  return { artigos, antigo: d.lista.length > 0 && !(d.v >= 4) || d.v === 4 && d.lista.length >= 1000, // o 4 só trazia 1000
+    texto: String(d.texto ?? "").slice(0, 60000) };
 }

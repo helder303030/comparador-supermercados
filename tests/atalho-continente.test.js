@@ -25,8 +25,8 @@ test("atalho do Continente: é um endereço que se pode colar num favorito", asy
   new Function(decodeURIComponent(a.slice(11)));
 });
 
-test("com 750 produtos o endereço fica pequeno: o Android fecha a app com endereços grandes (02/01/2027)", async () => {
-  const lista = Array.from({ length: 750 }, (_, k) => { const id = String(2000000 + k * 7919); return { id, name: `Queijo de Ensaio ${k} Meio Gordo`, brand: "Marca", price: 2 + k / 100, category: "Laticínios e Ovos/Queijos" }; });
+test("com 2000 produtos o endereço fica pequeno: o Android fecha a app com endereços grandes (02/01/2027)", async () => {
+  const lista = Array.from({ length: 2000 }, (_, k) => { const id = String(2000000 + k * 7919); return { id, name: `Queijo de Ensaio ${k} Meio Gordo`, brand: "Marca", price: 2 + k / 100, category: "Laticínios e Ovos/Queijos" }; });
   const imagem = (d) => `https://www.continente.pt/dw/image/v2/BDVS_PRD/on/demandware.static/-/Sites-col-master-catalog/default/dw${Number(d.id * 2654435761 % 4294967296).toString(16)}/images/col/${d.id.slice(0, 3)}/${d.id}-frente.jpg?sw=280&sh=280`;
   const mosaico = (d) => ({ getAttribute: () => JSON.stringify(d), textContent: `${d.name} 9,95€/kg`,
     querySelector: (s) => (s.startsWith("a[") ? { href: `https://www.continente.pt/produto/queijo-de-ensaio-${d.id}.html` } : { textContent: "emb. 200 gr" }), querySelectorAll: () => [{ getAttribute: () => imagem(d) }] });
@@ -34,11 +34,12 @@ test("com 750 produtos o endereço fica pequeno: o Android fecha a app com ender
   const codigo = decodeURIComponent(atalho("https://exemplo.pt/").replace(/^javascript:/, ""));
   new Function("document", "location", codigo)({ querySelectorAll: () => lista.map(mosaico) }, location);
   for (let i = 0; i < 100 && !location.href; i++) await new Promise((f) => setTimeout(f, 20));
-  assert.ok(location.href.length < 100000, `${location.href.length} letras`);
+  console.log(`endereço: ${location.href.length} letras`);
+  assert.ok(location.href.length < 200000, `${location.href.length} letras`);
   const r = await lerAtalho(new URL(location.href).hash);
-  assert.equal(r.artigos.length, 750);
+  assert.equal(r.artigos.length, 2000);
   assert.equal(r.antigo, false);
-  assert.equal(r.artigos[749].imagem, imagem(lista[749]));
+  assert.equal(r.artigos[1999].imagem, imagem(lista[1999]));
   assert.equal(r.artigos[0].categoria, "Laticínios e Ovos/Queijos");
   assert.equal(await lerAtalho(`${MARCA}zAAAA`), null);
 });

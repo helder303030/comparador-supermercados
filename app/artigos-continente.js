@@ -104,7 +104,7 @@ async function receberIndice(l, indice) {
     if (!d?.artigos) return;
     for (const [id, a] of Object.entries(d.artigos)) {
       const meu = mapa.get(id);
-      if (!Array.isArray(a) || (meu && (meu[7] > a[7] || JSON.stringify(meu) === JSON.stringify(a)))) continue;
+      if (!Array.isArray(a) || porEnviar.has(id) || (meu && (meu[7] > a[7] || JSON.stringify(meu) === JSON.stringify(a)))) continue;
       mapa.set(id, a);
       mais = true;
     }
@@ -122,7 +122,8 @@ export async function iniciarArtigosContinente({ aoMudarNuvem, nuvem, ligacao: d
     const l = nuvem.fase === "ligado" ? ligacao() : null;
     if (!l) { if (!["ligado", "sem_internet"].includes(nuvem.fase)) { deixar?.(); deixar = null; } return; }
     if (deixar) return;
-    deixar = l.fb.onSnapshot(l.fb.doc(l.bd, "continente", "indice"), (s) => {
+    // Com os avisos de "já chegou ao servidor": sem eles, o que o outro trouxe enquanto este enviava perdia-se.
+    deixar = l.fb.onSnapshot(l.fb.doc(l.bd, "continente", "indice"), { includeMetadataChanges: true }, (s) => {
       if (s.metadata.fromCache || s.metadata.hasPendingWrites) return;
       aReceber = aReceber.then(() => receberIndice(l, s.data())).catch((e) => console.error(e));
     }, (e) => { console.error(e); deixar = null; });

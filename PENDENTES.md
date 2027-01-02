@@ -234,5 +234,6 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] v104: o que vem na página do Continente separa-se por categoria, com um visto em cada uma
 - [ ] Confirmar com o utilizador, na página verdadeira, que o site manda a categoria de cada artigo
 - [x] v105: atalho com os dados comprimidos, para a app não fechar com 700 produtos (falta confirmar no telemóvel do utilizador)
+- [x] v106: o atalho traz até 2000 produtos por página
 - [ ] Ver com o utilizador quantos queijos reconhece agora, e fazer o mesmo com outras páginas (fiambre, iogurtes…)
 - [ ] Experimentar com a despensa, num telemóvel real
