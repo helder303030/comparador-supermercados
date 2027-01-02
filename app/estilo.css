@@ -75,7 +75,7 @@ details[open] > summary::after { transform: rotate(90deg); }
 .visto small, .linha small { display: block; }
 .produto.ativo { padding-bottom: 12px; }
 .produto.ativo > .visto { font-weight: 650; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; } .chips + .btn, .chips + .nota { margin-top: 10px; } a.chip { color: inherit; text-decoration: none; display: inline-flex; align-items: center; }
 .chip { min-height: 40px; padding: 6px 14px; border: 1px solid var(--linha); border-radius: 99px; background: var(--papel); cursor: pointer; }
 .chip[aria-pressed=true] { background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); }
 .quantidade { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
