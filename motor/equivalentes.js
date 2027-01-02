@@ -1,5 +1,6 @@
 // O artigo igual ou mais parecido em cada uma das outras lojas, e o mais barato deles por medida.
 import { aguaLisa, comPolpa, palavras, precosPorMedida as porMedida, raiz, semAnimais } from "./procura.js";
+import { mesmaMaquina } from "./maquinas.js";
 import { MARCAS_PROPRIAS } from "./escolhas.js";
 import { mesmoArtigo } from "./mesmo-artigo.js";
 import { marcaIgual } from "./marca-igual.js";
@@ -48,6 +49,7 @@ const mesmaMarca = (x, y) => !!x.marca && !!y.marca && (x.marca === y.marca || !
 
 /** Parecença entre 0 e 1. Zero se for outro tipo de produto. */
 export function parecenca(a, b, { ignora = () => false, mesmoProduto = false } = {}) {
+  if (!mesmaMaquina(a, b)) return 0;
   let x = perfil(a);
   let y = perfil(b);
   const mesma = mesmaMarca(x, y);

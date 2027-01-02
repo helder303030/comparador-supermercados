@@ -1,6 +1,7 @@
 // O mesmo artigo de marca em lojas diferentes, embora cada uma lhe escreva o nome à sua maneira.
 // Compara marca, tamanho e as palavras que contam; as que não distinguem nada ("torrado", "UHT", "multipack") não pesam.
 import { comPolpa, palavras, precosPorMedida, raiz } from "./procura.js";
+import { mesmaMaquina } from "./maquinas.js";
 import { MARCAS_PROPRIAS } from "./escolhas.js";
 import { eDaLoja, marcaIgual, mesmoNome } from "./marca-igual.js";
 
@@ -83,7 +84,7 @@ const mesmoPreco = (a, b) => Math.abs(a.preco_normal / b.preco_normal - 1) <= 0.
  * { sobra, lados: palavras a mais num só lado ou nos dois, leves: diferenças sem importância }
  */
 export function diferencas(a, b) {
-  if (!mesmoTamanho(a, b)) return null;
+  if (!mesmoTamanho(a, b) || !mesmaMaquina(a, b)) return null;
   const [x, y] = [ler(a), ler(b)];
   const marca = marcaComum(x, y);
   if (!marca) return null;

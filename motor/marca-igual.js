@@ -2,6 +2,7 @@
 // Só entre marcas das lojas, com o mesmo tamanho (ou, se não houver, o mais parecido) e sem nenhuma palavra que conte a mais de um dos lados.
 import { aguaLisa, palavras, raiz } from "./procura.js";
 import { eMarcaPropria, MARCAS_PROPRIAS, tipoDoOvo } from "./escolhas.js";
+import { mesmaMaquina } from "./maquinas.js";
 import { conteudo, mesma, tiposDe } from "./mesmo-artigo.js";
 import { escolherVencedor } from "./ofertas.js";
 
@@ -80,9 +81,9 @@ function outraEmbalagem(a, b) {
 const costela = (w) => /^costel/.test(w); // costela não é costeleta
 const igual = (x, y) => (costela(x) && costela(y) ? x === y : mesma(x, y));
 /** 0 se não for o equivalente; 0,5 noutra embalagem; 2 se o tamanho também bater mesmo certo. */
-function grauDe(a, b) {
+export function grauDe(a, b) {
   const t = eDaLoja(a) && eDaLoja(b) && ((precoPerto(a, b) && mesmoTamanho(a, b)) || (outraEmbalagem(a, b) && 0.5));
-  if (!t) return 0;
+  if (!t || !mesmaMaquina(a, b)) return 0;
   const [x, y] = [ler(a), ler(b)];
   if (x.congelado !== y.congelado && x.congelado !== null && y.congelado !== null) return 0;
   if (x.tipos !== y.tipos || x.numeros !== y.numeros || !x.palavras.length || !y.palavras.length) return 0;

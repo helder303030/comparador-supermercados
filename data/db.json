@@ -8052,11 +8052,108 @@
     },
     {
       "id": "cafe-em-capsulas",
-      "nome": "Café em cápsulas",
+      "nome": "Café em cápsulas (outras máquinas)",
       "categoria": "mercearia",
       "metrica": "un",
       "quantidade_padrao": 10,
       "variantes": [
+        "Descafeinado",
+        "Normal"
+      ],
+      "variante_padrao": "Normal",
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "capsulas-nespresso",
+      "nome": "Cápsulas de café Nespresso",
+      "categoria": "mercearia",
+      "metrica": "un",
+      "quantidade_padrao": 10,
+      "variantes": [
+        "Descafeinado",
+        "Normal"
+      ],
+      "variante_padrao": "Normal",
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "capsulas-dolce-gusto",
+      "nome": "Cápsulas de café Dolce Gusto",
+      "categoria": "mercearia",
+      "metrica": "un",
+      "quantidade_padrao": 10,
+      "variantes": [
+        "Descafeinado",
+        "Normal"
+      ],
+      "variante_padrao": "Normal",
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "capsulas-dolce-gusto-neo",
+      "nome": "Cápsulas de café Dolce Gusto Neo",
+      "categoria": "mercearia",
+      "metrica": "un",
+      "quantidade_padrao": 10,
+      "variantes": [
+        "Descafeinado",
+        "Normal"
+      ],
+      "variante_padrao": "Normal",
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "capsulas-delta-q",
+      "nome": "Cápsulas de café Delta Q",
+      "categoria": "mercearia",
+      "metrica": "un",
+      "quantidade_padrao": 10,
+      "variantes": [
+        "Descafeinado",
+        "Normal"
+      ],
+      "variante_padrao": "Normal",
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "capsulas-tassimo",
+      "nome": "Cápsulas de café Tassimo",
+      "categoria": "mercearia",
+      "metrica": "un",
+      "quantidade_padrao": 10,
+      "variantes": [
+        "Descafeinado",
+        "Normal"
+      ],
+      "variante_padrao": "Normal",
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "pastilhas-de-cafe",
+      "nome": "Pastilhas de café",
+      "categoria": "mercearia",
+      "metrica": "un",
+      "quantidade_padrao": 10,
+      "variantes": [
+        "Senseo",
         "Descafeinado",
         "Normal"
       ],
@@ -9423,7 +9520,59 @@
     },
     {
       "id": "capsulas-de-outras-bebidas",
-      "nome": "Cápsulas de chocolate, leite, chá e cereais",
+      "nome": "Cápsulas de chocolate, leite, chá e cereais (outras máquinas)",
+      "categoria": "mercearia",
+      "metrica": "un",
+      "quantidade_padrao": 12,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "outras-capsulas-dolce-gusto",
+      "nome": "Cápsulas de galão, chocolate e chá Dolce Gusto",
+      "categoria": "mercearia",
+      "metrica": "un",
+      "quantidade_padrao": 12,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "outras-capsulas-dolce-gusto-neo",
+      "nome": "Cápsulas de galão, chocolate e chá Dolce Gusto Neo",
+      "categoria": "mercearia",
+      "metrica": "un",
+      "quantidade_padrao": 12,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "outras-capsulas-nespresso",
+      "nome": "Cápsulas de galão, chocolate e chá Nespresso",
+      "categoria": "mercearia",
+      "metrica": "un",
+      "quantidade_padrao": 12,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "outras-capsulas-delta-q",
+      "nome": "Cápsulas de galão, chocolate e chá Delta Q",
       "categoria": "mercearia",
       "metrica": "un",
       "quantidade_padrao": 12,
@@ -13719,6 +13868,32 @@
         "lasanha": [
           "Lasanhas (outras)",
           "Lasanhas"
+        ]
+      }
+    },
+    {
+      "versao": 16,
+      "produtos": [
+        "capsulas-nespresso",
+        "capsulas-dolce-gusto",
+        "capsulas-dolce-gusto-neo",
+        "capsulas-delta-q",
+        "capsulas-tassimo",
+        "pastilhas-de-cafe",
+        "outras-capsulas-dolce-gusto",
+        "outras-capsulas-dolce-gusto-neo",
+        "outras-capsulas-nespresso",
+        "outras-capsulas-delta-q"
+      ],
+      "variantes": {},
+      "nomes": {
+        "cafe-em-capsulas": [
+          "Café em cápsulas",
+          "Café em cápsulas (outras máquinas)"
+        ],
+        "capsulas-de-outras-bebidas": [
+          "Cápsulas de chocolate, leite, chá e cereais",
+          "Cápsulas de chocolate, leite, chá e cereais (outras máquinas)"
         ]
       }
     }

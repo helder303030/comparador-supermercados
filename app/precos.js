@@ -2,7 +2,7 @@
 // ficam neste aparelho e não entram na sincronização nem nos backups.
 import { estado, recalcular } from "./estado.js";
 import { hoje, semAcentos } from "./util.js";
-import { eIlha, naRegiao, artigosDoCodigo, completarEscorrido, lojaDaMarcaPropria, chaveArtigo, comPrecoVisto, eProprio, escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, ofertasDaMarca, completarJuntos, ofertasParecidas, ofertasPorNome, packsDe, podeNaLoja, prepararNomes, tamanhoDoItem, unidadeValida } from "../motor/index.js";
+import { eIlha, naRegiao, artigosDoCodigo, completarEscorrido, lojaDaMarcaPropria, chaveArtigo, comPrecoVisto, eProprio, escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, ofertasDaMarca, completarJuntos, ofertasParecidasAosPoucos, ofertasPorNome, packsDe, podeNaLoja, prepararNomes, tamanhoDoItem, unidadeValida } from "../motor/index.js";
 import { lerOpenFoodFacts } from "./leitura.js";
 import { abrir as abrirContinente, artigoComCodigo, artigosDoAtalho, carimbo, ofertasDoAtalho, todosOsCodigos } from "./artigos-continente.js";
 
@@ -336,7 +336,18 @@ async function lerParecidas() {
   par.feitas = new Map(g ?? []);
   if (estado) recalcular();
 }
-const respirar = () => new Promise((r) => setTimeout(r, 30));
+let tocou = 0; // quem está a mexer na app vem sempre primeiro
+if (typeof addEventListener === "function") for (const t of ["pointerdown", "keydown", "scroll"]) addEventListener(t, () => { tocou = Date.now(); }, { passive: true, capture: true });
+async function respirar() {
+  do await new Promise((r) => setTimeout(r, 30)); while (Date.now() - tocou < 1000);
+}
+async function aosPoucos(passos) {
+  for (let t = performance.now(); ;) {
+    const p = passos.next();
+    if (p.done) return p.value;
+    if (performance.now() - t > 10) { await respirar(); t = performance.now(); }
+  }
+}
 async function procurarParecidas() {
   if (par.aFazer || !lidos.gerado || Date.now() - par.tentou < 60000) return;
   par.aFazer = true;
@@ -350,7 +361,7 @@ async function procurarParecidas() {
     for (;;) {
       const x = porComparar().find((y) => par.feitas.get(y.p.id)?.k !== y.k);
       if (!x) break;
-      par.feitas.set(x.p.id, { k: x.k, ofertas: ofertasParecidas(x.p, x.base, artigos, x.lojas, lidos.artigos.gerado.slice(0, 10)).map((o) => (o.loja === "continente" ? { ...o, avulso: true } : o)) });
+      par.feitas.set(x.p.id, { k: x.k, ofertas: (await aosPoucos(ofertasParecidasAosPoucos(x.p, x.base, artigos, x.lojas, lidos.artigos.gerado.slice(0, 10)))).map((o) => (o.loja === "continente" ? { ...o, avulso: true } : o)) });
       mudou = true;
       await respirar();
     }

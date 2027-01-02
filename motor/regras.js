@@ -1,6 +1,7 @@
 // Liga cada produto do catálogo aos artigos das lojas, pelo endereço (corredor + nome, sem acentos).
 // [corredor, tem de ter, não pode ter, { variante: expressão }]. As variantes são testadas pela ordem indicada.
 import { MAIS } from "./regras-mais.js";
+import { daMaquina } from "./maquinas.js";
 
 const BIO = "bio|biologic";
 export const REGRAS = {
@@ -150,6 +151,7 @@ function aplicar(nome, corredor, congelado = /congelad|ultracong/.test(corredor 
     if (corredor == null && r.id === "hamburgueres-congelados" && !/cong|iglo/.test(comFrio)) return [];
     // Sem corredor, o nome tem de dizer o que é: "cereais" ou uma palavra do corredor.
     if (!(corredor == null ? nome.includes(r.id.split("-")[0].replace(/s$/, "").slice(0, 5)) || (r.corredor.source !== "(?:)" && r.corredor.test(nome)) : r.corredor.test(corredor)) || !r.sim.test(r.mais ? comFrio : nome) || r.nao?.test(r.mais ? comFrio : nome)) return [];
+    if (!daMaquina(r.id, nome, corredor)) return [];
     if (!r.variantes) return [{ produto_id: r.id, variante: null }];
     // Os ovos "M/L" trazem dos dois tamanhos: servem a quem pede M e a quem pede L.
     if (r.id === "ovos" && /(classe|cl)-m-?(e-)?l\b/.test(nome)) return ["M/L", "M", "L"].map((variante) => ({ produto_id: r.id, variante }));

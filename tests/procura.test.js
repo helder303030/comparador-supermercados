@@ -292,3 +292,23 @@ test("nos parecidos, uma cápsula é sempre da mesma máquina, e o papel de pref
   const rolos = [{ ...a("auchan", "6", "PAPEL HIGIÉNICO PERFUMADO 2 FOLHAS 12 ROLOS", "X", 2, 12), embalagem: { rolos: 12 } }, { ...a("auchan", "7", "PAPEL HIGIÉNICO PERFUMADO 3 FOLHAS 12 ROLOS", "X", 3, 12), embalagem: { rolos: 12 } }];
   assert.equal(r(papel, rolos), "7");
 });
+
+test("cápsulas de café separadas por máquina; sem a máquina escrita, não se adivinha (pedido em 02/01/2027)", async () => {
+  const { reconhecerNome, reconhecer: daPagina } = await import("../motor/regras.js");
+  const { mesmaMaquina } = await import("../motor/maquinas.js");
+  const de = (l) => l.map((x) => `${x.produto_id}|${x.variante ?? ""}`).join();
+  for (const [nome, certo] of [["Cápsulas de Café Nespresso Descafeinado", "capsulas-nespresso|Descafeinado"], ["CÁPSULAS BUONDI CAFÉ NSP ORIGINAL 8 10UN", "capsulas-nespresso|Normal"], ["Cápsulas de Café Onyx Int 12 LOr", "capsulas-nespresso|Normal"],
+    ["Cápsulas de Café Dolce Gusto Espresso Intenso", "capsulas-dolce-gusto|Normal"], ["CÁPSULAS CAFÉ DG AUCHAN INTENSO INT.9 16UN", "capsulas-dolce-gusto|Normal"], ["Cápsulas de Café Americano Int 6 Nescafé Dolce Gusto Neo", "capsulas-dolce-gusto-neo|Normal"], ["CÁPSULAS SISTEMA NEO DOLCE GUSTO GRANDE 12 CAPS", "capsulas-dolce-gusto-neo|Normal"],
+    ["Cápsulas de Café deQafeinatus Int 7 Delta Q", "capsulas-delta-q|Descafeinado"], ["CÁPSULAS DE CAFÉ AUCHAN COMPATÍVEIS DQ PRESTÍSSIMO INT.9 10UN", "capsulas-delta-q|Normal"], ["CÁPSULAS TASSIMO L'OR CAFÉ LUNGO PROFUNDO 16UN", "capsulas-tassimo|Normal"],
+    ["PASTILHAS DELTA CAFÉ PLATINUM 16UN", "pastilhas-de-cafe|Normal"], ["Cápsulas de Café Corposo", "cafe-em-capsulas|Normal"], ["Cápsulas de Café Intenso Int 12 Nicola", "cafe-em-capsulas|Normal"],
+    ["Cápsulas de Café Dolce Gusto Galão", "outras-capsulas-dolce-gusto|"], ["Cápsulas de Cappuccino Nescafé Dolce Gusto Neo", "outras-capsulas-dolce-gusto-neo|"], ["Cápsulas de Galão", "capsulas-de-outras-bebidas|"], ["Detergente Máquina Loiça Cápsulas", "detergente-maquina-loica|Pastilhas"]])
+    assert.equal(de(reconhecerNome(nome)).split(",").find((x) => x.split("|")[0] === certo.split("|")[0]) ?? de(reconhecerNome(nome)), certo, nome);
+  // No Auchan, a máquina está muitas vezes só no corredor.
+  assert.equal(de(daPagina("https://www.auchan.pt/pt/alimentacao/mercearia/cafe-cha-e-infusao/capsulas-compativeis-nespresso/capsulas-cafe-lavazza-intenso-10un/123.html")), "capsulas-nespresso|Normal");
+  const c = (nome, marca, url = "") => ({ nome, marca, url });
+  assert.ok(mesmaMaquina(c("Cápsulas de Café Nespresso Intenso", "Nicola"), c("CÁPSULAS CAFÉ NICOLA NSP INTENSO", "NICOLA")));
+  assert.ok(!mesmaMaquina(c("Cápsulas de Café Nespresso Intenso", "Nicola"), c("CÁPSULAS CAFÉ NICOLA DG INTENSO", "NICOLA")));
+  assert.ok(!mesmaMaquina(c("Cápsulas de Café Ristretto", "Pingo Doce"), c("Cápsulas Café Ristretto Continente", "Continente")));
+  assert.ok(mesmaMaquina(c("Chocolates M&M's Choco", "M&M's"), c("PASTILHAS DE CHOCOLATE M&M'S CHOCOLATE 330 G", "M&M'S")));
+  assert.ok(mesmaMaquina(c("Arroz Agulha", "X"), c("ARROZ AGULHA", "Y")) && mesmaMaquina(c("Cápsulas Detergente Roupa", "Skip"), c("CÁPSULAS ROUPA", "SKIP")));
+});

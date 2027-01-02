@@ -143,3 +143,4 @@ Se o site publicar códigos de barras, os ficheiros `ean/` só têm hoje o Aucha
 
 - **Produtos e regras novas só têm preço depois de uma leitura** (02/01/2027): a seguir a publicar, lançar `precos.yml` e confirmar que os produtos novos aparecem em todas as lojas.
 - **A mesma coisa com outro nome** (02/01/2027): cada loja pode chamar de outra maneira ao chocolate em pó ("bebida de chocolate solúvel") ou ao papel higiénico ("liso", "extra suave"). Ensina-se em `motor/marca-igual.js`.
+- **Cápsulas de café** (02/01/2027): cada loja diz a máquina à sua maneira ("NSP", "NPS", "DG", "NDG", "DQ" ou só no corredor). Ensina-se em `motor/maquinas.js`; sem a máquina escrita, não se adivinha.
