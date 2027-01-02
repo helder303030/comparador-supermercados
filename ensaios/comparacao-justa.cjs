@@ -17,10 +17,10 @@ await p.click('#nav [data-ir=orcamento]');await p.waitForTimeout(3500);
 
 await p.evaluate(async()=>{const e=await import('/app/estado.js'),P=await import('/app/precos.js');const J=P.todosArtigos();const f=J.find(x=>x.loja==='pingo-doce'&&/Fraldas.*T3 Big Pack/.test(x.nome)&&/rascals/i.test(x.marca)),q=J.find(x=>x.loja==='pingo-doce'&&/Queijo Fundido Light Palitos/i.test(x.nome));
 e.alterar(s=>{[[f,'un',68],[q,'kg',.14]].forEach(([a,m,n],i)=>{s.db.produtos.push({id:'f'+i,nome:a.nome+' '+a.marca,categoria:'mercearia',metrica:m,variantes:[],quantidade_padrao:n,so_juntos:true,artigos_juntos:['pingo-doce|'+a.id]});s.lista.push({id:'g'+i,produto_id:'f'+i,variante:null,quantidade:n,unidade:m})})})});
-await p.waitForTimeout(4000);const sec=(await p.locator('.cartao:has(.opcoes)').innerText()).replace(/\n+/g,' | ');console.log(sec);
-ok(/mesmos 5 artigos/.test(sec),'5 artigos em todos');ok(/Rascals: não encontrei no Auchan \(Pingo Doce, /.test(sec),'nota das fraldas');ok(/marcaste/.test(sec),'diz que ignora o "só"');
+await p.waitForSelector('.parecidos',{timeout:20000});await p.waitForTimeout(1500);const sec=(await p.locator('.cartao:has(.opcoes)').innerText()).replace(/\n+/g,' | ');console.log(sec);
+ok(/mesmos 6 artigos/.test(sec)&&/1 artigo comparado com um parecido/.test(sec),'6 artigos em todos: nas fraldas conta a parecida do Auchan');ok(/Vaca que ri: esgotado no Auchan \(Pingo Doce, /.test(sec),'nota do queijo esgotado');ok(/marcaste/.test(sec),'diz que ignora o "só"');
 const R1=await p.evaluate(async()=>{const r=(await import('/app/calculo.js')).calculo.resultado;return {o:r.comparacao.opcoes.map(o=>[o.loja,o.partes.reduce((t,x)=>t+x.artigos,0),o.valor_caixa]),esp:r.divisao.lojas.find(l=>l.linhas.some(x=>x.produto_id==='u4')).loja,cart:r.comparacao.lojas.find(l=>l.loja==='auchan').linhas.some(x=>x.produto_id==='u4')}});console.log(JSON.stringify(R1));
-ok(R1.o.every(x=>x[1]===5)&&R1.esp==='pingo-doce'&&R1.cart,'massa compara-se no Auchan, mas compra-se no Pingo Doce');
+ok(R1.o.every(x=>x[1]===6)&&R1.esp==='pingo-doce'&&R1.cart,'massa compara-se no Auchan, mas compra-se no Pingo Doce');
 await p.locator('.cartao:has(.opcoes)').evaluate(x=>{x.scrollIntoView();scrollBy(0,-100)});await p.screenshot({path:process.env.ENSAIOS_ECRAS+'/mi1.png'});await p.locator('.titulo-lojas').evaluate(x=>{x.scrollIntoView();scrollBy(0,-90)});await p.screenshot({path:process.env.ENSAIOS_ECRAS+'/mi2.png'});
 await p.setViewportSize({width:320,height:700});ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'cabe em 320');
 await b.close();s.close()})().catch(e=>{console.log('PAROU',e.message.slice(0,300));process.exit(1)});

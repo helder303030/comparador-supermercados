@@ -2,7 +2,7 @@
 // ficam neste aparelho e não entram na sincronização nem nos backups.
 import { estado, recalcular } from "./estado.js";
 import { hoje, semAcentos } from "./util.js";
-import { eIlha, naRegiao, artigosDoCodigo, completarEscorrido, lojaDaMarcaPropria, chaveArtigo, comPrecoVisto, eProprio, escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, ofertasDaMarca, completarJuntos, ofertasPorNome, packsDe, podeNaLoja, prepararNomes, tamanhoDoItem, unidadeValida } from "../motor/index.js";
+import { eIlha, naRegiao, artigosDoCodigo, completarEscorrido, lojaDaMarcaPropria, chaveArtigo, comPrecoVisto, eProprio, escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, ofertasDaMarca, completarJuntos, ofertasParecidas, ofertasPorNome, packsDe, podeNaLoja, prepararNomes, tamanhoDoItem, unidadeValida } from "../motor/index.js";
 import { lerOpenFoodFacts } from "./leitura.js";
 import { abrir as abrirContinente, artigoComCodigo, artigosDoAtalho, carimbo, ofertasDoAtalho, todosOsCodigos } from "./artigos-continente.js";
 
@@ -158,7 +158,7 @@ function indexar() {
 }
 export const ofertasDoProduto = (id) => indexar().produto.get(id) ?? [];
 /** Um artigo preso a esta compra leva a sua própria cópia do preço. */
-export const ofertaPorId = (id) => estado.lista.find((i) => i.oferta?.id === id)?.oferta ?? indexar().id.get(id);
+export const ofertaPorId = (id) => estado.lista.find((i) => i.oferta?.id === id)?.oferta ?? indexar().id.get(id) ?? parecidas().find((o) => o.id === id);
 /** Até onde já foi a leitura de todos os artigos: [{ nome, quando, seccoes }]. */
 export async function progressoDaLeitura() {
   const r = await Promise.all(estado.db.lojas.filter((l) => l.id !== "continente").map(async (l) => {
@@ -299,6 +299,66 @@ async function prepararProprias() {
     Object.assign(nome, { prontos, gerado, produtos: null, chave: "" });
     recalcular();
   } catch { /* sem internet: tenta-se outra vez daqui a pouco */ } finally { nome.aPreparar = false; }
+}
+// Onde uma loja não tem o artigo escolhido, o mais parecido, só para comparar. Faz-se aos poucos, sem prender o ecrã.
+const PARECIDAS = "./parecidas.json"; // só neste telemóvel
+const par = { feitas: null, ofertas: null, lista: null, prontas: NADA, aFazer: false, tentou: 0 };
+function porComparar() {
+  const ids = [...new Set(estado.lista.filter((i) => !i.oferta).map((i) => i.produto_id))];
+  return ids.flatMap((id) => {
+    const p = estado.db.produtos.find((x) => x.id === id);
+    if (!p || !eProprio(p)) return [];
+    const suas = ofertasDoProduto(id).filter((o) => o.nome);
+    const ha = new Set(ofertasDoProduto(id).filter((o) => !o.esgotado).map((o) => o.loja));
+    const lojas = estado.db.lojas.map((l) => l.id).filter((l) => !ha.has(l));
+    const base = suas.find((o) => p.artigos_juntos?.includes(chaveArtigo(o))) ?? suas.find((o) => !o.esgotado) ?? suas[0];
+    return base && lojas.length ? [{ p, base, lojas, k: JSON.stringify([base.id, lojas, p.artigos_fora, p.metrica, lidos.gerado, regiaoAtual() ?? null, carimbo ?? null]) }] : [];
+  });
+}
+/** As ofertas parecidas para a lista aberta. As que faltam procuram-se a seguir e, quando prontas, refazem-se as contas. */
+export function parecidas() {
+  const todas = ofertas();
+  if (!par.feitas) { lerParecidas(); return NADA; }
+  if (par.ofertas === todas && par.lista === estado.lista) return par.prontas;
+  Object.assign(par, { ofertas: todas, lista: estado.lista });
+  const quer = porComparar();
+  // Enquanto se procura outra vez, serve o que se sabia, menos o que a pessoa já disse que não é.
+  const lista = quer.flatMap(({ p, lojas }) => (par.feitas.get(p.id)?.ofertas ?? []).filter((o) => lojas.includes(o.loja) && !p.artigos_fora?.includes(chaveArtigo(o))));
+  par.prontas = lista.length ? lista : NADA;
+  if (quer.some((x) => par.feitas.get(x.p.id)?.k !== x.k)) procurarParecidas();
+  return par.prontas;
+}
+async function lerParecidas() {
+  if (par.aLer) return;
+  par.aLer = true;
+  let g = null;
+  try { g = await (await (await caches.open(CACHE)).match(PARECIDAS))?.json(); } catch { /* procura-se outra vez */ }
+  par.feitas = new Map(g ?? []);
+  if (estado) recalcular();
+}
+const respirar = () => new Promise((r) => setTimeout(r, 30));
+async function procurarParecidas() {
+  if (par.aFazer || !lidos.gerado || Date.now() - par.tentou < 60000) return;
+  par.aFazer = true;
+  let mudou = false;
+  try {
+    await ligacaoPronta();
+    await carregarArtigos();
+    await carregarNomes();
+    const artigos = todosArtigos();
+    await prepararNomes(artigos);
+    for (;;) {
+      const x = porComparar().find((y) => par.feitas.get(y.p.id)?.k !== y.k);
+      if (!x) break;
+      par.feitas.set(x.p.id, { k: x.k, ofertas: ofertasParecidas(x.p, x.base, artigos, x.lojas, lidos.artigos.gerado.slice(0, 10)).map((o) => (o.loja === "continente" ? { ...o, avulso: true } : o)) });
+      mudou = true;
+      await respirar();
+    }
+    if (mudou) await (await caches.open(CACHE)).put(PARECIDAS, new Response(JSON.stringify([...par.feitas])));
+  } catch { par.tentou = Date.now(); /* sem internet: tenta-se daqui a pouco */ } finally {
+    par.aFazer = false;
+    if (mudou) { par.ofertas = null; recalcular(); }
+  }
 }
 /** Já se foram buscar os artigos para os produtos criados pela pessoa? */
 export const propriasProntas = () => Boolean(nome.prontos || (nome.guardada && nome.produtos === estado.db.produtos));

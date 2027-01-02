@@ -47,7 +47,7 @@ const marcaNoNome = (x, y) => {
 const mesmaMarca = (x, y) => !!x.marca && !!y.marca && (x.marca === y.marca || !!marcaNoNome(x, y) || !!marcaNoNome(y, x));
 
 /** Parecença entre 0 e 1. Zero se for outro tipo de produto. */
-export function parecenca(a, b) {
+export function parecenca(a, b, { ignora = () => false, mesmoProduto = false } = {}) {
   let x = perfil(a);
   let y = perfil(b);
   const mesma = mesmaMarca(x, y);
@@ -56,11 +56,16 @@ export function parecenca(a, b) {
     const sem = (p) => ({ ...p, nucleo: p.nucleo.filter((w) => !fora.has(w)) });
     [x, y] = [sem(x), sem(y)];
   }
+  if (mesmoProduto && ignora("sem gluten")) [x, y] = [x, y].map((p) => ({ ...p, nucleo: p.nucleo.filter((w) => w !== "sem" && w !== "gluten") }));
   if (!x.nucleo.length || !y.nucleo.length) return 0;
-  if (!y.nucleo.slice(0, 3).some((w) => comum(x.nucleo[0], w)) || !x.nucleo.slice(0, 3).some((w) => comum(y.nucleo[0], w))) return 0;
-  if ([...x.tipos].some((t) => !y.tipos.has(t)) || [...y.tipos].some((t) => !x.tipos.has(t))) return 0;
+  // Já se sabe que são o mesmo produto do catálogo: "Miolo de Amêndoa" e "Amêndoa" começam por palavras diferentes.
+  if (!mesmoProduto && (!y.nucleo.slice(0, 3).some((w) => comum(x.nucleo[0], w)) || !x.nucleo.slice(0, 3).some((w) => comum(y.nucleo[0], w)))) return 0;
+  if ([...x.tipos].some((t) => !y.tipos.has(t) && !ignora(t)) || [...y.tipos].some((t) => !x.tipos.has(t) && !ignora(t))) return 0;
   const iguais = x.nucleo.filter((w) => y.nucleo.some((z) => comum(w, z))).length;
-  return (2 * iguais) / (x.nucleo.length + y.nucleo.length) + (mesma ? 0.3 : 0);
+  const grau = (2 * iguais) / (x.nucleo.length + y.nucleo.length);
+  // Cravinho e cominhos são os dois especiarias da Margão.
+  if (mesmoProduto) return grau < 0.3 ? 0 : grau + (mesma ? 0.1 : 0);
+  return grau + (mesma ? 0.3 : 0);
 }
 
 /**

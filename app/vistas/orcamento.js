@@ -2,7 +2,7 @@ import { linhaNaHora, naHoraLigado } from "../na-hora.js";
 import { html, descricao, euro, numero, nomeCompleto, dataPt, dataHora, urlSegura, textoPorque, quanto } from "../util.js";
 import { estado, alterar, loja, produto } from "../estado.js";
 import { calculo } from "../calculo.js";
-import { lidos, ofertaPorId } from "../precos.js";
+import { lidos, ofertaPorId, ofertasDoProduto } from "../precos.js";
 import { toast } from "../dialogos.js";
 import { formEsteArtigo } from "./este-artigo.js";
 import { colarContinente } from "./continente.js";
@@ -12,7 +12,7 @@ import { etiquetaOnde } from "./onde.js";
 import { descreverCupao } from "./descontos.js";
 import { avisoDaRegiao } from "./folhetos.js";
 import { planoPagamento } from "./cartoes.js";
-import { maisPelaQuantidade, porqueGanha } from "../../motor/index.js";
+import { chaveArtigo, eProprio, maisPelaQuantidade, porqueGanha } from "../../motor/index.js";
 import { podeDividir } from "./lojas.js";
 import { faixaTrocar } from "./listas.js";
 
@@ -118,9 +118,21 @@ function trazMais(r, l, fora = []) {
   if (!t.length) return "";
   return html`<small class="porque">Aqui a conta sobe ${euro(t.reduce((s, x) => s + x.mais, 0))} porque trazes mais quantidade, sem pagares mais por ela: ${t.slice(0, 3).map((x) => x.texto).join("; ")}${t.length > 3 ? ` e mais ${t.length - 3}` : ""}.</small>`;
 }
+/** Onde a loja não tem o artigo escolhido, contou o mais parecido: diz-se sempre qual, e a pessoa decide se serve. */
+function osParecidos(l, lojas, ui) {
+  if (!l.length) return "";
+  const linhas = lojas.flatMap((x) => x.linhas.map((y) => ({ ...y, loja: x.loja })));
+  // Lado a lado: o artigo escolhido, onde o há, e o parecido, com o preço por kg, litro, dose ou rolo de cada um.
+  const linha = (y) => { const o = ofertaPorId(y.oferta_id); return o ? html`<small>${y.parecido ? "Parecido" : "O teu"}: <span class="loja ${y.loja}">${loja(y.loja).nome}</span> ${descricao(o)}, ${euro(o.preco_imediato ?? o.preco_normal)} <b>${y.texto_preco_unitario}</b></small>` : ""; };
+  const par = (x) => linhas.filter((y) => y.produto_id === x.produto_id && (y.variante ?? null) === (x.variante ?? null) && (!y.parecido || y.oferta_id === x.oferta_id)).sort((a, b) => !!a.parecido - !!b.parecido);
+  return html`<details class="parecidos" data-det="parecidos" ${ui.abertos.has("parecidos") ? html`open` : ""}><summary>${l.length === 1 ? "1 artigo comparado com um parecido" : `${l.length} artigos comparados com um parecido`}</summary>
+    <p class="nota">Essas lojas não têm o artigo ou a marca que escolheste. Contei o mais parecido, só para comparar: não entra na compra sem dizeres que serve.</p>
+    <ul>${l.map((x) => { const o = ofertaPorId(x.oferta_id); return o ? html`<li><b>${nomeItem(x)}</b>${par(x).map(linha)}
+      ${eProprio(produto(x.produto_id)) ? html`<div class="acoes"><button class="btn" data-acao="parecido-serve" data-id="${x.oferta_id}">Serve-me</button><button class="btn" data-acao="parecido-fora" data-id="${x.oferta_id}">Não serve</button><button class="btn" data-acao="parecido-outro" data-id="${x.oferta_id}">Ver outros</button></div>` : ""}</li>` : ""; })}</ul></details>`;
+}
 /** Quanto sai cada maneira de comprar a lista toda e a diferença para a mais barata. */
-function quantoSai(r) {
-  const { opcoes, por_ler, artigos, sem_par, com_escolhas } = r.comparacao;
+function quantoSai(r, ui) {
+  const { opcoes, por_ler, artigos, sem_par, com_escolhas, parecidos = [] } = r.comparacao;
   const semContas = por_ler.map((x) => html`<p class="nota">O ${loja(x.loja).nome} não entra na comparação: ${x.tem ? `só há preço de ${x.tem} de ${x.de} ${x.de === 1 ? "artigo" : "artigos"}` : "ainda não há preços de lá"}.</p>`);
   if (opcoes.length < 2) return "";
   const bonus = opcoes.some((o) => Math.abs(o.com_bonus - o.sem_descontos) >= 0.005);
@@ -135,6 +147,7 @@ function quantoSai(r) {
       <b>${euro(o.sem_descontos)}<small class="${i ? "a-mais" : "melhor-opcao"}">${i ? naCaixa(o.sem_descontos - opcoes[0].sem_descontos) : "o mais barato"}</small></b></li>`)}</ul>
     ${sem_par.length ? html`<div class="alerta"><b>${sem_par.length === 1 ? "1 artigo não conta aqui" : `${sem_par.length} artigos não contam aqui`}, porque não há em todos:</b>
       <ul class="sem-par">${sem_par.map((x) => html`<li>${nomeItem(x)}: ${falta(x)} (${x.ha.map((y) => `${loja(y.loja).nome}, ${euro(y.valor)}`).join("; ")})</li>`)}</ul></div>` : ""}
+    ${osParecidos(parecidos, r.comparacao.lojas, ui)}
     ${com_escolhas ? html`<p class="nota">Aqui comparo também o que marcaste “só” numa loja. A recomendação em cima respeita as tuas escolhas.</p>` : ""}
     ${r.sem_preco.length ? html`<p class="nota">Não conta${r.sem_preco.length === 1 ? "" : "m"} ${n(r.sem_preco.length)} sem preço em nenhuma loja.</p>` : ""}
     ${semContas}</section>`;
@@ -186,8 +199,9 @@ function contaJusta(r, l) {
 }
 /** Se a conta desta loja tem a lista toda ou não. */
 function completude(l) {
+  const par = l.linhas.filter((x) => x.parecido).length;
   const faltam = l.em_falta.length + l.fora.filter((x) => !x.comprado).length;
-  return faltam ? html`<p class="completa falta">${faltam === 1 ? "Falta 1 artigo" : `Faltam ${faltam} artigos`}${l.linhas.length ? ": a conta não está completa" : ""}</p>` : html`<p class="completa">✓ Lista completa</p>`;
+  return faltam ? html`<p class="completa falta">${faltam === 1 ? "Falta 1 artigo" : `Faltam ${faltam} artigos`}${l.linhas.length ? ": a conta não está completa" : ""}</p>` : html`<p class="completa">✓ Lista completa${par ? `, ${par === 1 ? "1 é um parecido" : `${par} são parecidos`}` : ""}</p>`;
 }
 export function desenhar(ui) {
   const vazio = semResultado();
@@ -197,7 +211,7 @@ export function desenhar(ui) {
   // A mais barata é a da conta com os mesmos artigos; com preços em falta, nunca leva o selo.
   const primeira = r.comparacao.opcoes.find((o) => o.loja)?.loja ?? r.melhor_loja_unica;
   const ganha = r.comparacao.lojas.some((l) => l.loja === primeira && !l.em_falta.length && !l.fora.length) ? primeira : null;
-  return html`${faixaTrocar()}${faixaNaHora()}${lidosEm()}${avisoDaRegiao()}${recomendacao(r, ui)}${quantoSai(r)}${melhorPoupanca(r, ui)}
+  return html`${faixaTrocar()}${faixaNaHora()}${lidosEm()}${avisoDaRegiao()}${recomendacao(r, ui)}${quantoSai(r, ui)}${melhorPoupanca(r, ui)}
     <h2 class="titulo-lojas">Se comprasses tudo numa só loja<small>A mesma lista em cada supermercado, com o artigo mais barato que serve em cada um, mesmo o que só compras numa loja.</small></h2>
     ${r.comparacao.lojas.toSorted((a, b) => b.linhas.length - a.linhas.length).map((l) => html`<section class="cartao ${ganha === l.loja ? "melhor" : ""}">
       <h2 class="loja ${l.loja}">${loja(l.loja).nome}${ganha === l.loja ? html` <span class="selo">Mais barato</span>` : ""}</h2>
@@ -212,7 +226,7 @@ export function desenhar(ui) {
       ${l.linhas.length ? html`<details data-det="orc-${l.loja}" ${ui.abertos.has(`orc-${l.loja}`) ? html`open` : ""}><summary>Contas e artigos escolhidos</summary>
         <dl class="contas">${[["Artigos", l.sem_descontos - l.taxa_entrega], ["Taxa de entrega", l.taxa_entrega], ["Conta para bónus", l.valor_elegivel]].filter(([, v], i) => i === 0 || v).map(([t, v]) => html`<div><dt>${t}</dt><dd>${euro(v)}</dd></div>`)}</dl>
         ${planoPagamento(l)}
-        <ul>${l.linhas.map((x) => html`<li class="linha"><span>${nomeItem(x)}<small>${artigo(x)}${x.texto_preco_unitario}</small></span>
+        <ul>${l.linhas.map((x) => html`<li class="linha"><span>${nomeItem(x)}<small>${x.parecido ? "Parecido: " : ""}${artigo(x)}${x.texto_preco_unitario}</small></span>
           <b>${euro(x.valor)}<small>${qtdTexto(x.embalagens, ofertaPorId(x.oferta_id)?.a_peso)}</small></b></li>`)}</ul></details>` : ""}
     </section>`)}`;
 }
@@ -222,6 +236,27 @@ export const acoes = {
   "atualizar-continente": () => atualizarContinente(),
   "carrinho-continente": () => carrinhoContinente(),
   "colar-continente": () => colarContinente(calculo.resultado?.lojas.find((l) => l.loja === "continente")?.em_falta ?? []),
+  // O parecido passa a contar também na compra, e o preço dele atualiza-se todos os dias.
+  "parecido-serve": (el) => {
+    const o = ofertaPorId(el.dataset.id);
+    const n = o && chaveArtigo(o);
+    if (!n) return;
+    const conhecida = ofertasDoProduto(o.produto_id).find((x) => x.automatico && x.nome && chaveArtigo(x));
+    alterar((e) => {
+      const p = produto(o.produto_id, e);
+      const juntos = p.artigos_juntos?.length ? p.artigos_juntos : conhecida ? [chaveArtigo(conhecida)] : [];
+      p.artigos_juntos = [...new Set([...juntos, n])];
+    });
+    toast(`${loja(o.loja).nome}: “${o.nome}” passa a contar também na compra`);
+  },
+  "parecido-outro": (el) => { const o = ofertaPorId(el.dataset.id); if (o) return formEsteArtigo(produto(o.produto_id), o.variante ?? null, o.loja); },
+  "parecido-fora": (el) => {
+    const o = ofertaPorId(el.dataset.id);
+    const n = o && chaveArtigo(o);
+    if (!n) return;
+    alterar((e) => { const p = produto(o.produto_id, e); p.artigos_fora = [...new Set([...(p.artigos_fora ?? []), n])]; });
+    toast("Retirado. Vou procurar outro parecido.");
+  },
   aproveitar: (el) => {
     alterar((e) => {
       const i = e.lista.find((x) => x.produto_id === el.dataset.id && (x.variante ?? "") === el.dataset.v);

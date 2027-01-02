@@ -2,7 +2,7 @@ import { cent, chaveProduto, euros, numeroPt, soma } from "./util.js";
 import { conteudo, criarLinha, escolherVencedor, ilusaoEntreLojas, textoPrecoUnitario } from "./ofertas.js";
 import { cupaoValido, custoPor, otimizarDescontos } from "./descontos.js";
 import { carteira, pagarCom } from "./cartoes.js";
-import { lojasDoItem, podeNaLoja, semPreferencia } from "./escolhas.js";
+import { lojasDoItem, podeNaLoja, comParecidas, semPreferencia } from "./escolhas.js";
 import { retornoPatamar } from "./taloes.js";
 
 const SEM_DESCONTOS = { id: "sem-descontos", num_cartoes: 1 };
@@ -166,7 +166,7 @@ function apresentar(r, entreLojas = new Map(), divisao = false, patamar = []) {
     linhas: r.linhas.map((l) => ({
       produto_id: l.produto.id, variante: l.item.variante ?? null, categoria: l.produto.categoria,
       oferta_id: l.oferta.id, nome: l.oferta.nome, marca: l.oferta.marca ?? null,
-      embalagens: l.embalagens, valor: euros(l.valor), metrica: l.metrica,
+      ...(l.oferta.parecido && { parecido: true }), embalagens: l.embalagens, valor: euros(l.valor), metrica: l.metrica,
       precos_unitarios: l.precos_unitarios, texto_preco_unitario: textoPrecoUnitario(l),
       traz: Math.round(l.embalagens * (conteudo(l.oferta, l.metrica, l.produto) ?? 0) * 1000) / 1000,
     })),
@@ -236,7 +236,10 @@ const MINIMO = 0.75; // com três ou mais lojas, a que tem menos preços do que 
  */
 function comparar(db, itens, hoje, feitas, jaFeita) {
   const livres = itens.map((i) => semPreferencia(i, obterProduto(db, i)));
-  const iguais = livres.every((x, i) => x === itens[i]);
+  // Onde não há o artigo escolhido, conta o mais parecido. Só aqui: na compra, só se a pessoa disser que serve.
+  const antes = db;
+  db = comParecidas(db, livres);
+  const iguais = db === antes && livres.every((x, i) => x === itens[i]);
   const completas = iguais ? feitas : db.lojas.map((l) => calcularInterno(db, l.id, livres, hoje));
   const linha = (r, item) => r.linhas.find((l) => l.item === item);
   const possiveis = livres.filter((i) => completas.some((r) => linha(r, i)));
@@ -248,10 +251,11 @@ function comparar(db, itens, hoje, feitas, jaFeita) {
   }
   const comuns = possiveis.filter((i) => servem.every((r) => linha(r, i)));
   const ids = servem.map((r) => r.loja);
+  const usados = completas.flatMap((r) => r.linhas.filter((l) => l.oferta.parecido).map((l) => ({ produto_id: l.item.produto_id, variante: l.item.variante ?? null, loja: r.loja, oferta_id: l.oferta.id })));
   // Sem preferências e com tudo em todas as lojas, a conta é a que já se fez: não se repete.
   const { opcoes } = ids.length < 2 || !comuns.length ? { opcoes: [] } : iguais && ids.length === db.lojas.length && comuns.length === itens.length ? { opcoes: jaFeita() } : calcularOrcamento({ ...db, lojas: db.lojas.filter((l) => ids.includes(l.id)) }, comuns, { hoje, sozinho: true });
   const esgotado = (loja, i) => (db.ofertas ?? []).some((o) => o.loja === loja && o.esgotado && chaveProduto(o.produto_id, o.variante) === chaveProduto(i.produto_id, i.variante));
-  return { completas, iguais, livres, opcoes, artigos: comuns.length, com_escolhas: livres.some((x, i) => x !== itens[i] && lojasDoItem({ ...itens[i], comprado_em: null }, obterProduto(db, itens[i]))),
+  return { completas, iguais, livres, opcoes, parecidos: usados, artigos: comuns.length, com_escolhas: livres.some((x, i) => x !== itens[i] && lojasDoItem({ ...itens[i], comprado_em: null }, obterProduto(db, itens[i]))),
     por_ler: completas.filter((r) => !servem.includes(r)).map((r) => ({ loja: r.loja, tem: r.linhas.length, de: possiveis.length })),
     sem_par: possiveis.filter((i) => !comuns.includes(i)).map((i) => ({ produto_id: i.produto_id, variante: i.variante ?? null, oferta: i.oferta?.nome ?? null,
       ha: completas.filter((r) => linha(r, i)).map((r) => ({ loja: r.loja, valor: euros(linha(r, i).valor) })),

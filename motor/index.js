@@ -18,6 +18,7 @@ export { metasDoBonus } from "./meta.js";
 export { nasLojas } from "./nas-lojas.js";
 export { equivalentes, parecenca } from "./equivalentes.js";
 export { daMarcaDaLoja, daMarcaDoProduto, nomeIgual, outrosNomes, marcaIgual } from "./marca-igual.js";
+export { grupoDe, ofertasParecidas, parecidos } from "./parecidos.js";
 export { completarJuntos, mesmoArtigo, talvezEste } from "./mesmo-artigo.js";
 export { emMetrica, lerPack, packDaOferta, packsDe, unidadePack, unidadeValida, vezesNoCodigo } from "./packs.js";
 export { completarEscorrido, ofertasDaMarca } from "./ofertas-lidas.js";

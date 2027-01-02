@@ -119,6 +119,10 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Continente pelo ChatGPT (ligação oficial): copiar pedido e colar resposta, com contas conferidas
 - [x] Texto do pedido ao ChatGPT acertado com o utilizador: a lista toda de uma vez, 12 artigos com preço (31/12/2026)
 - [x] Carrinho do Continente pelo ChatGPT: pôr lá o que o Orçamento manda, ler e acertar os preços (31/12/2026)
+- [x] Ligar os semelhantes entre lojas e marcas, lado a lado e pela medida, com "Serve-me" e "Não serve" (02/01/2027)
+- [x] Nomes que faltavam ligar entre as três lojas: pimentos padrão, creme balsâmico, lasanha, gasosa, água oxigenada… (02/01/2027)
+- [ ] Café em cápsulas: o produto do catálogo junta cápsulas de máquinas diferentes; perguntar ao utilizador que máquina tem e separar (Nespresso, Dolce Gusto, Delta Q, Tassimo)
+- [ ] Ver com o utilizador se os parecidos que aparecem lhe servem, e corrigir os que não
 - [x] Preços do Continente: marca e tamanho em cada linha, aviso de outro tamanho e dos que ficaram sem resposta (02/01/2027)
 - [ ] **Lembrar ao utilizador** (pedido em 02/01/2027): botão "Não é este" nos produtos do Continente, que tira o preço errado, não o volta a trazer com visto e mostra como pôr o certo
 - [x] Continente: o visto pode tirar-se também aos já guardados (02/01/2027)

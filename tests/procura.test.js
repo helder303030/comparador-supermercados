@@ -234,3 +234,61 @@ test("farinheira, pota e massa de pimentão reconhecem-se no Auchan e no Pingo D
     ["https://www.auchan.pt/pt/alimentacao/mercearia/temperos/massa-quinta-davo-pimentao-380g/581047.html", "massa-de-pimentao"],
     ["https://www.auchan.pt/pt/alimentacao/mercearia/temperos/tempero-dom-duarte-massa-pimentao-200g/2209545.html", "massa-de-pimentao"]]) assert.deepEqual(reconhecer(url).map((x) => x.produto_id), [certo], url);
 });
+
+test("sem o artigo escolhido numa loja, compara-se com o mais parecido, o mais barato por medida (pedido em 02/01/2027)", async () => {
+  const { parecidos, ofertasParecidas, calcularOrcamento } = await import("../motor/index.js");
+  const a = (loja, id, nome, marca, preco_normal, embalagem, x = {}) => ({ loja, id, nome, marca, preco_normal, preco_imediato: null, embalagem, a_peso: false, url: "", ...x });
+  const cafe = a("pingo-doce", "1", "Café Solúvel Clássico", "Delta", 6.79, { peso_kg: 0.2 });
+  const la = [a("auchan", "2", "CAFÉ AUCHAN SOLÚVEL CLÁSSICO INTENSIDADE 8 200G", "AUCHAN", 4.99, { peso_kg: 0.2 }), a("auchan", "3", "CAFÉ AUCHAN SOLÚVEL CLÁSSICO INTENSIDADE 8 50G", "AUCHAN", 1.99, { peso_kg: 0.05 }),
+    a("auchan", "4", "CAFÉ SOLÚVEL CLÁSSICO DESCAFEINADO 200G", "AUCHAN", 1, { peso_kg: 0.2 }), a("auchan", "5", "CAFÉ MOÍDO CLÁSSICO 200G", "AUCHAN", 1, { peso_kg: 0.2 })];
+  const r = parecidos(cafe, la, { lojas: ["auchan"] });
+  assert.equal(r.auchan.artigo.id, "2"); // mais caro na etiqueta, mais barato por kg; nem descafeinado nem moído
+  assert.equal(r.auchan.igual, false);
+  assert.equal(parecidos(cafe, la, { lojas: ["auchan"], fora: new Set(["auchan|2"]) }).auchan.artigo.id, "3");
+  assert.deepEqual(parecidos(cafe, la.slice(2), { lojas: ["auchan"] }), {});
+  const p = { id: "x", nome: "Café Solúvel Clássico Delta", categoria: "mercearia", metrica: "kg", variantes: [], so_juntos: true, artigos_juntos: ["pingo-doce|1"] };
+  const db = { lojas: [{ id: "pingo-doce", nome: "PD" }, { id: "auchan", nome: "A" }], produtos: [p], ofertas: [{ ...cafe, id: "auto-pingo-doce-1-x", produto_id: "x", variante: null, data: "2027-01-02" }],
+    parecidas: ofertasParecidas(p, cafe, la, ["auchan"], "2027-01-02"), definicoes: {}, perfis: [], cupoes: [] };
+  const o = calcularOrcamento(db, [{ produto_id: "x", variante: null, quantidade: 0.2, unidade: "kg" }], { hoje: "2027-01-02" });
+  assert.deepEqual(o.recomendacao.lojas, ["pingo-doce"]); // a compra respeita a escolha
+  assert.deepEqual([o.comparacao.artigos, o.comparacao.sem_par.length, o.comparacao.opcoes[0].loja, o.comparacao.parecidos[0].loja], [1, 0, "auchan", "auchan"]);
+});
+
+test("500 g não é 50% de gordura: o flamengo fatiado não é light (02/01/2027)", async () => {
+  const { reconhecerNome: r } = await import("../motor/regras.js");
+  assert.equal(r("QUEIJO FLAMENGO VALFORMOSO FATIADO 500G")[0].variante, "Flamengo");
+  assert.equal(r("Queijo Flamengo Fatiado -50% Gordura")[0].variante, "Light");
+});
+
+test("uma marca que a loja não vende compara-se com o mais barato do mesmo produto, dito como parecido; a compra não muda (02/01/2027)", async () => {
+  const { calcularOrcamento, nasLojas } = await import("../motor/index.js");
+  const o = (loja, marca, preco_normal, peso_kg = 1) => ({ id: `${loja}-${marca}`, loja, marca, nome: `Arroz ${marca}`, produto_id: "a", variante: null, preco_normal, preco_imediato: null, retorno_cartao: 0, embalagem: { peso_kg }, data: "2027-01-02" });
+  const db = { lojas: [{ id: "pingo-doce", nome: "PD" }, { id: "auchan", nome: "A" }], produtos: [{ id: "a", nome: "Arroz", categoria: "m", metrica: "kg", variantes: [] }], ofertas: [o("pingo-doce", "Saludães", 1.22), o("pingo-doce", "Pingo Doce", 0.9), o("auchan", "Velha", 1.19), o("auchan", "Mini", 0.9, 0.5)], definicoes: {}, perfis: [], cupoes: [] };
+  const item = { produto_id: "a", variante: null, quantidade: 1, unidade: "kg", so_marca: "Saludães" };
+  const r = calcularOrcamento(db, [item], { hoje: "2027-01-02" });
+  assert.deepEqual(r.recomendacao.lojas, ["pingo-doce"]);
+  assert.deepEqual(r.comparacao.parecidos.map((x) => x.oferta_id), ["auchan-Velha"]); // o mais barato por kg, não na etiqueta
+  assert.equal(r.comparacao.lojas.find((l) => l.loja === "pingo-doce").linhas[0].nome, "Arroz Saludães");
+  const n = nasLojas(db, item, { hoje: "2027-01-02" }).opcoes;
+  assert.deepEqual(n.map((x) => [x.loja, x.parecido ?? null]), [["auchan", "Arroz Velha"], ["pingo-doce", null]]);
+});
+
+test("nomes que cada loja escreve à sua maneira (lado a lado, 02/01/2027)", async () => {
+  const { reconhecerNome } = await import("../motor/regras.js");
+  for (const [n, id] of [["Pimentos Padrão Embalado", "pimentos-padron"], ["PIMENTO PADRÃO AUCHAN 250 G", "pimentos-padron"], ["Creme com Vinagre Balsâmico de Modena", "creme-balsamico"], ["CREME PONTI VINAGRE BALSÂMICO 250ML", "creme-balsamico"], ["REFRIGERANTE AUCHAN GASOSA 1.5L", "gasosa"], ["Gasosa Zero", "gasosa"],
+    ["ÁGUA AUCHAN OXIGENADA 10 VOLUMES 500ML", "alcool-e-agua-oxigenada"], ["Água Oxigenada", "alcool-e-agua-oxigenada"], ["Lasanha Bolonhesa Refrigerada", "lasanha"], ["LULA AUCHAN RECHEADA COM CHOURIÇO DE CARNE 500G", "lulas-recheadas"]])
+    assert.ok(reconhecerNome(n).some((x) => x.produto_id === id), n);
+});
+
+test("nos parecidos, uma cápsula é sempre da mesma máquina, e o papel de preferência com as mesmas folhas (02/01/2027)", async () => {
+  const { parecidos } = await import("../motor/index.js");
+  const a = (loja, id, nome, marca, preco_normal, unidades) => ({ loja, id, nome, marca, preco_normal, preco_imediato: null, embalagem: { unidades }, a_peso: false, url: "" });
+  const r = (x, l) => parecidos(x, l, { lojas: ["auchan"] }).auchan?.artigo.id;
+  const capsulas = a("pingo-doce", "1", "Cápsulas de Café Dolce Gusto Espresso Intenso", "Nescafé Dolce Gusto", 4, 16);
+  const la = [a("auchan", "2", "CÁPSULAS CAFÉ AUCHAN COMPATÍVEIS NESPRESSO INTENSO 16UN", "AUCHAN", 2, 16), a("auchan", "3", "CÁPSULAS CAFÉ AUCHAN COMPATÍVEIS DOLCE GUSTO INTENSO 16UN", "AUCHAN", 3, 16), a("auchan", "4", "CÁPSULAS CAFÉ BELLISSIMO INTENSO 16UN", "BELLISSIMO", 1.5, 16)];
+  assert.equal(r(capsulas, la), "3");
+  assert.equal(r(capsulas, la.filter((x) => x.id !== "3")), undefined);
+  const papel = { ...a("pingo-doce", "5", "Papel Higiénico Perfumado Talco 3 Folhas", "Renova", 4, 12), embalagem: { rolos: 12 } };
+  const rolos = [{ ...a("auchan", "6", "PAPEL HIGIÉNICO PERFUMADO 2 FOLHAS 12 ROLOS", "X", 2, 12), embalagem: { rolos: 12 } }, { ...a("auchan", "7", "PAPEL HIGIÉNICO PERFUMADO 3 FOLHAS 12 ROLOS", "X", 3, 12), embalagem: { rolos: 12 } }];
+  assert.equal(r(papel, rolos), "7");
+});

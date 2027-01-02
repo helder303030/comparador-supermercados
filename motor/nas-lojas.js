@@ -2,7 +2,7 @@
 import { calcularLoja } from "./orcamento.js";
 import { maisPelaQuantidade, porqueGanha, pouparPorArtigo } from "./procura.js";
 import { conteudo } from "./ofertas.js";
-import { semPreferencia } from "./escolhas.js";
+import { comParecidas, semPreferencia } from "./escolhas.js";
 
 /**
  * { opcoes: [{ loja, total, unitario, metrica }], melhor, por_medida, faltam }. `total` é para a quantidade pedida.
@@ -13,7 +13,7 @@ export function nasLojas(db, pedido, { hoje }) {
   // Compara-se sempre em todas, mesmo que a pessoa só o compre numa.
   const item = semPreferencia(pedido, db.produtos.find((x) => x.id === pedido.produto_id));
   const p = db.produtos.find((x) => x.id === item.produto_id);
-  const meu = { ...db, ofertas: db.ofertas.filter((o) => o.produto_id === item.produto_id) };
+  const meu = comParecidas({ ...db, ofertas: db.ofertas.filter((o) => o.produto_id === item.produto_id) }, [item]);
   const lojas = item.oferta ? [item.oferta.loja] : db.lojas.map((l) => l.id);
   const calculadas = lojas.map((loja) => ({ loja, linhas: calcularLoja(meu, loja, [item], { hoje }).linhas }));
   const faltam = calculadas.filter((l) => !l.linhas.length).map((l) => l.loja);
@@ -23,7 +23,7 @@ export function nasLojas(db, pedido, { hoje }) {
     const x = calculadas.find((l) => l.loja === o.loja).linhas[0];
     const of = meu.ofertas.find((y) => y.id === o.oferta_id);
     const traz = of && !of.a_peso && /^(kg|L|un|dose|rolo)$/.test(item.unidade) ? x.embalagens * conteudo(of, item.unidade, p) : 0;
-    return { leva: traz > item.quantidade * 1.25 ? Math.round(traz * 1000) / 1000 : null, loja: o.loja, oferta_id: o.oferta_id, total: o.total, unitario: x.precos_unitarios[x.metrica] ?? null, metrica: x.metrica, valor: o.valor };
+    return { leva: traz > item.quantidade * 1.25 ? Math.round(traz * 1000) / 1000 : null, ...(x.parecido && { parecido: x.nome }), loja: o.loja, oferta_id: o.oferta_id, total: o.total, unitario: x.precos_unitarios[x.metrica] ?? null, metrica: x.metrica, valor: o.valor };
   }).sort((a, b) => a.valor - b.valor || a.total - b.total);
   const [a, b] = opcoes;
   const melhor = b && b.valor - a.valor > 0.0005 * a.valor ? a.loja : null;

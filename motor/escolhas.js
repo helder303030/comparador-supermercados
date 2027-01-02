@@ -59,12 +59,32 @@ export function marcaServe(item, produto, oferta) {
   if (!tamanhoServe(item, produto, oferta) || !servePack(item?.unidade, oferta)) return false;
   const quer = marcaDoItem(item, produto);
   // Um preço escrito à mão sem marca nem nome é do produto que a pessoa escolheu.
-  if (!quer || !(oferta.marca || oferta.nome)) return true;
+  if (!quer || oferta.parecido || !(oferta.marca || oferta.nome)) return true;
   const tudo = simples(`${oferta.marca ?? ""} ${oferta.nome ?? ""}`);
   // A comparar, "só Pingo Doce" na marca vale pela marca própria de cada loja.
   if (item?.livre && ["continente", ...Object.keys(MARCAS_PROPRIAS)].some((l) => simples(l) === simples(quer)) && eMarcaPropria(oferta)) return true;
   if (quer !== "propria") return tudo.includes(simples(quer));
   return eMarcaPropria(oferta);
+}
+/**
+ * Os preços para comparar: onde a loja não tem o artigo ou a marca que se escolheu, juntam-se os do mais parecido
+ * (`parecido: true`). Nunca servem para a compra.
+ */
+export function comParecidas(db, itens) {
+  const meus = new Set(itens.filter((i) => !i.oferta).map((i) => i.produto_id));
+  const mais = (db.parecidas ?? []).filter((o) => meus.has(o.produto_id));
+  const ja = new Set();
+  for (const i of itens) {
+    const p = db.produtos.find((x) => x.id === i.produto_id);
+    if (i.oferta || !p || !marcaDoItem(i, p)) continue;
+    const suas = (db.ofertas ?? []).filter((o) => o.produto_id === i.produto_id && !o.esgotado && (o.variante ?? null) === (i.variante ?? null));
+    for (const loja of new Set(suas.map((o) => o.loja))) {
+      const daLoja = suas.filter((o) => o.loja === loja);
+      if (daLoja.some((o) => marcaServe(i, p, o))) continue;
+      for (const o of daLoja) if (!ja.has(o.id)) { ja.add(o.id); mais.push({ ...o, parecido: true }); }
+    }
+  }
+  return mais.length ? { ...db, ofertas: [...(db.ofertas ?? []), ...mais] } : db;
 }
 /** O artigo é de marca própria da sua loja. */
 export function eMarcaPropria({ loja, marca, nome }) {

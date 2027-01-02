@@ -43,7 +43,7 @@ export const REGRAS = {
   // Laticínios e ovos
   leite: ["leite", "^leite-", "lactose|achoc|chocol|proteic|calcio|cond|coco|evap|infantil|crescim|omega|po-|cabra|kefir|morango|baunilh|aveia|cola|" + BIO, { "Meio-Gordo": "meio-gordo|m-g", Magro: "magro", Gordo: "gordo|inteiro" }],
   ovos: ["ovos|biologic|^ovos-bio|^ovos-biologicos-fresc", "^ovos?-|^ovos-bio|^ovos-biologicos-fresc", "^(?!^ovos-bio|^ovos-biologicos-fresc).*(?:codorniz|chocolate|pascoa|clara|cozid|liquid)", { "M/L": "(classe|cl)-m-?(e-)?l\\b", XL: "xl", L: "(classe|cl|solo|premium)-l\\b", M: "(classe|cl|solo)-m\\b", S: "(classe|cl|solo)-s(-|$)" }],
-  "queijo-fatiado": ["queijo", "queijo.*fatia|fatias", "ralad|vegan|fundid|snack|protei|-pro(-|$)|raclett?e|cubos", { Cabra: "cabra", Light: "light|magro|leve|-50|50-(gordura|mg)|menos-50", Flamengo: "flameng|limiano|casteloes|terra-nostra", Gouda: "gouda", Emmental: "emm?ent[ah]l", Mozzarella: "mozz?arell?a", Cheddar: "cheddar", Edam: "edam", "Açores": "acor(es|ian)|milhafre|ilha|sao-jorge", Curado: "curad|ovelha" }], manteiga: ["manteiga", "^manteiga-", "magra|light|amend|cacau|vegeta|alho|lactose", { "Sem sal": "sem-sal|s-sal", "Com sal": "" }],
+  "queijo-fatiado": ["queijo", "queijo.*fatia|fatias", "ralad|vegan|fundid|snack|protei|-pro(-|$)|raclett?e|cubos", { Cabra: "cabra", Light: "light|magro|leve|-50(?!\\d)|(^|-)50-(gordura|mg)|menos-50", Flamengo: "flameng|limiano|casteloes|terra-nostra", Gouda: "gouda", Emmental: "emm?ent[ah]l", Mozzarella: "mozz?arell?a", Cheddar: "cheddar", Edam: "edam", "Açores": "acor(es|ian)|milhafre|ilha|sao-jorge", Curado: "curad|ovelha" }], manteiga: ["manteiga", "^manteiga-", "magra|light|amend|cacau|vegeta|alho|lactose", { "Sem sal": "sem-sal|s-sal", "Com sal": "" }],
   iogurtes: ["iogurt", "^iogurtes?-", "yopro|lindahls|proteina|danonino|estrelitas|smarties|pedacos-cereais|liquid|proteic|bifid|soja|infant|skyr|lactose|kefir|vegeta|beber", { Grego: "greg", Natural: "natura", Pedaços: "pedac", Aromas: "aroma|morango|banana|baunilh|pessego|coco|limao|frut|manga|mirtil|framb|cereja|kiwi|ananas|maracuja|stracc|caramel|ameix|figo|cafe" }],
   "natas-light": ["nata|bechamel|culin|leite|manteig", "^natas?-.*(light|leve|magr|ligeir)", "pastel|vegeta|soja"], natas: ["nata|bechamel|culin|leite|manteig|^creme-de-leite-", "^natas?-|^creme-de-leite-", "^(?!^creme-de-leite-).*(?:light|leve|magr|ligeir|pastel|vegeta|soja|acid|lactose|^natas-do-ceu)"],
   "iogurte-proteico-morango": ["iogurt|protei", "^iogurte.*(protei.*morang|morang.*prote)", "liquid|beber|pudim|leite|barra"], "iogurte-skyr-natural": ["iogurt|protei", "skyr.*natur", "liquid|beber"], "iogurte-liquido-magro": ["iogurt", "^iogurte.*(liquid.*magr|magr.*liquid)", "protei|soja|infant"],
@@ -121,16 +121,22 @@ const compiladas = () => prontas ??= Object.entries(REGRAS).map(([id, [corredor,
 const FORA = /^(pt\/)?(animalia|garrafeira)\b|animais|bebe-e-crianca\/alimentacao|alimentacao-infantil/;
 
 /** Produtos do catálogo a que este artigo pode corresponder: [{ produto_id, variante }]. */
-export function reconhecer(url, congelado) {
-  const { nome, corredor } = partirEndereco(url);
-  if (/^https:\/\/www\.continente\.pt\//.test(url)) return aplicar(nome, null, congelado); // o endereço não diz o corredor
+const ultimas = { so: null, regras: [] };
+function soEstas(so) {
+  if (ultimas.so !== so) Object.assign(ultimas, { so, regras: compiladas().filter((r) => so.has(r.id)) });
+  return ultimas.regras;
+}
+/** `so`: só interessa saber se é um destes produtos (muito mais rápido). */
+export function reconhecer(url, congelado, so, partes = partirEndereco(url)) {
+  const { nome, corredor } = partes;
+  if (/^https:\/\/www\.continente\.pt\//.test(url)) return aplicar(nome, null, congelado, so); // o endereço não diz o corredor
   // Secções sem corredor (a marca da loja, as promoções): vai só pelo nome.
-  return FORA.test(corredor) && !/bebe-e-crianca\/alimentacao\/papas/.test(corredor) ? [] : aplicar(nome, /(as-nossas-marcas|promocoes)\//.test(corredor) ? null : corredor);
+  return FORA.test(corredor) && !/bebe-e-crianca\/alimentacao\/papas/.test(corredor) ? [] : aplicar(nome, /(as-nossas-marcas|promocoes)\//.test(corredor) ? null : corredor, congelado, so);
 }
 /** O mesmo só pelo nome, sem saber o corredor (texto copiado de uma página). A pessoa confirma sempre. */
-export const reconhecerNome = (nome, congelado) => aplicar(semAcentos(nome).replace(/[^a-z0-9%&']+/g, "-").replace(/^-|-$/g, ""), null, congelado);
+export const reconhecerNome = (nome, congelado, so) => aplicar(semAcentos(nome).replace(/[^a-z0-9%&']+/g, "-").replace(/^-|-$/g, ""), null, congelado, so);
 
-function aplicar(nome, corredor, congelado = /congelad|ultracong/.test(corredor ?? "")) {
+function aplicar(nome, corredor, congelado = /congelad|ultracong/.test(corredor ?? ""), so = null) {
   // "Pingo Doce" é a marca: não faz doce o que não é ("pimentos vermelhos Pingo Doce").
   nome = nome.replace(/pingo-doce/g, "pingod");
   // O corredor dos congelados diz o que o nome às vezes cala ("Polvo Limpo 1 kg").
@@ -138,7 +144,7 @@ function aplicar(nome, corredor, congelado = /congelad|ultracong/.test(corredor 
   // Só pelo nome: comida para animais não é comida, e "sandes de queijo" ou "snack com queijo" não são queijo.
   if (corredor == null && /(^|-)(gatos?|cao|caes|racao)(-|$)/.test(nome) && !/linguas?-de-gato|cola-cao|peixe-gato/.test(nome)) return [];
   const levaQueijo = corredor == null && /-(com|de|e|a|ao|sabor)-(creme-de-)?queijo/.test(nome) && !/^(fatias|cubos|barra|bola|creme|palitos|coracao|fondue)-/.test(nome);
-  return compiladas().flatMap((r) => {
+  return (so ? soEstas(so) : compiladas()).flatMap((r) => {
     if (levaQueijo && r.id.startsWith("queijo")) return [];
     // Hambúrgueres: só são os congelados se o nome ou a secção o disserem; os outros são os frescos.
     if (corredor == null && r.id === "hamburgueres-congelados" && !/cong|iglo/.test(comFrio)) return [];

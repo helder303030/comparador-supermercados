@@ -28,6 +28,7 @@ O `id` da loja é em minúsculas, com hífen (`pingo-doce`), e nunca muda depois
 | `motor/escolhas.js` | `MARCAS_PROPRIAS`: todas as marcas próprias, incluindo as que não levam o nome da loja |
 | `motor/marca-propria.js` | `COMECOS`: os 7 primeiros algarismos dos códigos de barras da marca própria, vistos em produtos reais |
 | `motor/marca-igual.js` | `GAMAS`: nome da loja e gamas que ela escreve no nome do artigo e que não dizem nada do produto ("As Nossas Planícies") |
+| `motor/parecidos.js` | nada é obrigatório; ver "Semelhantes", na secção 3 |
 | `motor/mesmo-artigo.js` | nada é obrigatório; ver a regra "O mesmo artigo com outro nome", na secção 3 |
 | `motor/equivalentes.js` | `DAS_LOJAS` e `RUIDO`: o nome da loja não conta para comparar produtos |
 | `motor/na-hora.js`, `app/vistas/confirmar-codigo.js` | o `id` nas expressões que tiram o número do artigo |
@@ -74,6 +75,7 @@ Se o site publicar códigos de barras, os ficheiros `ean/` só têm hoje o Aucha
 - Ainda não se lê: "até 25% em toda a marca" e artigos sem preço antigo.
 - **Equivalente de marca própria:** `motor/marca-igual.js` liga a marca de uma loja à das outras. As marcas têm de estar em `MARCAS_PROPRIAS`. Ao juntar uma loja, ver à mão todas as ligações: tamanho do ovo, litros do saco do lixo, peso escorrido, e cru ou cozinhado são os enganos já vistos.
 - **O mesmo artigo com outro nome:** `motor/mesmo-artigo.js` compara qualquer loja com qualquer outra, sem lista de lojas. Ao juntar uma loja: medir em todos os artigos de marca quantos se ligam às outras, ver à mão 50 ligações e 50 falhas, e juntar as palavras que essa loja usa e não distinguem nada (`SEM_PESO`, `IGUAIS`, `DONOS`). Uma diferença que muda o produto entra em `TIPOS`.
+- **Semelhantes (regra de ouro, 02/01/2027):** `motor/parecidos.js` procura em qualquer loja o mais parecido do mesmo produto do catálogo, sem lista de lojas. Depende de as regras reconhecerem os nomes dela: ao juntar uma loja, pôr lado a lado os artigos de cada produto do catálogo nas lojas todas, ver os que ficam sem nenhum e, numa amostra de 130 artigos, ver à mão os pares e as falhas. Cada loja escreve a marca a meio do nome ("ÁGUA AUCHAN OXIGENADA", "REFRIGERANTE AUCHAN GASOSA") ou a sua ortografia ("Padrão" e "Padrón").
 
 ## 4. Erros que já aconteceram (verificar um a um)
 

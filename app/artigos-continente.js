@@ -148,9 +148,10 @@ const REVER = {
   13: [...Object.keys(MAIS), "massa", "ovos", "carne-picada", "salsicha-fresca", "vitelao-pa-e-acem", "noodles-de-galinha", "queijo-curado", "queijo-cabra", "queijo-azul", "queijo-ralado"],
   14: Object.keys(MAIS),
   15: ["pota", "tentaculos-de-pota", "tiras-e-cubos-de-pota", "achocolatado-em-po", "cacau-em-po", "bebida-chocolate-em-po", "massa-de-pimentao", "temperos"],
+  16: ["lasanha", "queijo-fatiado", "pimentos-padron", "creme-balsamico", "peito-de-peru", "alcachofras", "gelo", "caviar", "gasosa", "soja-texturizada", "pure-instantaneo", "requeijao-cremoso", "lulas-recheadas", "refeicao-bebe", "alcool-e-agua-oxigenada", "queijo-fondue", "cones-para-gelado", "carne-mista-para-grelhar"],
 };
 /** O catálogo tem de já ter os produtos novos. */
-const CATALOGO = 14;
+const CATALOGO = 15;
 /** Ligações erradas que a app fez (página de massa, 02/01/2027): saem do produto, e o artigo fica na mesma nos do Continente. */
 const ERRADAS = [["pasta-dentes", /^(massa|quadradinhos|pasta (al|do dia)\b|noodles|sandes|wrap)|\bpot\b/], ["massa", /bolonhesa|curgete|parmesana|com molho|folhad|quebrad|tenra|pizza|polir|limpeza|tinta de choco/], ["pao-rustico", /brioche/],
   // Da lista que o utilizador copiou em 02/01/2027.
