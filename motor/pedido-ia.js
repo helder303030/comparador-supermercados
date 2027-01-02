@@ -9,6 +9,8 @@ import { marcaDoItem } from "./escolhas.js";
  * O que faltar na resposta continua por atualizar e vai no pedido seguinte.
  */
 export const POR_PEDIDO = 30;
+/** Na lista de atualização a pessoa escolhe quantos vão (pedido em 02/01/2027); acima de 30 é provável que fiquem alguns por responder. */
+export const TAMANHOS_PEDIDO = [30, 60, 100, Infinity];
 const FORMATO = "número | nome | marca | quantidade da embalagem | preço normal | preço com promoção (ou -) | preço por kg, litro, dose, rolo ou unidade";
 const MEDIDA = { kg: "kg", L: "litro", dose: "dose", rolo: "rolo", un: "unidade" };
 
@@ -43,7 +45,7 @@ const chave = (t) => simples(String(t ?? ""));
 /** Só as imagens do próprio Continente, em tamanho pequeno. */
 const imagemDe = (t) => { const m = String(t).match(/https:\/\/(?:bdvs-prd\.my\.commercecloud\.salesforce\.com|www\.continente\.pt)\/dw\/image\/[^\s"'<>)\]?#|]+\/images\/col\/[^\s"'<>)\]?#|]+/); return m ? `${m[0].replace("bdvs-prd.my.commercecloud.salesforce.com", "www.continente.pt")}?sw=280&sh=280` : null; };
 /** Resposta com imagens → [{ n, nome, imagem }]. */
-export const lerImagens = (texto) => String(texto).slice(0, 60000).split(/\r?\n/).flatMap((l) => {
+export const lerImagens = (texto) => String(texto).slice(0, 300000).split(/\r?\n/).flatMap((l) => {
   const c = l.trim().replace(/^\||\|$/g, "").split("|").map((x) => x.trim());
   const n = /^\d{1,3}\.?$/.test(c[0]) ? parseInt(c.shift(), 10) : null;
   const imagem = imagemDe(c.slice(1).join(" | "));
@@ -81,7 +83,7 @@ export function lerPedido(texto, quem = []) {
   const fora = [];
   const nao_ha = [];
   const imagens = lerImagens(texto);
-  for (const linha of String(texto).slice(0, 60000).split(/\r?\n/)) {
+  for (const linha of String(texto).slice(0, 300000).split(/\r?\n/)) {
     const c = linha.trim().replace(/^\||\|$/g, "").split("|").map((x) => x.replace(/[*`]/g, "").trim());
     const n = /^\d{1,3}\.?$/.test(c[0]) ? parseInt(c.shift(), 10) : null;
     if (n && quem[n - 1] && /^n[ãa]o (h[áa]|existe)/i.test(c[0] ?? "")) nao_ha.push(quem[n - 1]);

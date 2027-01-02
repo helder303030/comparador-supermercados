@@ -284,7 +284,8 @@
         "Gouda",
         "Mozzarella",
         "Cheddar",
-        "Edam"
+        "Edam",
+        "Emmental"
       ],
       "variante_padrao": "Flamengo",
       "usa_peso_escorrido": false,
@@ -2490,6 +2491,126 @@
       "excluido_campanha": false,
       "enchimento_patamar": false,
       "permite_congelar": false
+    },
+    {
+      "id": "fiambre",
+      "nome": "Fiambre",
+      "categoria": "talho-peixaria",
+      "metrica": "kg",
+      "quantidade_padrao": 0.2,
+      "variantes": [
+        "Perna extra",
+        "Pá",
+        "Frango",
+        "Corrente"
+      ],
+      "variante_padrao": "Perna extra",
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "queijo-flamengo-inteiro",
+      "nome": "Queijo flamengo (bola ou barra)",
+      "categoria": "laticinios-ovos",
+      "metrica": "kg",
+      "quantidade_padrao": 0.5,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "queijo-fresco",
+      "nome": "Queijo fresco",
+      "categoria": "laticinios-ovos",
+      "metrica": "kg",
+      "quantidade_padrao": 0.2,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "queijo-brie",
+      "nome": "Queijo brie ou camembert",
+      "categoria": "laticinios-ovos",
+      "metrica": "kg",
+      "quantidade_padrao": 0.2,
+      "variantes": [
+        "Brie",
+        "Camembert"
+      ],
+      "variante_padrao": "Brie",
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "queijo-feta",
+      "nome": "Queijo feta",
+      "categoria": "laticinios-ovos",
+      "metrica": "kg",
+      "quantidade_padrao": 0.2,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "queijo-parmesao",
+      "nome": "Queijo parmesão",
+      "categoria": "laticinios-ovos",
+      "metrica": "kg",
+      "quantidade_padrao": 0.1,
+      "variantes": [
+        "Ralado",
+        "Em pedaço"
+      ],
+      "variante_padrao": "Ralado",
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "queijo-fundido",
+      "nome": "Queijo fundido",
+      "categoria": "laticinios-ovos",
+      "metrica": "kg",
+      "quantidade_padrao": 0.2,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "queijo-curado",
+      "nome": "Queijo curado",
+      "categoria": "laticinios-ovos",
+      "metrica": "kg",
+      "quantidade_padrao": 0.3,
+      "variantes": [
+        "Amanteigado",
+        "Ovelha",
+        "Cabra",
+        "Mistura"
+      ],
+      "variante_padrao": "Amanteigado",
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
     }
   ],
   "perfis": [
@@ -2906,6 +3027,24 @@
         ],
         "fraldas": [
           "T7"
+        ]
+      }
+    },
+    {
+      "versao": 6,
+      "produtos": [
+        "fiambre",
+        "queijo-flamengo-inteiro",
+        "queijo-fresco",
+        "queijo-brie",
+        "queijo-feta",
+        "queijo-parmesao",
+        "queijo-fundido",
+        "queijo-curado"
+      ],
+      "variantes": {
+        "queijo-fatiado": [
+          "Emmental"
         ]
       }
     }

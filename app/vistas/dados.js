@@ -156,7 +156,7 @@ export const acoes = {
       titulo: "Dados",
       corpo: html`<h3>Faturas</h3><p class="nota">Compara o que pagaste com a tua lista.</p>
         <button type="button" class="btn principal" data-op="faturas">Ver faturas${estado.db.faturas.length ? ` (${estado.db.faturas.length})` : ""}</button>
-        <h3>Lista de atualização do Continente</h3><p class="nota">O que costumas comprar, sempre pronto a copiar para o ChatGPT. Enche-se sozinha.</p>
+        <h3>Lista de atualização do Continente</h3><p class="nota">Todos os produtos prontos a copiar para o ChatGPT, primeiro os que usas.</p>
         <button type="button" class="btn" data-op="habituais">Abrir a lista (${quantosHabituais()})</button>
         <h3>Sincronização</h3><div data-conta>${conta()}</div>
         <h3>Talão</h3><p class="nota">Atualiza os preços com o que pagaste.</p>

@@ -12,7 +12,7 @@ export { chaveArtigo, comPrecoVisto, porConfirmar } from "./na-hora.js";
 export { avisosDeEspera, destaVez, diasAte, itemDeEspera, promocoesDe, QUASE } from "./espera.js";
 export { codigoValido, comExtras, corrigirPreco, juntarPrecos, codigoSemPeso, tipoDaEtiqueta, lerCodigo, maisBaratos, pesar, pesavel, precoDe, precoPorKg, produtoDoExtra, semCompra } from "./compra.js";
 export { encherCarrinho, escreverCarrinho, lerCarrinho, LER_CARRINHO } from "./carrinho-ia.js";
-export { escreverPedido, lerPedido, PEDIDO_IMAGENS, PEDIDO_INCOMPLETO, POR_PEDIDO, imagemPara, lerImagens } from "./pedido-ia.js";
+export { escreverPedido, lerPedido, PEDIDO_IMAGENS, PEDIDO_INCOMPLETO, POR_PEDIDO, TAMANHOS_PEDIDO, imagemPara, lerImagens } from "./pedido-ia.js";
 export { habituais, porAtualizar, porComprar } from "./por-atualizar.js";
 export { metasDoBonus } from "./meta.js";
 export { nasLojas } from "./nas-lojas.js";

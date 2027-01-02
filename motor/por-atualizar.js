@@ -7,19 +7,20 @@ import { itemDeEspera } from "./espera.js";
 /**
  * Lista de atualização: tudo o que se costuma comprar, sem ninguém a escrever. Vem do que já passou pelas listas (a aberta e as
  * guardadas), dos favoritos, do que está à espera de promoção e dos artigos com preço confirmado (Continente, talões). Cada um: { item, produto, listas, retirado }.
+ * Os que nunca se usaram entram com `todos` (todas as variedades do catálogo, `usado: false`), sempre depois.
  * O que a pessoa retirou (`fora_atualizacao`, no produto) fica de fora; com `retirados`, são esses que vêm.
  */
-export function habituais({ db, lista }, { retirados = false } = {}) {
+export function habituais({ db, lista }, { retirados = false, todos = retirados } = {}) {
   const produtos = new Map(db.produtos.map((p) => [p.id, p]));
   const r = new Map();
-  const juntar = (i, emLista) => {
+  const juntar = (i, emLista, usado = true) => {
     const produto = produtos.get(i.produto_id);
     if (!produto || i.extra) return;
     const variante = produto.variantes.length ? (produto.variantes.includes(i.variante) ? i.variante : null) : null;
     if (produto.variantes.length && !variante) return;
     if ((produto.fora_atualizacao ?? []).includes(variante ?? "") !== retirados) return;
     const k = chaveProduto(produto.id, variante);
-    const x = r.get(k) ?? { item: { produto_id: produto.id, variante, quantidade: i.quantidade > 0 ? i.quantidade : produto.quantidade_padrao || 1, unidade: i.unidade ?? produto.metrica }, produto, listas: 0 };
+    const x = r.get(k) ?? { item: { produto_id: produto.id, variante, quantidade: i.quantidade > 0 ? i.quantidade : produto.quantidade_padrao || 1, unidade: i.unidade ?? produto.metrica }, produto, listas: 0, usado };
     if (emLista) x.listas++;
     r.set(k, x);
   };
@@ -28,7 +29,8 @@ export function habituais({ db, lista }, { retirados = false } = {}) {
   for (const p of db.produtos) (p.favorito ?? []).forEach((i) => juntar({ ...i, produto_id: p.id }));
   for (const p of db.produtos) if (p.espera) juntar(itemDeEspera(p));
   db.ofertas.forEach((o) => juntar({ produto_id: o.produto_id, variante: o.variante }));
-  return [...r.values()].sort((a, b) => b.listas - a.listas || a.produto.nome.localeCompare(b.produto.nome, "pt"));
+  if (todos) for (const p of db.produtos) (p.variantes.length ? p.variantes : [null]).forEach((variante) => juntar({ produto_id: p.id, variante }, false, false));
+  return [...r.values()].sort((a, b) => b.usado - a.usado || b.listas - a.listas || a.produto.nome.localeCompare(b.produto.nome, "pt"));
 }
 
 /**
@@ -46,7 +48,9 @@ export function porAtualizar(estado, loja, hoje, { todos = false, usuais = false
   const r = [...ver(estado.lista), ...ver(espera).map((x) => ({ ...x, espera: true }))];
   if (!usuais) return r;
   const ja = new Set([...estado.lista, ...espera].map(chave));
-  return [...r, ...ver(habituais(estado).map((x) => x.item).filter((i) => !ja.has(chave(i))))];
+  const hab = habituais(estado, { todos: true }).filter((x) => !ja.has(chave(x.item)));
+  const so = (usado) => ver(hab.filter((x) => x.usado === usado).map((x) => x.item));
+  return [...r, ...so(true), ...so(false).map((x) => ({ ...x, outro: true }))];
 }
 /** Todos os artigos da lista que se podem comprar nesta loja e ainda não estão no carrinho, pela ordem da lista. */
 export function porComprar({ db, lista, riscados = {} }, loja) {

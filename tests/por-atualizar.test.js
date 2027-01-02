@@ -37,6 +37,6 @@ test("lista de atualização: enche-se sozinha com listas, favoritos e preços c
   const estado = { db, lista: [i("arroz")], riscados: {} };
   assert.deepEqual(habituais(estado).map((x) => [x.produto.id, x.item.variante, x.listas]), [["arroz", null, 2], ["massa", null, 1], ["atum", "Azeite", 0], ["cafe", null, 0], ["sal", null, 0]]);
   assert.deepEqual(habituais(estado, { retirados: true }).map((x) => x.produto.id), ["pao"]);
-  assert.deepEqual(porAtualizar(estado, "continente", "2026-12-31", { usuais: true }).map((x) => x.produto.id), ["arroz", "massa", "cafe", "sal"], "primeiro a lista aberta; o atum já tem preço de hoje");
+  assert.deepEqual(porAtualizar(estado, "continente", "2026-12-31", { usuais: true }).map((x) => x.produto.id), ["arroz", "massa", "cafe", "sal", "atum", "nunca"], "primeiro a lista aberta, depois os usados e no fim os outros; o atum em azeite já tem preço de hoje");
   assert.deepEqual(porAtualizar(estado, "continente", "2026-12-31").map((x) => x.produto.id), ["arroz"]);
 });
