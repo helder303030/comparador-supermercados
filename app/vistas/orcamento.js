@@ -12,6 +12,7 @@ import { etiquetaOnde } from "./onde.js";
 import { avisoDaRegiao } from "./folhetos.js";
 import { planoPagamento } from "./cartoes.js";
 import { podeDividir } from "./lojas.js";
+import { faixaTrocar } from "./listas.js";
 
 export const titulo = "Orçamento";
 export const precisaCalculo = true;
@@ -153,13 +154,13 @@ function completude(l) {
 }
 export function desenhar(ui) {
   const vazio = semResultado();
-  if (vazio) return vazio;
+  if (vazio) return html`${faixaTrocar()}${vazio}`;
   const r = calculo.resultado;
-  if (!r.comparacao) return html`${faixaNaHora()}${lidosEm()}${avisoDaRegiao()}${recomendacao(r, ui)}<p class="vazio">A comparar os supermercados…</p>`;
+  if (!r.comparacao) return html`${faixaTrocar()}${faixaNaHora()}${lidosEm()}${avisoDaRegiao()}${recomendacao(r, ui)}<p class="vazio">A comparar os supermercados…</p>`;
   // A mais barata é a da conta com os mesmos artigos; com preços em falta, nunca leva o selo.
   const primeira = r.comparacao.opcoes.find((o) => o.loja)?.loja ?? r.melhor_loja_unica;
   const ganha = r.comparacao.lojas.some((l) => l.loja === primeira && !l.em_falta.length && !l.fora.length) ? primeira : null;
-  return html`${faixaNaHora()}${lidosEm()}${avisoDaRegiao()}${recomendacao(r, ui)}${quantoSai(r)}${melhorPoupanca(r, ui)}
+  return html`${faixaTrocar()}${faixaNaHora()}${lidosEm()}${avisoDaRegiao()}${recomendacao(r, ui)}${quantoSai(r)}${melhorPoupanca(r, ui)}
     <h2 class="titulo-lojas">Se comprasses tudo numa só loja<small>A mesma lista em cada supermercado, com o artigo mais barato que serve em cada um, mesmo o que só compras numa loja.</small></h2>
     ${r.comparacao.lojas.toSorted((a, b) => b.linhas.length - a.linhas.length).map((l) => html`<section class="cartao ${ganha === l.loja ? "melhor" : ""}">
       <h2 class="loja ${l.loja}">${loja(l.loja).nome}${ganha === l.loja ? html` <span class="selo">Mais barato</span>` : ""}</h2>

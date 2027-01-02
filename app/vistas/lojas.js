@@ -6,6 +6,7 @@ import { ofertaPorId } from "../precos.js";
 import { acoes as acoesCompra, riscar, tirarDoCarrinho } from "./compra.js";
 import { toast } from "../dialogos.js";
 import { planoPagamento, podeRegistar } from "./cartoes.js";
+import { faixaTrocar } from "./listas.js";
 import { esperaNaLoja, etiquetaOnde } from "./onde.js";
 import { faixaNaHora, oportunidades, semResultado, valores, qtdTexto } from "./orcamento.js";
 
@@ -112,10 +113,10 @@ function contas(r, l, i, as) {
 export function desenhar(ui) {
   const r = calculo.resultado;
   const vazio = !(estado.lista.length && r?.pendentes.length) && semResultado();
-  if (vazio) return html`${vazio}${estado.db.lojas.map((l) => { const x = esperaNaLoja(l.id); return x && html`<h2 class="loja ${l.id}">${l.nome}</h2>${x}`; })}`;
+  if (vazio) return html`${faixaTrocar()}${vazio}${estado.db.lojas.map((l) => { const x = esperaNaLoja(l.id); return x && html`<h2 class="loja ${l.id}">${l.nome}</h2>${x}`; })}`;
   const opcoes = planos(r);
   if (!opcoes.some(([k]) => k === ui.plano)) ui.plano = "recomendado";
-  return html`<div class="chips" role="group" aria-label="Plano de compras">${opcoes.map(([k, t]) => html`<button class="chip" data-acao="plano" data-plano="${k}" aria-pressed="${k === ui.plano ? "true" : "false"}">${t}</button>`)}</div>${ui.plano === "dividir" ? html`<p class="nota">Uma lista para cada supermercado, com cada artigo onde sai melhor: ${r.divisao.lojas.map((l) => `${loja(l.loja).nome} ${euro(l.valor_caixa)}`).join(" + ")} = <b>${euro(r.divisao.valor_caixa)}</b>. Poupas ${euro(r.divisao.poupanca)} face a comprar tudo no ${loja(r.melhor_loja_unica).nome}${Math.abs(r.recomendacao.valor_caixa - r.divisao.valor_caixa - r.divisao.poupanca) >= 0.01 ? ", a contar com os bónus" : ""}.</p>` : ""}${faixaNaHora()}
+  return html`${faixaTrocar()}<div class="chips" role="group" aria-label="Plano de compras">${opcoes.map(([k, t]) => html`<button class="chip" data-acao="plano" data-plano="${k}" aria-pressed="${k === ui.plano ? "true" : "false"}">${t}</button>`)}</div>${ui.plano === "dividir" ? html`<p class="nota">Uma lista para cada supermercado, com cada artigo onde sai melhor: ${r.divisao.lojas.map((l) => `${loja(l.loja).nome} ${euro(l.valor_caixa)}`).join(" + ")} = <b>${euro(r.divisao.valor_caixa)}</b>. Poupas ${euro(r.divisao.poupanca)} face a comprar tudo no ${loja(r.melhor_loja_unica).nome}${Math.abs(r.recomendacao.valor_caixa - r.divisao.valor_caixa - r.divisao.poupanca) >= 0.01 ? ", a contar com os bónus" : ""}.</p>` : ""}${faixaNaHora()}
     ${lojasDoPlano(r, ui.plano).map((l) => html`<section>
       <h2 class="loja ${l.loja}">${loja(l.loja).nome}</h2>
       ${faltam(l, r).length ? html`<p class="alerta">Sem preço nesta loja: ${faltam(l, r).map((i) => nomeCompleto(produto(i.produto_id), i.variante)).join(", ")}</p>` : ""}

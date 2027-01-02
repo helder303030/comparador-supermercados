@@ -34,6 +34,34 @@ export function faixaLista() {
     <div class="barra dois"><button class="btn" data-acao="nova-lista">Nova lista</button>${guardadas}</div>`;
 }
 
+/** No topo da Loja e do Orçamento: com que lista se está a trabalhar, e trocar sem sair dali. */
+const outras = () => estado.db.listas.filter((l) => l.id !== idAberta(estado)).sort((a, b) => (a.gravada < b.gravada ? 1 : -1));
+export function faixaTrocar() {
+  const l = listaAberta(estado);
+  if (!l && !estado.lista.length && !outras().length) return "";
+  return html`<div class="linha faixa qual-lista"><span><small>Lista aberta</small><b>${l ? nomeLista(l) : estado.lista.length ? "Lista atual" : "Lista nova"}</b><small>${artigos(estado.lista.length)}</small></span>
+    ${outras().length ? html`<button class="btn" data-acao="trocar-lista">Trocar</button>` : ""}</div>`;
+}
+function trocar(ui) {
+  const n = Object.keys(estado.riscados).length;
+  abrirDialogo({
+    titulo: "Trocar de lista",
+    corpo: html`${n ? html`<p class="alerta">Já tens ${artigos(n)} no carrinho desta lista. Tudo fica guardado e volta quando a abrires outra vez.</p>` : ""}
+      <ul class="listas">${outras().map((l) => html`<li><button type="button" class="btn largo" data-lista="${l.id}"><b>${nomeLista(l)}</b><small>${artigos(l.artigos?.length ?? 0)} · gravada a ${dataHora(l.gravada)}</small></button></li>`)}</ul>
+      <p class="nota">A lista muda também nos outros telemóveis.</p>`,
+    aoAbrir: (form, d) => {
+      for (const b of form.querySelectorAll("[data-lista]")) b.addEventListener("click", () => {
+        d.fechar();
+        const l = lista(estado, b.dataset.lista);
+        if (!l) return toast("Essa lista já foi apagada");
+        ui.plano = "recomendado";
+        alterar((e) => abrirLista(e, l.id));
+        toast(`Aberta: ${nomeLista(l)}`);
+      });
+    },
+  });
+}
+
 const formNome = (l, guardar) => abrirDialogo({
   titulo: "Guardar lista",
   corpo: campo("Nome", "nome", l?.nome ?? "", { ajuda: "Ex.: “Compras do mês”. Se deixares vazio, fica com a data e a hora." }),
@@ -42,6 +70,7 @@ const formNome = (l, guardar) => abrirDialogo({
 const lista = (e, id) => e.db.listas.find((l) => l.id === id);
 
 export const acoes = {
+  "trocar-lista": (el, ui) => trocar(ui),
   "guardar-lista": () => formNome(listaAberta(estado), (nome) => alterar((e) => guardarLista(e, nome), { contas: false })),
   "nome-lista": (el) => formNome(lista(estado, el.dataset.id), (nome) => alterar((e) => { lista(e, el.dataset.id).nome = nome; }, { contas: false })),
   "nova-lista": (el, ui) => {
