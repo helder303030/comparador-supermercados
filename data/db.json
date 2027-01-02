@@ -4064,6 +4064,35 @@
       "permite_congelar": false
     },
     {
+      "id": "tentaculos-de-pota",
+      "nome": "Tentáculos de pota",
+      "categoria": "talho-peixaria",
+      "metrica": "kg",
+      "quantidade_padrao": 0.8,
+      "variantes": [
+        "Crus",
+        "Cozidos"
+      ],
+      "variante_padrao": "Crus",
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "tiras-e-cubos-de-pota",
+      "nome": "Tiras e cubos de pota",
+      "categoria": "talho-peixaria",
+      "metrica": "kg",
+      "quantidade_padrao": 0.8,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
       "id": "lulas-frescas",
       "nome": "Lulas",
       "categoria": "talho-peixaria",
@@ -9380,7 +9409,7 @@
     },
     {
       "id": "bebida-chocolate-em-po",
-      "nome": "Bebidas de chocolate, banana ou morango em pó",
+      "nome": "Chocolate quente e bebidas de banana ou morango em pó",
       "categoria": "mercearia",
       "metrica": "kg",
       "quantidade_padrao": 0.4,
@@ -13660,6 +13689,20 @@
         "fraldas": [
           "T0",
           "T8"
+        ]
+      }
+    },
+    {
+      "versao": 14,
+      "produtos": [
+        "tentaculos-de-pota",
+        "tiras-e-cubos-de-pota"
+      ],
+      "variantes": {},
+      "nomes": {
+        "bebida-chocolate-em-po": [
+          "Bebidas de chocolate, banana ou morango em pó",
+          "Chocolate quente e bebidas de banana ou morango em pó"
         ]
       }
     }

@@ -11,6 +11,7 @@ const lista = (t) => t.split(" ").map(raiz);
 const SEM_PESO = new Set(lista("a o as os ao aos na no nas nos ou por p c s un uni unid unidade unidades kg g gr grs l lt lts litro ml cl emb embalagem embalado embalada pack multipack saco saqueta pacote frasco lata garrafa boiao bisnaga tetra brick vacuo uht ge lavado lavada selecionado selecionada congelado congelada ultracongelado ultracongelada aroma sabor formato msc essencial sticks riscado riscada marinho galinha galinhas classe aprox aproximadamente granel balcao"));
 const IGUAIS = Object.fromEntries(Object.entries({ choco: "chocolate", chocolates: "chocolate", spaghetti: "esparguete", espirais: "fusilli", hamburgueres: "hamburguer", proteico: "proteina", proteica: "proteina", novilho: "vaca", bovino: "vaca", cubos: "picado", picada: "picado", frutas: "fruta", frutos: "fruta", lava: "detergente", mozzarela: "mozarela", mozzarella: "mozarela", mozarella: "mozarela" }).map(([k, v]) => [raiz(k), raiz(v)]));
 const MASSAS = new Set(lista("conchas conchinhas macarronete macarrao esparguete fusilli penne lacos cotovelos cotovelinhos tagliatelle fettuccine rigatoni farfalle aletria letras estrelinhas pevide bucatini linguine tortiglioni"));
+const DO_PAPEL = new Set(lista("folha folhas dupla rolo rolos liso suave extra ultra ultrassuave extrassuave sedoso seda resistente decorado classico"));
 // Gamas que uma loja escreve no nome e que não dizem nada do produto.
 const GAMAS = /\b((as )?nossas planicies|cultivamos o bom|pingo doce|auchan|continente|a nossa|o nosso|os nossos|as nossas)\b/g;
 
@@ -28,13 +29,19 @@ function ler(a) {
   if (/\bcream cracker/.test(nome)) w = w.filter((p) => p !== raiz("bolacha"));
   // O endereço do Continente não diz o corredor: sem se saber que é fresco, não se afasta ("Cebola Picada", que é congelada).
   const congelado = a.setor === "congelados" || /(^|[/-])(ultra)?congelad[oa]s?[/-]/.test(a.url ?? "") || /congelad/.test(nome.replace(/descongelad/g, ""));
+  // "Chocolate em Pó", "Achocolatado em Pó" e "Bebida de Chocolate Solúvel" são o mesmo, quase sempre sem glúten, diga-o a loja ou não.
+  const emPo = /^\s*(bebida de |bebida )?(chocolate|achocolatado)\b.*\b(po|soluvel)\b/.test(nome);
+  if (emPo) w = w.map((p) => (p.startsWith("achocolat") ? "chocolate" : p)).filter((p) => !["bebida", "po", "cao", "kido", "sem", "gluten", raiz("soluvel"), raiz("gluten")].includes(p));
+  // No papel higiénico contam as folhas, o perfume e se é compacto ou acolchoado; "liso", "extra suave" e "decorado" são maneiras de o dizer.
+  const folhas = /^\s*papel higienico\b/.test(nome) ? nome.match(/(\d) ?(?:folhas?|f)\b/)?.[1] ?? (/folha dupla/.test(nome) ? "2" : "?") : null;
+  if (folhas) w = w.filter((p) => !DO_PAPEL.has(p));
   const r = { palavras: w.filter((p) => !SEM_PESO.has(p)),
     congelado: congelado || (a.loja === "continente" && a.setor !== "talho" ? null : false),
-    tipos: [...new Set([...tiposDe(a).filter((t) => t !== "congelado"), ...(/ovos?\b/.test(nome) ? [tipoDoOvo(a), nome.match(/\b(m ?\/ ?l|xl|[sml])\b(?! ?\d)/)?.[1]] : []),
+    tipos: [...new Set([...tiposDe(a).filter((t) => t !== "congelado" && !(emPo && ["po", "sem-gluten"].includes(t))), ...(/ovos?\b/.test(nome) ? [tipoDoOvo(a), nome.match(/\b(m ?\/ ?l|xl|[sml])\b(?! ?\d)/)?.[1]] : []),
       ...(/\/animais\/|activpet|kitty/i.test(`${a.url} ${a.marca}`) ? ["animais"] : []),
-      ...[...nome.matchAll(/(?:\bsem|\bs\/|\b0%) ?([a-z]{3,})/g)].map((m) => `sem ${raiz(m[1])}`)])].sort().join(),
+      ...[...nome.matchAll(/(?:\bsem|\bs\/|\b0%) ?([a-z]{3,})/g)].map((m) => `sem ${raiz(m[1])}`).filter((t) => !emPo || t !== "sem gluten")])].sort().join(),
     // Nos sacos do lixo, os litros são o tamanho do saco.
-    numeros: /\bsacos?\b.*\blixo\b/.test(nome) ? nome.match(/(\d+) ?l/)?.[1] ?? "" : [...nome.replace(/\d+([.,]\d+)?\s*(\(|x|\*|kg|gr?s?|lt?s?|ml|cl|un[a-z]*|doses?|rolos?|m|metros|folhas|saquetas|capsulas)\b.*$/, "").matchAll(/\bt ?\d\+?|\d+([.,]\d+)?/g)].map((m) => m[0].replace(/\s/g, "").replace(",", ".")).sort().join() };
+    numeros: folhas ? `${folhas} folhas` : /\bsacos?\b.*\blixo\b/.test(nome) ? nome.match(/(\d+) ?l/)?.[1] ?? "" : [...nome.replace(/\d+([.,]\d+)?\s*(\(|x|\*|kg|gr?s?|lt?s?|ml|cl|un[a-z]*|doses?|rolos?|m|metros|folhas|saquetas|capsulas)\b.*$/, "").matchAll(/\bt ?\d\+?|\d+([.,]\d+)?/g)].map((m) => m[0].replace(/\s/g, "").replace(",", ".")).sort().join() };
   memoria.set(a, r);
   return r;
 }

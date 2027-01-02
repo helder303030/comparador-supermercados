@@ -164,6 +164,35 @@ export function sugerir(artigos, termo, max = 24) {
     .map((x) => ({ ...x, vez: (lojas[`${x.a.loja}${x.fora}`] = (lojas[`${x.a.loja}${x.fora}`] ?? 0) + 1) }))
     .sort((x, y) => x.fora - y.fora || x.vez - y.vez).slice(0, max).map((x) => x.a);
 }
+/**
+ * O mesmo, para a Lista e o Catálogo, com um pouco de cada tipo: "pota" mostra a fresca, os tentáculos, as tiras e as latas, e não só os
+ * nomes que começam por "pota". Vêm todos; quem mostra escolhe quantos.
+ */
+export function sugerirVariados(artigos, termo) {
+  const todos = sugerir(artigos, termo, Infinity);
+  const alvo = palavras(termo).map(raiz);
+  const inteira = (w) => w.some((x) => raiz(x) === alvo[0]);
+  const ha = todos.some((a) => inteira(palavrasDe(a))); // "pota" não é "potato"; a meio de escrever ainda não há palavra inteira
+  const grupos = new Map(); // loja e distância ao que se escreveu → tipo → artigos
+  for (const a of todos) {
+    const w = palavrasDe(a);
+    const fora = (comecaPor(a, w, alvo) ? 0 : 1) + (ha && !inteira(w) ? 2 : 0);
+    const dele = w[0].startsWith(alvo[0]);
+    const tipo = dele ? w.find((x) => !/\d/.test(x) && !alvo.some((y) => x.startsWith(y))) ?? "" : w[0];
+    const k = `${a.loja}|${fora}`;
+    if (!grupos.has(k)) grupos.set(k, { fora, tipos: new Map() });
+    const { tipos } = grupos.get(k);
+    const t = `${dele}|${raiz(tipo)}`;
+    if (!tipos.has(t)) tipos.set(t, { dele, lista: [] });
+    tipos.get(t).lista.push(a);
+  }
+  return [...grupos.values()].flatMap(({ fora, tipos }) => {
+    const ordem = [...tipos.values()].sort((x, y) => y.lista.length - x.lista.length);
+    const k = ordem.findIndex((x) => x.dele); // primeiro um que comece pelo que se escreveu
+    if (k > 0) ordem.unshift(...ordem.splice(k, 1));
+    return ordem.flatMap(({ lista }, i) => lista.map((a, n) => ({ a, n, i }))).sort((x, y) => x.n - y.n || x.i - y.i).map(({ a }, vez) => ({ a, fora, vez }));
+  }).sort((x, y) => x.fora - y.fora || x.vez - y.vez).map((x) => x.a);
+}
 /** Palavras a procurar para comparar um artigo com os parecidos: "Refrigerante Coca-Cola Zero 1L" → "refrigerante coca". */
 export const termoDe = (a) => palavrasDe(a).filter((p) => !/\d/.test(p)).slice(0, 2).join(" ");
 

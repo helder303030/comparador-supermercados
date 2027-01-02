@@ -12,7 +12,7 @@ import { lerCodigoDeBarras } from "./leitor.js";
 import { foto, geralDoArtigo, ofertaDoArtigo } from "./compra.js";
 import { confirmarEtiqueta, etiquetasDe } from "./confirmar-etiqueta.js";
 import { confirmarCodigo, nomeProprio, novoProduto, numeroDe } from "./confirmar-codigo.js";
-import { eMarcaPropria, emMetrica, equivalentes, lerPack, lojasDoItem, marcaDoItem, packDaOferta, precosPorMedida, reconhecerNome, unidadePack, semCompra, sugerir } from "../../motor/index.js";
+import { eMarcaPropria, emMetrica, equivalentes, lerPack, lojasDoItem, marcaDoItem, packDaOferta, precosPorMedida, reconhecerNome, unidadePack, semCompra, sugerir, sugerirVariados } from "../../motor/index.js";
 
 /** `so`: só confirmar o produto (Catálogo), sem tocar na lista de compras. */
 const ler = (so = false) => { carregarArtigos().catch(() => {}); lerCodigoDeBarras((c) => identificar(c, so)); };
@@ -284,7 +284,24 @@ export function geralFavorito(p) {
   return geral?.favorito?.some((i) => (i.variante ?? null) === v) ? { geral, variante: v } : null;
 }
 
-let encontrados = [];
+const POUCOS = 12, LOTE = 60;
+const daLoja = (a, i) => html`<li><button type="button" class="ladrilho sugestao" data-acao="juntar-da-loja" data-i="${i}">${foto(a)}<span class="nome">${a.loja === "continente" ? descricao(a) : a.nome}</span>
+        <small>${tamanho(a.embalagem, a.a_peso)}${a.loja === "continente" && (a.data ?? a.lido) !== hoje() ? ` · preço de ${dataPt(a.data ?? a.lido)}` : ""}</small><small class="loja ${a.loja}">${loja(a.loja).nome}</small><b>${euro(a.preco_imediato ?? a.preco_normal)}${a.a_peso ? "/kg" : ""}</b></button></li>`;
+/** "Leite" tem centenas de artigos: entram aos poucos, para o telemóvel não parar. */
+function juntarResto(caixa, lista) {
+  const ul = caixa.querySelector("ul");
+  let feitos = LOTE;
+  const mais = () => {
+    if (!ul?.isConnected || lista !== encontrados || feitos >= lista.length) return; // entretanto escreveu-se outra coisa
+    const de = feitos;
+    feitos += LOTE;
+    ul.insertAdjacentHTML("beforeend", lista.slice(de, feitos).map((a, i) => String(daLoja(a, de + i))).join(""));
+    setTimeout(mais, 30);
+  };
+  setTimeout(mais, 30);
+}
+
+let encontrados = [], mostrarLojas = () => {};
 /** A pesquisa da Lista e do Catálogo mostra também os artigos das lojas: o que ainda não está na app não pode parecer que não existe. */
 export function filtrarComLojas(raiz, ui) {
   filtrarProdutos(raiz, ui);
@@ -294,11 +311,14 @@ export function filtrarComLojas(raiz, ui) {
     const t = ui.pesquisa.trim();
     caixa.hidden = t.length < 2;
     if (caixa.hidden) return;
-    encontrados = sugerir([...artigosDoContinente(), ...todosArtigos()], t, 12);
-    caixa.innerHTML = html`<h3>Nas lojas</h3>${encontrados.length ? html`<p class="nota">Toca num para o juntares à lista.</p>
-      <ul class="ladrilhos">${encontrados.map((a, i) => html`<li><button type="button" class="ladrilho sugestao" data-acao="juntar-da-loja" data-i="${i}">${foto(a)}<span class="nome">${a.loja === "continente" ? descricao(a) : a.nome}</span>
-        <small>${tamanho(a.embalagem, a.a_peso)}${a.loja === "continente" && (a.data ?? a.lido) !== hoje() ? ` · preço de ${dataPt(a.data ?? a.lido)}` : ""}</small><small class="loja ${a.loja}">${loja(a.loja).nome}</small><b>${euro(a.preco_imediato ?? a.preco_normal)}${a.a_peso ? "/kg" : ""}</b></button></li>`)}</ul>`
+    encontrados = sugerirVariados([...artigosDoContinente(), ...todosArtigos()], t);
+    const n = encontrados.length;
+    const todos = ui.verTodos === t; // só para o que está escrito: outra palavra volta a mostrar poucos
+    caixa.innerHTML = html`<h3>Nas lojas</h3>${n ? html`<p class="nota">Toca num para o juntares à lista.</p>
+      <ul class="ladrilhos">${encontrados.slice(0, todos ? LOTE : POUCOS).map(daLoja)}</ul>
+      ${!todos && n > POUCOS ? html`<button type="button" class="btn largo" data-acao="ver-todos-das-lojas">Ver todos (${n})</button>` : ""}`
       : html`<p class="nota">${aCarregar ? "A procurar nas lojas…" : todosArtigos().length ? "Também não encontrei nas lojas. Experimenta uma palavra mais simples." : "Não consegui ir buscar os artigos das lojas. Confirma a internet."}</p>`}`;
+    if (todos) juntarResto(caixa, encontrados);
   };
   const procurar = () => {
     if (ui.pesquisa.trim().length < 2) return mostrar();
@@ -306,10 +326,12 @@ export function filtrarComLojas(raiz, ui) {
     Promise.allSettled([carregarArtigos(), carregarNomes()]).then(() => { if (caixa.isConnected) mostrar(); });
   };
   raiz.querySelector("#pesquisa").addEventListener("input", () => { clearTimeout(espera); espera = setTimeout(procurar, 250); });
+  mostrarLojas = mostrar;
   procurar();
 }
 
 export const acoes = {
+  "ver-todos-das-lojas": (_, ui) => { ui.verTodos = ui.pesquisa.trim(); mostrarLojas(); },
   "codigo-lista": () => ler(),
   "codigo-catalogo": () => ler(true),
   "juntar-da-loja": (el) => { const a = encontrados[el.dataset.i]; if (a?.guardado) formJuntar({ codigo: null, p: produto(a.produto_id), variante: a.variante ?? null }); else if (a) comArtigo(null, a); },

@@ -245,6 +245,10 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Confirmado pelo utilizador: já consegue guardar a página de fruta e legumes (874 produtos)
 - [ ] Confirmar com o utilizador, no telemóvel: atalho novo, documento nas Transferências e abrir na app
 - [x] v119: documento com quase todos os nomes do Continente: cerca de 130 tipos de ligação errada corrigidos (garoupa no detergente, óleo de barba no óleo alimentar, anchovas no azeite…), mais 253 produtos no catálogo, e 4902 dos 5610 nomes que a app não conhecia reconhecidos; o resto são livros, lâmpadas, aparelhos e bebidas alcoólicas
+- [x] v120: "Ver todos" na pesquisa da Lista e do Catálogo, com um pouco de cada tipo primeiro; pota inteira, tentáculos e tiras e cubos separados
+- [x] v120: chocolate em pó ("bebida de chocolate solúvel") e papel higiénico ("liso", "extra suave") ligados entre as três lojas; massa de pimentão do Auchan; leite achocolatado já não conta como achocolatado em pó
+- [ ] Ver se o café solúvel Delta "com cafeína" do Auchan é o "Clássico" das outras lojas (perguntar ao utilizador)
+- [ ] Ver se há outros produtos a misturar cortes (polvo, lulas e choco), e perguntar ao utilizador antes de separar
 - [ ] Bebidas alcoólicas do Continente: o utilizador traz mais tarde; ensinar depois
 - [x] A cebola já aparece no Continente (confirmado pelo utilizador em 02/01/2027)
 - [x] v112: botão para copiar os nomes do Continente (não reconhecidos, e os outros com o produto a que ficaram ligados); as ligações erradas da página de massa saem sozinhas

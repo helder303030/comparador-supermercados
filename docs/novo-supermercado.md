@@ -110,6 +110,7 @@ Se o site publicar códigos de barras, os ficheiros `ean/` só têm hoje o Aucha
 | Página que não abria em iPhones antigos | nada de `(?<!` nem `(?<=`; iOS a partir do 15.4 |
 | Preços que só mudavam num telemóvel | tudo passa por `alterar()` e pelo Firestore |
 | Óleo de barba em "Óleo", garoupa em "Detergente da roupa" ("g-a-**roupa**"), "hidratação" como comida de cão | nas regras de `motor/regras.js`, palavras curtas sempre entre `(^\|-)` e `(-\|$)`; nunca deixar uma alternativa vazia (`\|\|`), que apanha tudo (há teste); o nome da loja não conta ("Pingo **Doce**" não é doce) |
+| Tentáculos comparados com pota inteira | cada corte é um produto à parte no catálogo |
 | Regras novas que estragam as antigas | comparar antes e depois com os nomes todos de todas as lojas, e ver os nomes que ficam em dois produtos |
 | "Sem preço" num artigo que a loja tem com o nome trocado (massas, barras, queijo) | `mesmo-artigo.js`; medir em todos os artigos de marca, não só nos da lista |
 | Artigo retirado com "Não é este", ou que saiu do site, impedia a procura do certo nessa loja | `completarJuntos` só conta os que ainda valem |
@@ -137,3 +138,6 @@ Se o site publicar códigos de barras, os ficheiros `ean/` só têm hoje o Aucha
 - **Palavras que enganam** (02/01/2027, massas): "massa folhada", "pasta do dia" e "massa à bolonhesa" não são massa nem pasta de dentes; biológico, integral e sem glúten são produtos à parte. Correr os nomes verdadeiros da loja por `reconhecerNome` e ver os que caem em dois produtos.
 - **Espaço da app** (02/01/2027): nunca guardar no estado os artigos lidos em grande quantidade; ficam à parte e os preços fazem-se a partir deles.
 - **Uma medida nova** (02/01/2027, metros): tem de entrar em todas as tabelas de medidas do `motor/` e da `app/`; basta um produto sem ela para parar as contas todas (há teste com o catálogo inteiro).
+
+- **Produtos e regras novas só têm preço depois de uma leitura** (02/01/2027): a seguir a publicar, lançar `precos.yml` e confirmar que os produtos novos aparecem em todas as lojas.
+- **A mesma coisa com outro nome** (02/01/2027): cada loja pode chamar de outra maneira ao chocolate em pó ("bebida de chocolate solúvel") ou ao papel higiénico ("liso", "extra suave"). Ensina-se em `motor/marca-igual.js`.

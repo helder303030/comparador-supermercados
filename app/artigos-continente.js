@@ -147,9 +147,10 @@ const REVER = {
   12: ["pasta-dentes"],
   13: [...Object.keys(MAIS), "massa", "ovos", "carne-picada", "salsicha-fresca", "vitelao-pa-e-acem", "noodles-de-galinha", "queijo-curado", "queijo-cabra", "queijo-azul", "queijo-ralado"],
   14: Object.keys(MAIS),
+  15: ["pota", "tentaculos-de-pota", "tiras-e-cubos-de-pota", "achocolatado-em-po", "cacau-em-po", "bebida-chocolate-em-po", "massa-de-pimentao", "temperos"],
 };
 /** O catálogo tem de já ter os produtos novos. */
-const CATALOGO = 13;
+const CATALOGO = 14;
 /** Ligações erradas que a app fez (página de massa, 02/01/2027): saem do produto, e o artigo fica na mesma nos do Continente. */
 const ERRADAS = [["pasta-dentes", /^(massa|quadradinhos|pasta (al|do dia)\b|noodles|sandes|wrap)|\bpot\b/], ["massa", /bolonhesa|curgete|parmesana|com molho|folhad|quebrad|tenra|pizza|polir|limpeza|tinta de choco/], ["pao-rustico", /brioche/],
   // Da lista que o utilizador copiou em 02/01/2027.
@@ -166,7 +167,8 @@ const ERRADAS = [["pasta-dentes", /^(massa|quadradinhos|pasta (al|do dia)\b|nood
   ["sumos", /^(ananas|pedacos)/], ["cafe-frio", /^bebida (cereais|vegetal)/], ["bolachas-marinheiras", /mexilh/], ["bolachas-sortido", /cristaliz/], ["arroz-integral", /^(bebida|farinha|camarao)/], ["alho-moido", /^(azeitona|salpicao)/],
   ["ameixa-seca", /^saqueta/], ["tamaras-sem-caroco", /^(smoothie|snack)/], ["preparado-para-sopa", /frutos do mar/], ["dobrada", /cozinha continente/], ["ervas-frescas", /liquido/], ["papel-higienico-humido", /limpeza/], ["creme-de-barrar", /vegan/],
   ["cappuccino-em-saquetas", /^(caramelo|barras)/], ["caju-natural", /chocolate/], ["esfregoes", /desembaciante/], ["pao-de-forma-brioche", /^farinha/],
-  ["ambientador", /difusor|recarga|eletric|loica/], ["batatas", /airfryer|cubos|gomos|gourmet/], ["batatas-fritas", /batata doce/], ["cafe-em-capsulas", /cappuccino|latte|macchiato/], ["tostas-pequenas", /^crouton/], ["bolachas-cracker", /cobertura/]];
+  ["ambientador", /difusor|recarga|eletric|loica/], ["batatas", /airfryer|cubos|gomos|gourmet/], ["batatas-fritas", /batata doce/], ["cafe-em-capsulas", /cappuccino|latte|macchiato/], ["tostas-pequenas", /^crouton/], ["bolachas-cracker", /cobertura/], ["pota", /^(?!pota)|cubos|pedacos/],
+  ["achocolatado-em-po", /^leite/], ["cacau-em-po", /^chocolate/], ["bebida-chocolate-em-po", /^bebida de chocolate/]];
 /** `setor`: a secção de onde o artigo veio, para não deixar hambúrgueres frescos nos congelados. */
 export const ligacaoErrada = (o, setor) => o.id.startsWith("auto-continente-") && (ERRADAS.some(([id, r]) => o.produto_id === id && r.test(semAcentos(o.nome ?? "")))
   || (o.produto_id === "hamburgueres-congelados" && !!setor && setor !== "congelados" && !/congel|iglo/i.test(o.nome ?? "")));

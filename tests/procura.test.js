@@ -192,3 +192,45 @@ test("marca escolhida num produto do catálogo: conta mesmo sem estar entre os m
   const o = ofertasDaMarca([{ produto: champo, marca: "ELVIVE" }], [a("3427416", "CHAMPÔ ELVIVE HIDRA 400 ML", "ELVIVE", "champo-elvive-hidra-hialuronico-400-ml"), a("5", "CHAMPÔ COSMIA OVOS 400ML", "COSMIA", "champo-cosmia-ovos-400ml")], new Map([["champo", champo]]), "2026-12-31");
   assert.deepEqual(o.map((x) => [x.id, x.preco_normal, x.embalagem.volume_l]), [["auto-auchan-3427416-champo", 3.99, 0.4]]);
 });
+
+test("pesquisa da Lista: um pouco de cada tipo, e 'pota' não é 'potato' (pedido em 02/01/2027)", async () => {
+  const { sugerirVariados } = await import("../motor/procura.js");
+  const a = (id, nome, loja = "auchan") => ({ id, nome, loja, marca: "", embalagem: {}, url: "" });
+  const l = [a(1, "Potato Sticks"), a(2, "Pota com Alho 1"), a(3, "Pota com Alho 2"), a(4, "Pota com Alho 3"), a(5, "Pota Fresca"), a(6, "Tentáculos de Pota A"), a(7, "Tentáculos de Pota B"), a(8, "Tiras de Pota"), a(9, "Bolacha com Pota")];
+  const r = sugerirVariados(l, "pota").map((x) => x.id);
+  assert.equal(r.length, 9); // vêm todos: quem mostra escolhe quantos
+  assert.deepEqual(r.slice(0, 2), [2, 6]); // primeiro um que começa por "pota", depois os outros tipos
+  assert.deepEqual(r.slice(0, 4).sort(), [2, 5, 6, 8]);
+  assert.equal(r.at(-1), 1);
+  assert.equal(sugerirVariados(l, "pot").length, 9); // a meio de escrever
+  assert.deepEqual(sugerirVariados(l, "tentáculos de pota").map((x) => x.id), [6, 7]);
+});
+test("pota: a inteira, os tentáculos e as tiras e cubos comparam-se à parte", async () => {
+  const { reconhecerNome: r } = await import("../motor/regras.js");
+  for (const [nome, certo] of [["Pota Fresca", "pota|Fresco"], ["Tentáculos de Pota", "tentaculos-de-pota|Crus"], ["Tentáculos de Pota Cozidos Congelados", "tentaculos-de-pota|Cozidos"], ["Pota Cubos Congelados", "tiras-e-cubos-de-pota|"], ["Rodelas de Pota", "tiras-e-cubos-de-pota|"],
+    ["Tiras de Pota Panadas", "marisco-panado|"], ["Tentáculos de Pota em Molho Marinheiro", "conservas-de-peixe|Lulas, pota e polvo"]]) assert.equal(r(nome).map((x) => `${x.produto_id}|${x.variante ?? ""}`).join(), certo, nome);
+  const { ligacaoErrada } = await import("../app/artigos-continente.js");
+  assert.deepEqual(["Tentáculos de Pota Congelados", "Pota Fresca"].map((nome) => ligacaoErrada({ id: "auto-continente-1-pota", produto_id: "pota", nome })), [true, false]);
+});
+
+test("chocolate em pó e papel higiénico: cada loja escreve de sua maneira (encontrado pelo utilizador em 02/01/2027)", async () => {
+  const { marcaIgual } = await import("../motor/marca-igual.js");
+  const { reconhecerNome: r } = await import("../motor/regras.js");
+  const a = (loja, id, nome, marca, preco_normal, embalagem) => ({ loja, id, nome, marca, preco_normal, preco_imediato: null, embalagem, a_peso: false, url: "" });
+  const pd = a("pingo-doce", "1", "Chocolate em Pó", "Pingo Doce", 4.35, { peso_kg: 0.8 });
+  const l = [a("auchan", "2", "ACHOCOLATADO AUCHAN EM PÓ CAO KIDO 1KG", "AUCHAN", 6.2, { peso_kg: 1 }), a("continente", "3", "Bebida de Chocolate Solúvel sem Glúten Continente", "Continente", 3.99, { peso_kg: 0.8 }),
+    a("continente", "4", "Bebida de Chocolate Solúvel sem Glúten e sem Açúcar Continente Equilíbrio", "Continente Equilíbrio", 3.5, { peso_kg: 0.8 }), a("auchan", "5", "CHOCOLATE AUCHAN EM PÓ BIO 500G", "AUCHAN BIO", 3, { peso_kg: 0.5 })];
+  assert.deepEqual(Object.values(marcaIgual(pd, l)).map((x) => x.id).sort(), ["2", "3"]); // nem sem açúcar, nem biológico
+  const papel = a("pingo-doce", "6", "Papel Higiénico Liso 3 Folhas 12 Rolos", "Pingo Doce", 3.79, { rolos: 12 });
+  const ps = [a("auchan", "7", "PAPEL HIGIÉNICO AUCHAN ULTRASSUAVE DECORADO 3 FOLHAS 12 ROLOS", "AUCHAN", 3.79, { rolos: 12 }), a("auchan", "8", "PAPEL HIGIÉNICO AUCHAN SUAVE E RESISTENTE 2F 12R", "AUCHAN", 2.5, { rolos: 12 }),
+    a("auchan", "9", "PAPEL HIGIÉNICO AUCHAN ULTRASSUAVE TALCO 3 FOLHAS 12 ROLOS", "AUCHAN", 3, { rolos: 12 }), a("continente", "10", "Papel Higiénico 3 Folhas Extra Suave Continente", "Continente", 3.99, { rolos: 12 })];
+  assert.deepEqual(Object.values(marcaIgual(papel, ps)).map((x) => x.id).sort(), ["10", "7"]); // nem de duas folhas, nem perfumado
+  for (const [nome, certo] of [["Bebida de Chocolate Solúvel Nesquik", "achocolatado-em-po"], ["Chocolate em Pó Continente", "achocolatado-em-po"], ["Leite Achocolatado Ucal", "leite-achocolatado"], ["Cacau em Pó Cimarrom", "cacau-em-po"]]) assert.equal(r(nome).map((x) => x.produto_id).join(), certo, nome);
+});
+
+test("farinheira, pota e massa de pimentão reconhecem-se no Auchan e no Pingo Doce (02/01/2027)", async () => {
+  const { reconhecer } = await import("../motor/regras.js");
+  for (const [url, certo] of [["https://www.auchan.pt/pt/produtos-frescos/charcutaria/alheira-farinheira-e-morcela/farinheira-sel-150g/2406611.html", "farinheira"],
+    ["https://www.auchan.pt/pt/alimentacao/mercearia/temperos/massa-quinta-davo-pimentao-380g/581047.html", "massa-de-pimentao"],
+    ["https://www.auchan.pt/pt/alimentacao/mercearia/temperos/tempero-dom-duarte-massa-pimentao-200g/2209545.html", "massa-de-pimentao"]]) assert.deepEqual(reconhecer(url).map((x) => x.produto_id), [certo], url);
+});
