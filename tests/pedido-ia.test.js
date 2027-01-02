@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PEDIDO_IMAGENS, imagemPara, lerImagens, PEDIDO_INCOMPLETO, POR_PEDIDO, daMarcaDaLoja, daMarcaDoProduto, escreverPedido, lerPedido } from "../motor/index.js";
+import { nomeIgual, outrosNomes, PEDIDO_IMAGENS, imagemPara, lerImagens, PEDIDO_INCOMPLETO, POR_PEDIDO, daMarcaDaLoja, daMarcaDoProduto, escreverPedido, lerPedido } from "../motor/index.js";
 import { lerConteudo, ofertasDe } from "../motor/ofertas-lidas.js";
 
 test("pedido ao ChatGPT: numerado, com a marca e o artigo que já se conhece", () => {
@@ -138,4 +138,12 @@ test("imagens com a marca no nome: liga pelo nome, sem trocar artigos da mesma m
   assert.equal(imagemPara(i, "Cápsulas de Café Cappuccino Dolce Gusto", null, "Nescafé Dolce Gusto"), "i2");
   assert.equal(imagemPara(i, "Massa Esparguete", null, "Milaneza"), null);
   assert.equal(imagemPara(i, "Massa Conchas", null, "Continente"), null, "de outra marca não serve");
+});
+test("outros nomes do mesmo artigo nas lojas, sem repetir o mesmo por outra ordem", () => {
+  const o = (loja, nome) => ({ produto_id: "u", loja, nome });
+  const l = [o("auchan", "CEBOLA AUCHAN PICADA 400G"), o("pingo-doce", "Cebola aos Cubos Congelada"), o("auchan", "PICADA CEBOLA AUCHAN 1KG"), o("continente", "Cebola Cortada")];
+  assert.deepEqual(outrosNomes({ id: "u" }, l, "Cebola aos Cubos Congelada", "continente"), ["cebola picada"]);
+  assert.ok(nomeIgual("CEBOLA AUCHAN PICADA 400G", "Cebola Picada Continente") && !nomeIgual("CEBOLA AUCHAN PICADA 400G", "Cebola Roxa Picada Continente"));
+  const t = escreverPedido([{ item: {}, produto: { nome: "Cebola", metrica: "kg" }, certo: { nome: "Cebola aos Cubos Congelada", nomes: ["cebola picada"], tamanho: "400 g", parecido: true, marca: "Continente" } }]);
+  assert.match(t, /1\. Cebola aos Cubos Congelada \(também pode chamar-se cebola picada\), 400 g ou, se não houver, o tamanho mais parecido, marca Continente/);
 });

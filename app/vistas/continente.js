@@ -6,7 +6,8 @@ import { abrirDialogo, toast } from "../dialogos.js";
 import { criarArtigo, criarOfertas, lerConteudo, lerTextoContinente, ofertasDe, precoUnitario } from "../../motor/ofertas-lidas.js";
 import { chaveProduto, eProprio, escolherVencedor, ofertasPorNome, precoDe } from "../../motor/index.js";
 import { diferencas } from "../../motor/mesmo-artigo.js";
-import { semPreferencia } from "../../motor/escolhas.js";
+import { eMarcaPropria, semPreferencia } from "../../motor/escolhas.js";
+import { nomeIgual } from "../../motor/marca-igual.js";
 import { itemDeEspera, promocaoDoSite } from "../../motor/espera.js";
 import { favoritos } from "../listas.js";
 import { vigiarImagens } from "../imagem.js";
@@ -60,7 +61,9 @@ function reconhecidos(artigos) {
     // "Macarronete Penne Grande Riscado" não é o "Macarronete Riscado": tem palavras que as outras lojas não dão ao artigo.
     const conhecidas = proprio ? ofertasDoProduto(a.quem.produto_id).filter((o) => o.loja !== "continente" && o.nome).map((o) => diferencas(o, { nome: a.nome, marca: a.marca, embalagem: ofertas[0].embalagem, preco_normal: a.preco })).filter(Boolean) : [];
     const outro = conhecidas.length > 0 && conhecidas.every((d) => d.a_mais >= 2);
-    const duvida = !!a.duvida || outro || !doPar && ofertas.length > 0 && peloNome.length > 0 && !peloNome.some((o) => o.produto_id === a.quem.produto_id && o.variante === ofertas[0].variante);
+    // "Cebola Picada Continente" chama-se como a do Auchan, que já é deste produto ("Cebola aos Cubos", no Pingo Doce).
+    const comoOutraLoja = proprio && ofertasDoProduto(a.quem.produto_id).some((o) => o.loja !== "continente" && o.nome && eMarcaPropria(o) && nomeIgual(o.nome, a.nome)) && eMarcaPropria({ ...a, loja: "continente" });
+    const duvida = !!a.duvida || !comoOutraLoja && (outro || !doPar && ofertas.length > 0 && peloNome.length > 0 && !peloNome.some((o) => o.produto_id === a.quem.produto_id && o.variante === ofertas[0].variante));
     if (!ofertas.length) ofertas = peloNome;
     const pronto = !ofertas.length && proprios.length && criarArtigo(a);
     if (pronto) ofertas = ofertasPorNome(proprios, [pronto], hoje()).map(({ automatico, por_nome, ...o }) => o);

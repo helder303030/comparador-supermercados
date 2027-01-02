@@ -111,6 +111,24 @@ export function daMarcaDoProduto(p, ofertas, loja, item) {
   return { nome: semLoja(oferta.nome), marca: oferta.marca, oferta };
 }
 
+const palavrasDoNome = (t) => [...new Set(palavras(t).filter((w) => !/\d/.test(w)).map(raiz))].sort().join(" ");
+/** "CEBOLA AUCHAN PICADA 400G" e "Cebola Picada Continente": o mesmo nome, sem a loja nem o tamanho. */
+export const nomeIgual = (a, b) => { const k = palavrasDoNome(semLoja(a)); return !!k && k === palavrasDoNome(semLoja(b)); };
+/**
+ * Os outros nomes que as lojas dão ao mesmo artigo, no máximo `max`: para "Cebola aos Cubos Congelada", "cebola picada".
+ * Servem para quem procura: no Continente, "aos Cubos" não deu nada e "Picada" deu (02/01/2027).
+ */
+export function outrosNomes(p, ofertas, nome, loja, max = 2) {
+  const vistos = new Set([palavrasDoNome(nome)]);
+  return ofertas.filter((o) => o.produto_id === p.id && o.loja !== loja && o.nome && !o.esgotado).flatMap((o) => {
+    const n = semLoja(o.nome).toLowerCase();
+    const k = palavrasDoNome(n);
+    if (!k || vistos.has(k)) return [];
+    vistos.add(k);
+    return [n];
+  }).slice(0, max);
+}
+
 /** O produto criado chama-se como este artigo da loja: "Cebola aos Cubos Congelada Pingo Doce". */
 const nomes = new WeakMap();
 const chave = (t) => [...new Set(palavras(t).filter((x) => !/\d/.test(x)).map(raiz))].sort().join(" ");

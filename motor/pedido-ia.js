@@ -13,14 +13,14 @@ const FORMATO = "número | nome | marca | quantidade da embalagem | preço norma
 const MEDIDA = { kg: "kg", L: "litro", dose: "dose", rolo: "rolo", un: "unidade" };
 
 /**
- * `itens`: [{ item, produto, oferta, certo, tipo }], de `porAtualizar`. `certo`: { nome, tamanho, marca } do artigo que se quer, com o nome que as lojas
+ * `itens`: [{ item, produto, oferta, certo, tipo }], de `porAtualizar`. `certo`: { nome, nomes, tamanho, parecido, marca } do artigo que se quer, com o nome que as lojas
  * lhe dão; sem ele pede-se o mais barato. `tipo`: "em garrafas de 1 L ou mais". Texto experimentado em 02/01/2027: 13 pedidos, 12 com preço e 1 "não há".
  * O anterior dizia que uma lista incompleta servia e, em 24, desistiu a meio.
  */
 export function escreverPedido(itens) {
   const linhas = itens.map(({ item, produto, oferta, certo, tipo }, i) => {
     const marca = marcaDoItem(item, produto);
-    const oque = certo ? [certo.nome, certo.tamanho, `marca ${certo.marca}`]
+    const oque = certo ? [`${certo.nome}${certo.nomes?.length ? ` (também pode chamar-se ${certo.nomes.join(" ou ")})` : ""}`, certo.parecido ? `${certo.tamanho} ou, se não houver, o tamanho mais parecido` : certo.tamanho, `marca ${certo.marca}`]
       : [[produto.nome, item.variante].filter(Boolean).join(" "), tipo, marca ? `só marca ${marca === "propria" ? "Continente" : marca}` : "", `o mais barato por ${MEDIDA[produto.metrica] ?? "unidade"}`];
     return `${i + 1}. ${oque.filter(Boolean).join(", ")}${oferta?.nome ? `; vê também "${oferta.nome}"` : ""}`;
   });
@@ -28,12 +28,12 @@ export function escreverPedido(itens) {
   return `Vê no Continente o preço de hoje ${itens.length === 1 ? "deste produto" : `destes ${itens.length} produtos`}.
 ${linhas.join("\n")}
 
-Como fazer: ${muitos ? "trabalha em grupos de 4 números, sem parar nem me perguntar nada entre grupos. Para" : "para"} cada número faz uma pesquisa própria e abre os detalhes do produto certo para veres o preço. Se a pesquisa não der nada, pesquisa outra vez com menos palavras (por exemplo "macarronete").${muitos ? ` Os últimos números são tão importantes como os primeiros: não respondas enquanto não tiveres pesquisado os ${itens.length}.` : ""}
+Como fazer: ${muitos ? "trabalha em grupos de 4 números, sem parar nem me perguntar nada entre grupos. Para" : "para"} cada número faz uma pesquisa própria e abre os detalhes do produto certo para veres o preço. Se a pesquisa não der nada, pesquisa outra vez com outro dos nomes ou com menos palavras (por exemplo "macarronete").${muitos ? ` Os últimos números são tão importantes como os primeiros: não respondas enquanto não tiveres pesquisado os ${itens.length}.` : ""}
 
 Regras: não mexas no carrinho. Usa só dados que vieram do Continente e não inventes. Não preciso de endereços. O preço com promoção é o que se paga na caixa: não contes saldo no Cartão Continente nem cupões.
 Responde com um único bloco de código, uma linha por número, neste formato:
 ${FORMATO}
-Se pesquisaste duas vezes e não existe, escreve: número | não há`;
+Se pesquisaste com os vários nomes e não existe, escreve: número | não há`;
 }
 /** Depois dos preços, na mesma conversa (experimentado em 02/01/2027: 12 imagens em 12). */
 export const PEDIDO_IMAGENS = `Para os produtos que acabaste de me dar, diz-me o endereço da imagem de cada um, tal como veio nos dados do Continente. Não inventes nem adivinhes endereços: se um produto não trouxe imagem, escreve -.

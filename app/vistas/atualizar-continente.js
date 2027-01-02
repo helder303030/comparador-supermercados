@@ -5,7 +5,7 @@ import { abrirDialogo, toast } from "../dialogos.js";
 import { imagemSegura, ofertas } from "../precos.js";
 import { colarContinente, noChrome } from "./continente.js";
 import { tamanhoDoItem } from "../../motor/escolhas.js";
-import { PEDIDO_IMAGENS, imagemPara, lerImagens, PEDIDO_INCOMPLETO, POR_PEDIDO, eProprio, daMarcaDaLoja, daMarcaDoProduto, escreverPedido, lerPedido, porAtualizar, precoDe } from "../../motor/index.js";
+import { PEDIDO_IMAGENS, imagemPara, lerImagens, PEDIDO_INCOMPLETO, POR_PEDIDO, eProprio, daMarcaDaLoja, daMarcaDoProduto, outrosNomes, escreverPedido, lerPedido, porAtualizar, precoDe } from "../../motor/index.js";
 
 // Por onde se vai, só neste telemóvel e só hoje: não é uma escolha. O preço guardado, esse, passa para todos.
 const CHAVE = "continente-abertos";
@@ -24,13 +24,14 @@ export function igualNoContinente(p, item) {
 /** O artigo que se quer, com o nome, a marca e o tamanho que as outras lojas lhe dão; null se serve o mais barato. */
 function artigoCerto(p, item) {
   const igual = igualNoContinente(p, item);
-  if (igual) return { ...igual, marca: "Continente" };
+  const nomes = (nome) => outrosNomes(p, ofertas(), nome, "continente");
+  if (igual) return { ...igual, nomes: nomes(igual.nome), parecido: !!igual.tamanho, marca: "Continente" };
   const x = eProprio(p) && daMarcaDoProduto(p, ofertas(), "continente", item);
-  return x ? { nome: x.nome, marca: x.marca, tamanho: tamanhoDoItem(item, p) ? TIPO[tamanhoDoItem(item, p)] : tamanho(x.oferta.embalagem, x.oferta.a_peso) } : null;
+  return x ? { nome: x.nome, nomes: nomes(x.nome), marca: x.marca, parecido: !tamanhoDoItem(item, p) && !!tamanho(x.oferta.embalagem, x.oferta.a_peso), tamanho: tamanhoDoItem(item, p) ? TIPO[tamanhoDoItem(item, p)] : tamanho(x.oferta.embalagem, x.oferta.a_peso) } : null;
 }
 export const TIPO = { solo: "do solo", "ar-livre": "de ar livre", bio: "biológicos", pequena: "em embalagens pequenas, até 33 cl", media: "em embalagens de 50 cl", grande: "em garrafas ou pacotes de 1 L ou mais (ou pack desses), não mais pequenos" };
 /** Os que o ChatGPT disse hoje que o Continente não tem: não se voltam a pedir no mesmo dia. Só neste telemóvel. */
-const NAO_HA = "continente-nao-ha";
+const NAO_HA = "continente-nao-ha-2"; // mudar quando o pedido passar a procurar melhor: volta-se a perguntar
 function naoHa() {
   try { const x = JSON.parse(localStorage.getItem(NAO_HA)); return x?.dia === hoje() && Array.isArray(x.itens) ? x.itens : []; } catch { return []; }
 }

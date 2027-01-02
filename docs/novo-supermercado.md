@@ -123,3 +123,4 @@ Se o site publicar códigos de barras, os ficheiros `ean/` só têm hoje o Aucha
 8. Apontar no `CLAUDE.md` as regras próprias da loja e em `PENDENTES.md` o que faltar. Publicar e avisar o utilizador.
 
 - **Outro tamanho não é falta** (02/01/2027): se a loja só tiver o artigo noutro tamanho, conta na mesma, pela medida (kg, litro, dose, rolo, unidade), e sugere-se se for mais barato.
+- **O mesmo produto com outro nome** (02/01/2027): "Cebola aos Cubos", "Cebola Picada": antes de dizer que a loja não tem, procurar pelos nomes das outras.

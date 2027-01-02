@@ -27,4 +27,12 @@ ok(await p.locator('dialog .visto input:checked').count()===2,'os dois com visto
 const F=await p.evaluate(async()=>{const P=await import('/app/precos.js');return P.ofertas().filter(o=>o.loja==='continente').map(o=>[o.produto_id,o.nome,o.preco_normal])});console.log(JSON.stringify(F));
 ok(F.length===2&&F.some(x=>x[0]==='u2')&&F.some(x=>x[0]==='u3'),'ficaram no feijão e na polpa');
 const C=await p.evaluate(async()=>(await import('/app/calculo.js')).calculo.resultado.comparacao.lojas.find(l=>l.loja==='continente').linhas.map(x=>[x.produto_id,x.valor,x.metrica]));console.log(JSON.stringify(C));ok(C.length===2,'contam na comparação do Continente');
+
+// a cebola do Pingo Doce ("aos Cubos") pede-se também por "picada", e a de 600 g do Continente serve e conta ao kg
+const ceb=L.find(x=>/Cebola aos Cubos/.test(x)&&!/Polpa/.test(x));ok(/\(também pode chamar-se [^)]*cebola picada/.test(ceb)&&/400 g ou, se não houver, o tamanho mais parecido, marca Continente/.test(ceb),'pede também por "cebola picada"');
+await p.evaluate(()=>document.querySelectorAll('dialog').forEach(d=>d.close()));await p.evaluate(async()=>{const m=await import('/app/vistas/atualizar-continente.js');m.atualizarContinente()});await w(300);await p.click('dialog [data-copiar]');await w(300);
+const n2=(await p.evaluate(()=>navigator.clipboard.readText())).split('\n').find(x=>/^\d+\. Cebola aos Cubos/.test(x)).split('.')[0];
+await p.evaluate(t=>navigator.clipboard.writeText(t),n2+' | Cebola Picada Continente | Continente | 600 g | 1,49 € | - | 2,48 €/kg');await p.click('dialog [data-colar-resposta]');await w(900);console.log((await D()).slice(0,500));
+ok(await p.locator('dialog .visto').filter({hasText:'Cebola Picada'}).locator('input').isChecked(),'reconhece a cebola, com visto');await p.locator('dialog [type=submit]').click();await w(3500);
+const cb=await p.evaluate(async()=>{const r=(await import('/app/calculo.js')).calculo.resultado;return {l:r.comparacao.lojas.find(l=>l.loja==='continente').linhas.find(x=>x.produto_id==='u1'),a:r.por_artigo.find(x=>x.produto_id==='u1')}});console.log(JSON.stringify(cb));ok(cb.l?.valor===1.49&&cb.l.traz===.6,'conta na comparação, com 600 g');
 await b.close();s.close()})().catch(e=>{console.log('PAROU',e.message.slice(0,300));process.exit(1)});
