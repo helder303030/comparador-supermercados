@@ -97,9 +97,11 @@ button.linha { cursor: pointer; }
 .loja::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--suave); }
 .loja.continente::before { background: var(--continente); } .loja.pingo-doce::before { background: var(--pingo-doce); } .loja.auchan::before { background: var(--auchan); }
 .selo { margin-left: auto; font-size: .8rem; padding: 3px 10px; border-radius: 99px; background: var(--acento); color: var(--sobre-acento); }
-.valores > p, .valores > small { color: var(--suave); margin: 0; }
-.valores > b { display: block; font-size: 2rem; line-height: 1.25; }
-.valores details { border-top: 1px solid var(--linha); margin-top: 10px; }
+.valores .par { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; align-items: start; }
+.valores .final { background: var(--tom); border-radius: 10px; padding: 8px 10px; margin: -8px 0; } .valores .final p, .valores .final b { color: var(--acento); }
+.valores p:not(.nota), .valores small { color: var(--suave); margin: 0; }
+.valores .par b { display: block; white-space: nowrap; font-size: 1.7rem; line-height: 1.25; }
+.valores details { border-top: 1px solid var(--linha); margin-top: 16px; }
 .valores summary { padding: 0; }
 .valores .contas.total { border: 0; padding: 8px 0; font-weight: 700; }
 .qual-lista span > b, .qual-lista span > small { display: block; overflow-wrap: anywhere; }

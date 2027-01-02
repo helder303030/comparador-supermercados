@@ -19,16 +19,17 @@ export const precisaCalculo = true;
 const nomeItem = (i) => nomeCompleto(produto(i.produto_id), i.variante);
 export const qtdTexto = (n, aPeso) => (aPeso ? `${numero(n)} kg` : `${numero(n)}×`);
 
-/** Um só valor grande, o que se paga. O que volta depois (cashback, saldo da loja e de combustível) abre-se com um toque. */
+/** O que se paga na caixa e, ao lado, quanto fica com todos os descontos ligados. As parcelas (cashback, saldo da loja e de combustível) abrem-se com um toque. */
 export function valores(r, ui, chave) {
   const volta = [["Cashback do cartão de crédito", r.cashback], ["Saldo para gastar na loja", r.retorno_loja], ["Saldo para combustível", r.retorno_combustivel]].filter(([, v]) => v > 0);
   const k = `bonus-${chave}`;
   const desconto = (r.valor_compras ?? 0) + (r.taxa_entrega ?? 0) - r.valor_caixa >= 0.01;
-  return html`<div class="valores"><p>${desconto ? "Sai-te a" : "Pagas na caixa"}</p><b>${euro(r.valor_caixa)}</b>${desconto ? html`<small>já com o cartão presente e os vales</small>` : ""}
-    ${volta.length ? html`<details data-det="${k}" ${ui.abertos.has(k) ? html`open` : ""}><summary>Ver com os bónus</summary>
+  return html`<div class="valores"><div class="par"><div><p>${desconto ? "Sai-te a" : "Pagas na caixa"}</p><b>${euro(r.valor_caixa)}</b>${desconto ? html`<small>já com o cartão presente e os vales</small>` : ""}</div>
+    ${volta.length ? html`<div class="final"><p>Com descontos</p><b>${euro(r.custo_liquido_total)}</b></div>` : ""}</div>
+    ${volta.length ? html`<details data-det="${k}" ${ui.abertos.has(k) ? html`open` : ""}><summary>Ver os descontos</summary>
       <p class="nota">Depois de pagares, recebes de volta:</p>
       <dl class="contas">${volta.map(([t, v]) => html`<div><dt>${t}</dt><dd>${euro(v)}</dd></div>`)}</dl>
-      <dl class="contas total"><div><dt>Contando com isso, fica-te a</dt><dd>${euro(r.custo_liquido_total)}</dd></div></dl></details>` : ""}</div>`;
+      <dl class="contas total"><div><dt>Com os teus descontos, fica-te a</dt><dd>${euro(r.custo_liquido_total)}</dd></div></dl></details>` : ""}</div>`;
 }
 /** O mesmo para as lojas recomendadas, somadas. */
 const somarLojas = (r) => {
@@ -106,10 +107,10 @@ function quantoSai(r) {
   const naCaixa = (d) => (Math.abs(d) < 0.005 ? "o mesmo" : `${d > 0 ? "mais" : "menos"} ${euro(Math.abs(d))}`);
   const falta = (x) => [[true, "esgotado"], [false, "não encontrei"]].flatMap(([e, t]) => { const l = x.falta.filter((y) => y.esgotado === e); return l.length ? [`${t} no ${l.map((y) => loja(y.loja).nome).join(" nem no ")}`] : []; }).join(", ");
   return html`<section class="cartao"><h2>Quanto sai em cada opção</h2>
-    <p class="nota">${artigos === 1 ? "O mesmo artigo em todos." : `Os mesmos ${artigos} artigos em todos, para ser justo.`}${bonus ? " O valor grande é o que pagas na caixa; a ordem já conta com os bónus." : ""}</p><ul class="opcoes">
+    <p class="nota">${artigos === 1 ? "O mesmo artigo em todos." : `Os mesmos ${artigos} artigos em todos, para ser justo.`}${bonus ? " O valor grande é o que pagas na caixa; a ordem já conta com os teus descontos." : ""}</p><ul class="opcoes">
     ${opcoes.map((o, i) => html`<li class="linha"><span><b>${o.loja ? `Tudo no ${loja(o.loja).nome}` : "Dividir pelo mais barato"}</b>
         ${o.partes.length > 1 ? o.partes.map((x) => html`<small>${loja(x.loja).nome}: ${euro(x.valor_caixa)} (${n(x.artigos)})</small>`) : ""}
-        ${bonus ? html`<small>Contando com os bónus: ${euro(o.com_bonus)}${i && o.mais >= 0.01 ? ` (mais ${euro(o.mais)})` : ""}</small>` : ""}</span>
+        ${bonus ? html`<small>Com os teus descontos: ${euro(o.com_bonus)}${i && o.mais >= 0.01 ? ` (mais ${euro(o.mais)})` : ""}</small>` : ""}</span>
       <b>${euro(o.valor_caixa)}<small class="${i ? "a-mais" : "melhor-opcao"}">${i ? naCaixa(o.valor_caixa - opcoes[0].valor_caixa) : "o mais barato"}</small></b></li>`)}</ul>
     ${sem_par.length ? html`<div class="alerta"><b>${sem_par.length === 1 ? "1 artigo não conta aqui" : `${sem_par.length} artigos não contam aqui`}, porque não há em todos:</b>
       <ul class="sem-par">${sem_par.map((x) => html`<li>${nomeItem(x)}: ${falta(x)} (${x.ha.map((y) => `${loja(y.loja).nome}, ${euro(y.valor)}`).join("; ")})</li>`)}</ul></div>` : ""}
@@ -159,7 +160,7 @@ function contaJusta(r, l) {
   const d = o.valor_caixa - min.valor_caixa;
   const n = r.comparacao.artigos;
   return html`<div class="justa"><small>Para comparar: ${n === 1 ? "só o artigo que há em todos" : `só os ${n} artigos que há em todos`}</small><strong>${euro(o.valor_caixa)}</strong>
-    <small class="${d < 0.005 ? "melhor-opcao" : ""}">${d < 0.005 ? "o mais barato" : `mais ${euro(d)} do que no ${loja(min.loja).nome}`}</small></div>
+    <small class="${d < 0.005 ? "melhor-opcao" : ""}">${d < 0.005 ? "o mais barato" : `mais ${euro(d)} do que no ${loja(min.loja).nome}`}</small>${o.com_bonus < o.valor_caixa - 0.005 ? html`<small>Com os teus descontos: <b>${euro(o.com_bonus)}</b></small>` : ""}</div>
     <p class="nota">Com tudo o que há aqui (${l.linhas.length} de ${l.linhas.length + l.em_falta.length + l.fora.filter((x) => !x.comprado).length} artigos):</p>`;
 }
 /** Se a conta desta loja tem a lista toda ou não. */
