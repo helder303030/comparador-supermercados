@@ -40,7 +40,7 @@ await p.locator('#das-lojas .ladrilho').filter({hasText:'798'}).click();await p.
 console.log(await p.evaluate(async()=>{const e=(await import('/app/estado.js')).estado;const x=e.db.produtos.find(x=>/Coisa Estranha/i.test(x.nome));const o=(await import('/app/precos.js')).ofertasDoProduto(x.id);return JSON.stringify([x.artigos_juntos,o.map(y=>[y.id,y.loja,y.data])])}));
 await p.fill('#pesquisa','');
 await p.evaluate(()=>{location.hash='#continente='+encodeURIComponent(JSON.stringify({v:1,lista:Array.from({length:200},(_,k)=>[String(5000+k),'Coisa '+k,'',1.5,'emb. 200 gr','7,5€/kg','','']),texto:''}))});await p.waitForSelector('[data-copiar-novo]');await p.click('[data-copiar-novo]');await p.waitForTimeout(200);
-ok((await p.evaluate(()=>navigator.clipboard.readText())).includes('> 1999'),'atalho antigo: avisa e copia o novo');await p.screenshot({path:process.env.ENSAIOS_ECRAS+'/cont-antigo.png'});await p.click('[data-fechar]');
+ok((await p.evaluate(()=>navigator.clipboard.readText())).includes('> 9999'),'atalho antigo: avisa e copia o novo');await p.screenshot({path:process.env.ENSAIOS_ECRAS+'/cont-antigo.png'});await p.click('[data-fechar]');
 await usar('texto');console.log((await p.innerText('dialog')).replace(/\n+/g,' | '));ok(/Li 1 produto e reconheci 1/.test(await p.innerText('dialog')),'página diferente: lê pelo texto');await p.click('[data-fechar]');
 await usar('nada');ok(p.url().includes('continente'),'sem produtos fica na página');
 await p.goto(A);await p.waitForSelector('.grupo');await p.evaluate(()=>{location.hash='#continente=%7Bmau'});await p.waitForTimeout(400);ok(!(await p.$('dialog')),'endereço estragado não abre nada');

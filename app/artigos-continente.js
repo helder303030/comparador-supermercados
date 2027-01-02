@@ -103,14 +103,15 @@ export async function juntarCopia(d) {
 export const temNumero = (a) => /^\d{1,20}$/.test(a?.id ?? "") && !!a.endereco;
 
 /** Guarda os que vieram do atalho. Devolve quantos são. */
-export async function guardarArtigos(artigos) {
+export async function guardarArtigos(artigos, dia = hoje()) {
   await abrir();
   let n = 0;
   for (const a of artigos.filter(temNumero)) {
+    if (mapa.get(a.id)?.[7] > dia) continue;
     const x = criarArtigo(a);
     if (!x) continue;
     const imagem = curto(a.imagem) ?? mapa.get(a.id)?.[6] ?? null;
-    mapa.set(a.id, [x.nome, x.marca, x.preco_imediato ?? x.preco_normal, x.embalagem, x.a_peso ? 1 : 0, curto(a.endereco), imagem, hoje(), a.setor ?? null]);
+    mapa.set(a.id, [x.nome, x.marca, x.preco_imediato ?? x.preco_normal, x.embalagem, x.a_peso ? 1 : 0, curto(a.endereco), imagem, dia, a.setor ?? null]);
     porEnviar.add(a.id);
     n++;
   }

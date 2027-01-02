@@ -1,6 +1,6 @@
 // Preços do Continente: a loja não deixa programas lerem o site, por isso é a pessoa que abre a página
 // e toca no atalho (app/atalho-continente.js) ou copia o texto; a app só interpreta o que foi colado e pede confirmação.
-import { html, euro, hoje, nomeCompleto, semAcentos, tamanho } from "../util.js";
+import { html, dataPt, euro, hoje, nomeCompleto, semAcentos, tamanho } from "../util.js";
 import { estado, alterar, gravarOferta, produto } from "../estado.js";
 import { abrirDialogo, toast } from "../dialogos.js";
 import { guardarArtigos, temNumero } from "../artigos-continente.js";
@@ -46,15 +46,15 @@ function mesmoId(o) {
   return estado.db.ofertas.find((x) => x.loja === "continente" && x.produto_id === o.produto_id && (x.variante ?? null) === o.variante && igual(x) === igual(o))?.id ?? o.id;
 }
 /** Artigos da página → ofertas de produtos do catálogo ou criados pela pessoa. */
-function reconhecidos(artigos) {
+function reconhecidos(artigos, dia = hoje()) {
   const produtos = new Map(estado.db.produtos.map((p) => [p.id, p]));
   const proprios = estado.db.produtos.filter((p) => eProprio(p) && p.nome);
   return artigos.map((lido) => {
     const a = lido.endereco ? { ...lido, setor: setorDe(lido, produtos) } : lido;
     // Pedido ao ChatGPT pelo número: já se sabe de que produto se falava.
-    let ofertas = a.quem ? ofertasDe(a, [a.quem], produtos, hoje()) : [];
+    let ofertas = a.quem ? ofertasDe(a, [a.quem], produtos, dia) : [];
     // O nome diz que é outro produto: mostra-se, mas sem o visto.
-    const peloNome = criarOfertas(a, produtos, hoje()).filter((o) => !a.setor || combina(a.setor, produtos.get(o.produto_id)));
+    const peloNome = criarOfertas(a, produtos, dia).filter((o) => !a.setor || combina(a.setor, produtos.get(o.produto_id)));
     // "Feijão Encarnado Cozido Continente" é o par do "Feijão Encarnado em Lata Pingo Doce", embora também sirva para "Feijão".
     const proprio = a.quem && ofertas.length > 0 && eProprio(produtos.get(a.quem.produto_id)) ? produtos.get(a.quem.produto_id).nome : null;
     // "Box Fraldas Premium T3", da marca Rascals, é o "Fraldas Bebé T3 Big Pack Rascals": a marca vem à parte do nome.
@@ -68,9 +68,9 @@ function reconhecidos(artigos) {
     const duvida = !!a.duvida || !comoOutraLoja && (outro || !doPar && ofertas.length > 0 && peloNome.length > 0 && !peloNome.some((o) => o.produto_id === a.quem.produto_id && o.variante === ofertas[0].variante));
     if (!ofertas.length) ofertas = peloNome;
     const pronto = !ofertas.length && proprios.length && !["animais", "casa"].includes(a.setor) && criarArtigo(a);
-    if (pronto) ofertas = ofertasPorNome(proprios, [pronto], hoje()).map(({ automatico, por_nome, ...o }) => o);
+    if (pronto) ofertas = ofertasPorNome(proprios, [pronto], dia).map(({ automatico, por_nome, ...o }) => o);
     // Um artigo que a pessoa já disse o que é não se volta a perguntar.
-    if (!ofertas.length) ofertas = ofertasDe(a, estado.db.ofertas.filter((o) => o.id.startsWith(`auto-continente-${a.id}-`)), produtos, hoje());
+    if (!ofertas.length) ofertas = ofertasDe(a, estado.db.ofertas.filter((o) => o.id.startsWith(`auto-continente-${a.id}-`)), produtos, dia);
     return { a, duvida, ofertas: ofertas.map((o) => {
       const id = mesmoId(o);
       const antes = estado.db.ofertas.find((x) => x.id === id);
@@ -91,7 +91,7 @@ const instalar = (aberto) => html`<details ${aberto ? html`open` : ""}><summary>
 /** O produto deste artigo está à espera de promoção? */
 const aEspera = (o) => { const p = produto(o.produto_id); return !!p?.espera && !p.espera.comprado && (itemDeEspera(p).variante ?? null) === (o.variante ?? null); };
 /** Este preço já está na app, igual ao de hoje? */
-const guardado = (o) => estado.db.ofertas.some((x) => x.id === o.id && x.data === hoje() && precoDe(x) === precoDe(o));
+const guardado = (o) => estado.db.ofertas.some((x) => x.id === o.id && x.data === o.data && precoDe(x) === precoDe(o));
 
 /** `aoGuardar`: chamado depois de guardar, para quem abriu a janela se atualizar. `recebido`: o que o atalho trouxe. */
 export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = null, semAtalho = false, { alvo = null, seguinte = null } = {}) {
@@ -126,7 +126,7 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
       form.addEventListener("click", (e) => { if (e.target.closest("[data-copiar-novo]")) copiarAtalho(); });
       const mostrar = (artigos) => {
         erro("");
-        lidos = reconhecidos(artigos);
+        lidos = reconhecidos(artigos, recebido?.dia);
         ofertas = lidos.flatMap((x) => x.ofertas);
         porDizer = lidos.filter((x) => !x.ofertas.length && lerConteudo(x.a)).map((x) => x.a);
         const outrosNaApp = lidos.some((x) => !x.ofertas.length && temNumero(x.a));
@@ -157,7 +157,8 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
         };
         const mini = (x, outra) => (imagemSegura(x.imagem) ? html`<img class="mini" src="${imagemSegura(x.imagem)}" ${outra ? html`data-outra="${outra}"` : ""} alt="" loading="lazy" referrerpolicy="no-referrer">` : "");
         form.querySelector("[data-lidos]").innerHTML = html`${artigos.length ? html`<p class="nota">Li ${artigos.length} ${artigos.length === 1 ? "produto" : "produtos"} e reconheci ${lidos.length - lidos.filter((x) => !x.ofertas.length).length}. Tira o visto aos que não estiverem certos.</p>${outrosNaApp ? html`<p class="nota"><b>Os outros também ficam na app</b>, com imagem e preço. Encontras cada um pelo nome, na pesquisa.</p>` : ""}${faltaAlvo ? html`<p class="alerta">${porDizer.length ? html`Não reconheci <b>${alvo.nome}</b>. Se estiver em baixo, diz que é ele.` : html`<b>${alvo.nome}</b> não está nesta página.`}</p>` : ""}` : html`<p class="alerta">${recebido?.pedidos ? "Não encontrei preços no que copiaste. Copia a resposta toda do ChatGPT e tenta outra vez." : "Não encontrei produtos com preço. Experimenta numa pesquisa ou num corredor do Continente."}</p>`}
-          ${recebido?.antigo ? html`<div class="alerta"><p>O teu atalho é o antigo. O novo aguenta até 2000 produtos de cada vez, sem a app fechar.</p><p>No Chrome, edita o favorito <b>precos</b>, apaga o que está em URL e cola o novo.</p><button type="button" class="btn" data-copiar-novo>Copiar atalho novo</button></div>` : ""}
+          ${recebido?.antigo ? html`<div class="alerta"><p>O teu atalho é o antigo. O novo aguenta até 10 000 produtos de cada vez, sem a app fechar.</p><p>No Chrome, edita o favorito <b>precos</b>, apaga o que está em URL e cola o novo.</p><button type="button" class="btn" data-copiar-novo>Copiar atalho novo</button></div>` : ""}
+          ${recebido?.dia && recebido.dia !== hoje() ? html`<p class="alerta">Estes preços são de ${dataPt(recebido.dia)}: ficam com essa data.</p>` : ""}
           ${recebido?.notas ?? ""}
           ${recebido?.pedidos ? html`<p class="nota">O ChatGPT pode enganar-se: compara um ou dois com o site.${ofertas.every((o) => imagemSegura(o.imagem)) ? "" : " Enquanto não trouxeres as imagens do Continente, vês a do teu produto noutra loja."}</p>` : ""}
           ${recebido?.fora?.length ? html`<p class="alerta">Ficaram de fora por as contas não baterem certo: ${recebido.fora.join(", ")}.</p>` : ""}
@@ -226,11 +227,12 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
       const comNumero = lidos.map((x) => x.a).filter((a) => temNumero(a) && entra(a));
       // Numa página inteira, só os mais baratos de cada produto entram nas contas de todos os dias; os já conhecidos atualizam-se sempre.
       const conhecidas = new Set(estado.db.ofertas.map((o) => o.id));
+      const datas = new Map(estado.db.ofertas.map((o) => [o.id, o.data])); // um documento antigo não apaga um preço mais novo
       const melhores = comNumero.length > 60 ? new Set(escolher(marcadas, produtos).ofertas) : null;
       const novas = melhores ? marcadas.filter((o) => melhores.has(o) || conhecidas.has(o.id) || aEspera(o)) : marcadas;
       porDizer.forEach((a, i) => {
         const x = opcoes[f.elements[`m${i}`]?.value || -1];
-        if (x) novas.push(...ofertasDe(a, [x], produtos, hoje()).map((o) => ({ ...o, id: mesmoId(o), url: a.endereco ?? null })));
+        if (x) novas.push(...ofertasDe(a, [x], produtos, recebido?.dia ?? hoje()).map((o) => ({ ...o, id: mesmoId(o), url: a.endereco ?? null })));
       });
       const fora = new Set(ofertas.filter((o, i) => guardado(o) && f.elements[`o${i}`]?.checked === false && !novas.some((x) => x.id === o.id)).map((o) => o.id));
       // O mesmo artigo trazido antes pelo ChatGPT (sem número) dá lugar a este.
@@ -240,10 +242,10 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
       if (!novas.length && !fora.size && !comNumero.length) return "Ainda não há preços para guardar. Usa o atalho numa página do Continente.";
       alterar((e) => {
         if (fora.size || trocadas.size) e.db.ofertas = e.db.ofertas.filter((o) => !fora.has(o.id) && !trocadas.has(o.id));
-        novas.forEach((o) => gravarOferta(e, o, { soSeMudou: true }));
+        novas.forEach((o) => { if (!(datas.get(o.id) > o.data)) gravarOferta(e, o, { soSeMudou: true }); });
       });
       const promo = [...new Set(novas.filter((o) => aEspera(o) && promocaoDoSite(o, hoje())).map((o) => nomeCompleto(produto(o.produto_id), o.variante)))];
-      if (comNumero.length) guardarArtigos(comNumero);
+      if (comNumero.length) guardarArtigos(comNumero, recebido?.dia);
       toast([comNumero.length ? `${comNumero.length} ${comNumero.length === 1 ? "artigo guardado" : "artigos guardados"}, com preço` : "", !comNumero.length && !fora.size || novas.length ? `${novas.length} ${comNumero.length ? "para comparar com as outras lojas" : novas.length === 1 ? "preço guardado" : "preços guardados"}` : "", fora.size ? `${fora.size} ${fora.size === 1 ? "retirado" : "retirados"}` : "", promo.length ? `🏷️ em promoção: ${promo.join(", ")}` : ""].filter(Boolean).join(", "));
       aoGuardar();
     },

@@ -1,5 +1,6 @@
 // Atalho (favorito do browser) que a pessoa toca na página do Continente que tem aberta: passa à app os produtos que
 // está a ver. Não abre páginas sozinho nem envia nada para servidores: os dados vão no endereço, depois do "#".
+// Com mais de 2000 produtos não cabem no endereço: ficam num documento do telemóvel, que a pessoa abre na app.
 import { porMedida } from "../motor/ofertas-lidas.js";
 
 export const MARCA = "#continente=";
@@ -12,7 +13,7 @@ function apanhar(app) {
   document.querySelectorAll("[data-product-tile-impression]").forEach((e) => {
     try {
       const d = JSON.parse(e.getAttribute("data-product-tile-impression"));
-      if (!d.id || !d.name || !(Number(d.price) > 0) || visto[d.id] || lista.length > 1999) return;
+      if (!d.id || !d.name || !(Number(d.price) > 0) || visto[d.id] || lista.length > 9999) return;
       visto[d.id] = 1;
       const a = e.querySelector('a[href*="/produto/"]');
       const i = [...e.querySelectorAll("img")].map((x) => x.getAttribute("data-src") || x.src).find((u) => /\/images\/col\//.test(u));
@@ -29,8 +30,20 @@ function apanhar(app) {
     linhas = Object.keys(fica).map(Number).sort((a, b) => a - b).map((n) => t[n]).filter(Boolean).slice(0, 600);
   }
   if (!lista.length && !linhas.length) { alert("Não vi produtos com preço nesta página do Continente."); return; }
+  if (lista.length > 2000) {
+    const d = new Date();
+    const dia = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ v: 6, continente: 1, dia, lista })], { type: "application/json" }));
+    a.download = `produtos-continente-${dia}-${lista.length}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => alert(`${lista.length} produtos guardados num documento, nas Transferências. Agora abre a app: Dados, Produtos do Continente, Abrir documento do atalho.`), 800);
+    return;
+  }
   // O Android fecha a app se o endereço for muito grande (700 produtos eram 400 mil letras): vai comprimido.
-  const json = () => JSON.stringify({ v: 5, lista, texto: linhas.join("\n") });
+  const json = () => JSON.stringify({ v: 6, lista, texto: linhas.join("\n") });
   const normal = () => {
     if (encodeURIComponent(json()).length > 200000) lista.forEach((x) => { x[7] = ""; });
     while (encodeURIComponent(json()).length > 200000) lista.length = Math.floor(lista.length * 0.8);
@@ -69,9 +82,18 @@ export async function lerAtalho(hash) {
   let d;
   const dados = hash.slice(MARCA.length);
   try { d = JSON.parse(dados.startsWith("z") ? await descomprimir(dados.slice(1)) : decodeURIComponent(dados)); } catch { return null; }
-  if (!Array.isArray(d?.lista)) return null;
+  return Array.isArray(d?.lista) ? limpar(d, 2000) : null;
+}
+/** O documento que o atalho guarda quando os produtos são mais de 2000. `dia`: de quando são os preços. */
+export function lerDocumento(texto, hoje) {
+  let d;
+  try { d = JSON.parse(texto); } catch { return null; }
+  if (!d?.continente || !Array.isArray(d.lista) || !/^\d{4}-\d\d-\d\d$/.test(d.dia)) return null;
+  return { ...limpar(d, 10000), dia: d.dia < hoje ? d.dia : hoje };
+}
+function limpar(d, maximo) {
   const t = (x) => String(x ?? "").slice(0, 300);
-  const artigos = d.lista.slice(0, 2000).filter((x) => Array.isArray(x) && /^\w{1,20}$/.test(x[0]) && x[1] && x[3] > 0 && x[3] < 10000).map(([id, nome, marca, preco, medida, por, url, imagem, categoria]) => {
+  const artigos = d.lista.slice(0, maximo).filter((x) => Array.isArray(x) && /^\w{1,20}$/.test(x[0]) && x[1] && x[3] > 0 && x[3] < 10000).map(([id, nome, marca, preco, medida, por, url, imagem, categoria]) => {
     const por_medida = porMedida(t(por));
     // "1,99 €/kg" igual ao preço, sem embalagem de peso certo: vende-se ao quilo.
     const quantidade = t(medida).replace(/^(emb|quant)\.?\s*/i, "").replace(/[()]/g, " ").trim();
@@ -80,6 +102,6 @@ export async function lerAtalho(hash) {
       endereco: /^https:\/\/www\.continente\.pt\/produto\/[^\s"'<>]+$/.test(url) ? url : null, imagem: /^https:\/\/www\.continente\.pt\/[^\s"'<>]+$/.test(imagem) ? imagem : null, categoria: t(categoria) || null };
   });
   // O atalho guardado no Chrome antes de 02/01/2027 só trazia 200 de cada vez; o seguinte, com muitos, fechava a app no Android.
-  return { artigos, antigo: d.lista.length > 0 && !(d.v >= 4) || d.v === 4 && d.lista.length >= 1000, // o 4 só trazia 1000
+  return { artigos, antigo: d.lista.length > 0 && !(d.v >= 4) || d.v === 4 && d.lista.length >= 1000 || d.v === 5 && d.lista.length >= 2000, // o 4 só trazia 1000 e o 5, 2000
     texto: String(d.texto ?? "").slice(0, 60000) };
 }

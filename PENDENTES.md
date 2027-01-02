@@ -239,6 +239,8 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] v113: "Sai-te a" é o preço sem nenhum desconto e cada desconto aparece discriminado, com a soma a bater certo ao cêntimo (testes com todas as combinações); um artigo de marca própria liga-se ao da outra loja também noutra embalagem (cebola do Continente)
 - [x] v114: lista de nomes copiada pelo utilizador: ligações erradas corrigidas (e retiradas sozinhas dos preços já guardados) e 368 dos 540 nomes que a app não conhecia reconhecidos, com mais 44 produtos; "seleção", "atração" e "proteção" já não passam por comida de cão
 - [x] v115: "Nomes para ensinar a app" guarda os nomes num documento (.txt), além de os copiar
+- [x] v116: páginas do Continente com mais de 2000 produtos (Mercearia, 5344): o atalho guarda-os num documento, que se abre em "Produtos do Continente"
+- [ ] Confirmar com o utilizador, no telemóvel: atalho novo, documento nas Transferências e abrir na app
 - [ ] À espera do documento com os nomes das outras categorias (peixe, fruta, iogurtes, congelados, bebidas…), para corrigir ligações e ensinar os novos
 - [x] A cebola já aparece no Continente (confirmado pelo utilizador em 02/01/2027)
 - [x] v112: botão para copiar os nomes do Continente (não reconhecidos, e os outros com o produto a que ficaram ligados); as ligações erradas da página de massa saem sozinhas

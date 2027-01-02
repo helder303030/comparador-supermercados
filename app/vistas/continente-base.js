@@ -9,7 +9,8 @@ import { codigosIguais, indiceDosCodigos } from "../../motor/codigos-iguais.js";
 import { codigoValido, SETORES } from "../../motor/index.js";
 import { reconhecer, reconhecerNome } from "../../motor/regras.js";
 import { lerCodigoDeBarras } from "./leitor.js";
-import { noChrome } from "./continente.js";
+import { colarContinente, noChrome } from "./continente.js";
+import { atalho, lerDocumento } from "../atalho-continente.js";
 
 export const titulo = "Produtos do Continente";
 const POR_VEZ = 60;
@@ -85,6 +86,8 @@ export function desenhar(ui) {
   return html`<section class="cartao" data-resumo>${resumo()}</section>${porTrazer(ui.abertos.has("continente-falta"))}
     <div class="barra"><span class="com-x"><input type="search" name="termo-continente" placeholder="Nome, marca ou código" aria-label="Procurar nos produtos do Continente" value="${vista.termo}" autocomplete="off" enterkeyhint="search"><button type="button" class="limpar" data-limpar aria-label="Apagar o que escrevi">✕</button></span>
       <button class="btn" data-acao="ler-continente" aria-label="Ler código de barras">Ler código</button></div>
+    <label class="btn largo">Abrir documento do atalho<input type="file" class="escondido" data-muda="documento-continente"></label>
+    <p class="nota">Com mais de 2000 produtos na página, o atalho guarda-os num documento, nas Transferências. Abre-o aqui. Só funciona com o atalho novo. <button type="button" class="btn" data-acao="copiar-atalho-novo">Copiar atalho novo</button></p>
     ${artigosDoAtalho().length ? html`<button class="btn largo" data-acao="copiar-nomes">Nomes para ensinar a app</button>` : ""}
     <div class="lado"><label class="campo"><span>Categoria</span><select data-muda="setor-continente"><option value="">Todas</option>${SETORES.filter((s) => contagem[s.id]).map((s) => html`<option value="${s.id}" ${s.id === vista.setor ? html`selected` : ""}>${s.nome} (${contagem[s.id].length})</option>`)}</select></label>
       <label class="campo"><span>Mostrar</span><select data-muda="filtro-continente">${[["", "Todos"], ["sem_codigo", "Sem código de barras"], ["sem_imagem", "Sem fotografia"], ["antigos", "Sem preço de hoje"]].map(([k, t]) => html`<option value="${k}" ${k === vista.filtro ? html`selected` : ""}>${t}</option>`)}</select></label></div>
@@ -189,6 +192,9 @@ function copiarNomes() {
 }
 export const acoes = {
   "copiar-nomes": copiarNomes,
+  "copiar-atalho-novo": async () => {
+    try { await navigator.clipboard.writeText(atalho(location.origin + location.pathname)); toast("Atalho copiado. Cola-o no favorito precos, no Chrome"); } catch { toast("O telemóvel não deixou copiar o atalho"); }
+  },
   "artigo-continente": (el, ui) => verArtigo(el.dataset.id, ui),
   "mais-continente": (_, ui) => { vista.n += POR_VEZ; ui.redesenhar(); },
   "ler-continente": (_, ui) => lerCodigoDeBarras((c) => {
@@ -198,6 +204,16 @@ export const acoes = {
   }),
 };
 export const mudancas = {
+  "documento-continente": async (el, ui) => {
+    const f = el.files[0];
+    el.value = "";
+    if (!f) return;
+    const r = f.size < 2e7 ? lerDocumento(await f.text(), hoje()) : null;
+    if (!r?.artigos.length) return toast("Este documento não é do atalho. Chama-se produtos-continente");
+    toast("A ler os produtos…");
+    await new Promise((ok) => setTimeout(ok, 60)); // para o aviso aparecer antes das contas
+    colarContinente([], () => ui.redesenhar(), r);
+  },
   "setor-continente": (el, ui) => { Object.assign(vista, { setor: el.value, n: POR_VEZ }); ui.redesenhar(); },
   "filtro-continente": (el, ui) => { Object.assign(vista, { filtro: el.value, n: POR_VEZ }); ui.redesenhar(); },
 };
