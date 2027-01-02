@@ -34,6 +34,11 @@ const NAO_HA = "continente-nao-ha";
 function naoHa() {
   try { const x = JSON.parse(localStorage.getItem(NAO_HA)); return x?.dia === hoje() && Array.isArray(x.itens) ? x.itens : []; } catch { return []; }
 }
+/** A última resposta colada hoje, para se poder voltar atrás e pôr um visto que ficou por pôr. Só neste telemóvel. */
+const ULTIMA = "continente-ultima";
+function ultima() {
+  try { const x = JSON.parse(localStorage.getItem(ULTIMA)); return x?.dia === hoje() && typeof x.texto === "string" && Array.isArray(x.quem) ? x : null; } catch { return null; }
+}
 /** Primeiro os que ainda não se abriram hoje. */
 function fila() {
   const vistos = abertos();
@@ -65,10 +70,13 @@ export function atualizarContinente(aoMudar = () => {}) {
       <details data-um><summary>Um de cada vez, com o atalho</summary><div data-fila></div>
         <div class="acoes"><button type="button" class="btn" data-atalho>Ainda não tenho o atalho</button></div></details>`,
     aoAbrir: (form, d) => {
-      const receber = (texto) => {
-        const quem = pedidos();
+      const receber = (texto, outraVez = null) => {
+        const quem = outraVez ?? pedidos();
         d.fechar();
-        try { localStorage.removeItem(PEDIDO); } catch { /* fica para a próxima */ }
+        if (!outraVez) try {
+          localStorage.removeItem(PEDIDO);
+          localStorage.setItem(ULTIMA, JSON.stringify({ dia: hoje(), texto: texto.slice(0, 60000), quem }));
+        } catch { /* só não se pode voltar a ver */ }
         const lido = lerPedido(texto, quem);
         try { if (lido.nao_ha.length) localStorage.setItem(NAO_HA, JSON.stringify({ dia: hoje(), itens: [...new Set([...naoHa(), ...lido.nao_ha.map(chaveItem)])] })); } catch { /* volta-se a pedir */ }
         const seguinte = () => setTimeout(() => atualizarContinente(aoMudar), 300);
@@ -104,7 +112,7 @@ export function atualizarContinente(aoMudar = () => {}) {
         const n = Math.min(pedir.length || f.length, POR_PEDIDO);
         const pedido = pedidos().length > 0;
         form.querySelector("[data-um]").hidden = !x;
-        form.querySelector("[data-ia]").innerHTML = !x ? html`<p><b>✓ Está tudo atualizado.</b></p><p class="nota">Os artigos da tua lista já têm preço de hoje no Continente.</p>`
+        form.querySelector("[data-ia]").innerHTML = !x ? html`<p><b>✓ Está tudo atualizado.</b></p><p class="nota">Os artigos da tua lista já têm preço de hoje no Continente.</p>${ultima() ? html`<button type="button" class="btn largo" data-rever>↩ Ver outra vez a última resposta</button>` : ""}`
           : html`<p class="nota">${!pedir.length ? "Está tudo pedido." : pedir.length === 1 ? "Falta 1 artigo da tua lista." : `Faltam ${pedir.length} artigos da tua lista.`}${sem.length ? ` Não há no Continente: ${sem.map((y) => y.nome).join(", ")}.` : ""}${pedir.length > n ? ` Vão ${n} de cada vez.` : ""}</p>
           <h3>Todos de uma vez, com o ChatGPT</h3>
           <button type="button" class="btn largo ${pedido || !pedir.length ? "" : "principal"}" data-copiar>${pedir.length ? "1. Copiar pedido" : "Perguntar outra vez"} (${n})</button>
@@ -112,6 +120,7 @@ export function atualizarContinente(aoMudar = () => {}) {
           <p class="nota">Escreve <b>@</b>, escolhe <b>Continente</b>, cola o pedido e envia. Quando responder, copia a resposta e volta aqui.</p>
           <button type="button" class="btn largo ${pedido ? "principal" : ""}" data-colar-resposta>3. Colar resposta</button>
           ${pedido ? html`<details><summary>Não deu a lista?</summary><p class="nota">Copia esta mensagem, cola-a na mesma conversa do ChatGPT e envia. Depois copia a resposta nova.</p><button type="button" class="btn largo" data-insistir>Copiar mensagem</button></details>` : ""}
+          ${ultima() ? html`<button type="button" class="btn largo" data-rever>↩ Ver outra vez a última resposta</button>` : ""}
           <label class="campo" data-caixa hidden><span>Cola aqui o texto</span><textarea name="resposta" rows="4"></textarea></label>`;
         form.querySelector("[data-fila]").innerHTML = !x ? "" : html`${x.visto >= 0 ? html`<p class="nota">Já os viste todos hoje: se algum não existe no Continente, podes fechar.</p>` : ""}
           <div class="topo-espera">${imagemSegura(x.oferta?.imagem) ? html`<div class="imagem"><img src="${x.oferta.imagem}" alt="" referrerpolicy="no-referrer"></div>` : html`<div class="imagem" aria-hidden="true">🛒</div>`}
@@ -128,6 +137,7 @@ export function atualizarContinente(aoMudar = () => {}) {
         if (ev.target.closest("[data-copiar]")) copiar();
         if (ev.target.closest("[data-insistir]")) navigator.clipboard.writeText(PEDIDO_INCOMPLETO).then(() => toast("Mensagem copiada. Cola-a na mesma conversa"), () => d.erro("O telemóvel não deixou copiar a mensagem."));
         if (ev.target.closest("[data-colar-resposta]")) colar();
+        if (ev.target.closest("[data-rever]") && ultima()) receber(ultima().texto, ultima().quem);
         if (ev.target.closest("[data-saltar]")) { marcar(primeiro.k); mostrar(); }
         if (ev.target.closest("[data-atalho]")) { d.fechar(); colarContinente([], aoMudar, null, true); }
       });

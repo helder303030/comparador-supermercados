@@ -8,7 +8,7 @@ import { chaveProduto, eProprio, escolherVencedor, ofertasPorNome, precoDe } fro
 import { diferencas } from "../../motor/mesmo-artigo.js";
 import { semPreferencia } from "../../motor/escolhas.js";
 import { favoritos } from "../listas.js";
-import { imagemSegura, ofertasDoProduto } from "../precos.js";
+import { imagemDoSite, imagemSegura, ofertasDoProduto } from "../precos.js";
 import { atalho } from "../atalho-continente.js";
 import { afinidade } from "../leitura.js";
 
@@ -112,10 +112,13 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
         for (const x of semHaver) semResposta.splice(semResposta.indexOf(x), 1);
         const naLista = (o) => estado.lista.some((i) => i.produto_id === o.produto_id && (i.variante ?? null) === o.variante);
         ofertas.sort((a, b) => eAlvo(b) - eAlvo(a) || naLista(b) - naLista(a));
+        const guardado = (o) => estado.db.ofertas.some((x) => x.id === o.id && x.data === hoje() && precoDe(x) === precoDe(o));
+        // O ChatGPT não manda imagens: mostra-se a do teu produto, vista noutra loja.
+        const minha = (o, p, item) => (!imagemSegura(o.imagem) && recebido?.pedidos ? mini({ imagem: imagemDoSite(p, item) }) : mini(o));
         const mini = (x) => (imagemSegura(x.imagem) ? html`<img class="mini" src="${x.imagem}" alt="" referrerpolicy="no-referrer">` : "");
         form.querySelector("[data-lidos]").innerHTML = html`${artigos.length ? html`<p class="nota">Li ${artigos.length} ${artigos.length === 1 ? "produto" : "produtos"} e reconheci ${lidos.length - lidos.filter((x) => !x.ofertas.length).length}. Tira o visto aos que não estiverem certos.</p>${faltaAlvo ? html`<p class="alerta">${porDizer.length ? html`Não reconheci <b>${alvo.nome}</b>. Se estiver em baixo, diz que é ele.` : html`<b>${alvo.nome}</b> não está nesta página.`}</p>` : ""}` : html`<p class="alerta">${recebido?.pedidos ? "Não encontrei preços no que copiaste. Copia a resposta toda do ChatGPT e tenta outra vez." : "Não encontrei produtos com preço. Experimenta numa pesquisa ou num corredor do Continente."}</p>`}
           ${recebido?.notas ?? ""}
-          ${recebido?.pedidos ? html`<p class="nota">O ChatGPT pode enganar-se: compara um ou dois com o site.</p>` : ""}
+          ${recebido?.pedidos ? html`<p class="nota">O ChatGPT pode enganar-se: compara um ou dois com o site. As imagens são as do teu produto noutra loja; para veres a do Continente, toca em “Ver no Continente”.</p>` : ""}
           ${recebido?.fora?.length ? html`<p class="alerta">Ficaram de fora por as contas não baterem certo: ${recebido.fora.join(", ")}.</p>` : ""}
           ${semHaver.length ? html`<p class="nota"><b>Não há no Continente:</b> ${semHaver.map((x) => nomeCompleto(produto(x.produto_id), x.variante)).join(", ")}.</p>` : ""}
           ${semResposta.length ? html`<p class="alerta"><b>O ChatGPT não respondeu a ${semResposta.length}</b>: ${semResposta.map((x) => nomeCompleto(produto(x.produto_id), x.variante)).join(", ")}. Guarda estes preços e pede outra vez: o pedido seguinte leva só os que faltam.</p>` : ""}
@@ -125,7 +128,7 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
             const item = estado.lista.find((x) => x.produto_id === o.produto_id && (x.variante ?? null) === o.variante);
             const outroTamanho = item && !escolherVencedor(semPreferencia(item, p), p, [o]);
             const quem = [o.marca && !semAcentos(o.nome).includes(semAcentos(o.marca)) ? o.marca : "", tamanho(o.embalagem, o.a_peso)].filter(Boolean).join(", ");
-            return html`<label class="visto"><input type="checkbox" name="o${i}" ${duvidas.has(o) ? "" : html`checked`}>${mini(o)}<span>${o.nome}${quem ? ` (${quem})` : ""}<small>→ ${nomeCompleto(p, o.variante)}${duvidas.has(o) ? " (será este?)" : naLista(o) ? " · na lista" : ""} · ${euro(precoDe(o))}${o.a_peso ? "/kg" : ""}${u && !o.a_peso ? ` · ${euro(u.valor)}/${MEDIDA[u.medida]}` : ""}</small>${outroTamanho ? html`<small class="outro-tamanho">⚠ Não é o tamanho que tens na lista: fica guardado, mas não conta nesta compra.</small>` : ""}</span></label>`;
+            return html`<label class="visto"><input type="checkbox" name="o${i}" ${guardado(o) ? html`checked disabled` : duvidas.has(o) ? "" : html`checked`}>${minha(o, p, item)}<span>${o.nome}${quem ? ` (${quem})` : ""}<small>→ ${nomeCompleto(p, o.variante)}${guardado(o) ? " · ✓ já guardado" : duvidas.has(o) ? " (será este?)" : naLista(o) ? " · na lista" : ""} · ${euro(precoDe(o))}${o.a_peso ? "/kg" : ""}${u && !o.a_peso ? ` · ${euro(u.valor)}/${MEDIDA[u.medida]}` : ""}</small>${outroTamanho ? html`<small class="outro-tamanho">⚠ Não é o tamanho que tens na lista: fica guardado, mas não conta nesta compra.</small>` : ""}${recebido?.pedidos ? html`<small><a href="${noChrome(`https://www.continente.pt/pesquisa/?q=${encodeURIComponent(`${o.nome} ${o.marca ?? ""}`.trim())}`)}" target="_blank" rel="noopener noreferrer">Ver no Continente</a></small>` : ""}</span></label>`;
           })}
           ${porDizer.length && opcoes.length ? html`<details ${ofertas.length && !faltaAlvo ? "" : html`open`}><summary>${porDizer.length === 1 ? "Um que não reconheci" : `${porDizer.length} que não reconheci`}</summary>
             ${porDizer.map((a, i) => html`<div class="foto">${mini(a)}<label class="campo"><span>${a.nome} · ${euro(a.preco)}${a.por_kg ? "/kg" : ""}</span><select name="m${i}"><option value="">Não guardar</option>${opcoes.map((x, k) => html`<option value="${k}">É ${x.nome}</option>`)}</select></label></div>`)}</details>` : ""}`;

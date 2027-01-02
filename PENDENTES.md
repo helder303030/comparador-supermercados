@@ -120,6 +120,8 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Texto do pedido ao ChatGPT acertado com o utilizador: a lista toda de uma vez, 12 artigos com preço (31/12/2026)
 - [x] Carrinho do Continente pelo ChatGPT: pôr lá o que o Orçamento manda, ler e acertar os preços (31/12/2026)
 - [x] Preços do Continente: marca e tamanho em cada linha, aviso de outro tamanho e dos que ficaram sem resposta (02/01/2027)
+- [ ] Imagens do Continente pelo ChatGPT: o utilizador vê-as lá; à espera do ensaio do texto que pede o endereço de cada imagem
+- [x] Preços do Continente: voltar à última resposta, imagem do produto e ligação para o ver no site (02/01/2027)
 - [x] Pedido ao ChatGPT com nomes mais claros, tamanho e "não há" (02/01/2027)
 - [x] App mais rápida a abrir e a responder; o aviso do valor da promoção acompanha a lista aberta (02/01/2027)
 - [x] Pedido ao ChatGPT: artigos de marca Pingo Doce ou Auchan pedem-se da marca Continente (02/01/2027)
