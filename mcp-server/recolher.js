@@ -14,7 +14,7 @@ const LOJAS = {
   auchan: { base: "https://www.auchan.pt", mapas: ["/sitemap_0-product.xml", "/sitemap_1-product.xml"], marca: /auchan/, barra: "/" },
   "pingo-doce": { base: "https://www.pingodoce.pt", mapas: ["/home/sitemap_0-product.xml", "/home/sitemap_1-product.xml"], marca: /pingo-doce|nossa|nosso|ultra/, barra: "" },
 };
-const MAX_PAGINAS = 260; // por loja e por leitura
+const MAX_PAGINAS = 340; // por loja e por leitura
 const MAX_CORREDORES = 850; // todos os outros corredores de supermercado, também três vezes por dia
 const DIAS_GUARDADOS = 3; // até quando serve um preço da leitura noturna (codigos.js)
 const MAX_FOLHETO = 150; // artigos de folheto que os corredores não mostraram

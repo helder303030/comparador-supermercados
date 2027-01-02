@@ -175,7 +175,7 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
             const quem = [o.marca && !semAcentos(o.nome).includes(semAcentos(o.marca)) ? o.marca : "", tamanho(o.embalagem, o.a_peso)].filter(Boolean).join(", ");
             return html`${titulo ? html`<h3 data-do-setor="${setor}" ${entra({ setor }) ? "" : html`hidden`}>${titulo.sinal} ${titulo.nome}</h3>` : ""}<label class="visto" data-do-setor="${setor ?? ""}" ${entra({ setor }) ? "" : html`hidden`}><input type="checkbox" name="o${i}" ${guardado(o) ? html`checked data-guardado` : duvidas.has(o) ? "" : html`checked`}>${minha(o, p, item)}<span>${o.nome}${quem ? ` (${quem})` : ""}<small>→ ${nomeCompleto(p, o.variante)}${guardado(o) ? " · ✓ já guardado" : duvidas.has(o) ? " (será este?)" : naLista(o) ? " · na lista" : ""}${aEspera(o) ? " · à espera de promoção" : ""} · ${euro(precoDe(o))}${o.a_peso ? "/kg" : ""}${u && !o.a_peso ? ` · ${euro(u.valor)}/${MEDIDA[u.medida]}` : ""}</small>${outroTamanho ? html`<small class="outro-tamanho">⚠ Não é o tamanho que tens na lista: fica guardado, mas não conta nesta compra.</small>` : ""}${promocaoDoSite(o, hoje()) ? html`<small class="porque">🏷️ Em promoção: ${euro(precoDe(o))}, antes ${euro(o.antes)}</small>` : ""}${guardado(o) ? html`<small class="outro-tamanho" data-retirar hidden>Sem visto: ao guardar, este preço sai da app.</small>` : ""}${recebido?.pedidos ? html`<small><a href="${noChrome(`https://www.continente.pt/pesquisa/?q=${encodeURIComponent(`${o.nome} ${o.marca ?? ""}`.trim())}`)}" target="_blank" rel="noopener noreferrer">Ver no Continente</a></small>` : ""}</span></label>`;
           })}
-          ${porDizer.length && opcoes.length ? html`<details ${ofertas.length && !faltaAlvo ? "" : html`open`}><summary>${outrosNaApp ? `${porDizer.length} só pelo nome` : porDizer.length === 1 ? "Um que não reconheci" : `${porDizer.length} que não reconheci`}</summary>
+          ${porDizer.length && opcoes.length ? html`<details ${ofertas.length && !faltaAlvo ? "" : html`open`}><summary>${outrosNaApp ? `${porDizer.length} só pelo nome (também ficam, com preço)` : porDizer.length === 1 ? "Um que não reconheci" : `${porDizer.length} que não reconheci`}</summary>
             <div data-por-dizer></div><button type="button" class="btn" data-mais-por-dizer hidden></button></details>` : ""}`;
         // Podem ser centenas: aparecem 40 de cada vez, para o telemóvel não prender.
         const caixa = form.querySelector("[data-por-dizer]");
@@ -187,7 +187,7 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
           caixa.insertAdjacentHTML("beforeend", String(html`${destes.slice(ja, ja + 40).map(([a, i]) => linhaPorDizer(a, i))}`));
           const falta = destes.length - caixa.children.length;
           const resumo = caixa.closest("details").querySelector("summary");
-          if (outrosNaApp) resumo.textContent = `${destes.length} só pelo nome`;
+          if (outrosNaApp) resumo.textContent = `${destes.length} só pelo nome (também ficam, com preço)`;
           mais.hidden = !falta;
           mais.textContent = `Ver mais (faltam ${falta})`;
         };
@@ -244,7 +244,7 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
       });
       const promo = [...new Set(novas.filter((o) => aEspera(o) && promocaoDoSite(o, hoje())).map((o) => nomeCompleto(produto(o.produto_id), o.variante)))];
       if (comNumero.length) guardarArtigos(comNumero);
-      toast([comNumero.length ? `${comNumero.length} ${comNumero.length === 1 ? "artigo" : "artigos"} na app` : "", novas.length || !fora.size && !comNumero.length ? `${novas.length} ${novas.length === 1 ? "preço guardado" : "preços guardados"}` : "", fora.size ? `${fora.size} ${fora.size === 1 ? "retirado" : "retirados"}` : "", promo.length ? `🏷️ em promoção: ${promo.join(", ")}` : ""].filter(Boolean).join(", "));
+      toast([comNumero.length ? `${comNumero.length} ${comNumero.length === 1 ? "artigo guardado" : "artigos guardados"}, com preço` : "", !comNumero.length && !fora.size || novas.length ? `${novas.length} ${comNumero.length ? "para comparar com as outras lojas" : novas.length === 1 ? "preço guardado" : "preços guardados"}` : "", fora.size ? `${fora.size} ${fora.size === 1 ? "retirado" : "retirados"}` : "", promo.length ? `🏷️ em promoção: ${promo.join(", ")}` : ""].filter(Boolean).join(", "));
       aoGuardar();
     },
   });

@@ -1,6 +1,8 @@
 // Leitura assistida de texto. Nunca grava nada: o utilizador confirma sempre.
 import { lerNumero, semAcentos } from "./util.js";
 import { alvoApanha, mesmaPalavra, raiz } from "../motor/index.js";
+import { PALPITE } from "../motor/regras-mais.js";
+import { reconhecerNome } from "../motor/regras.js";
 
 const PRECO = String.raw`-?\d{1,4}[.,]\d{2}`;
 const IGNORAR = /\b(total|subtotal|iva|nif|contribuinte|poupan[cç]a|poupou|cart[aã]o|multibanco|mbway|mb way|troco|desconto|desc|cup[aã]o|saldo|pagamento|fatura|recibo|visa|mastercard|numer[aá]rio|atcud|tel|capital)\b/i;
@@ -168,7 +170,9 @@ const palavras = (t) => semAcentos(t).split(/[^a-z0-9]+/).filter((x) => x.length
 const parecidas = (a, b) => {
   const n = Math.min(a.length, b.length);
   // Palavras curtas têm de ser iguais: "sal" não é "salmão".
-  return a === b || (n >= 4 && a.slice(0, Math.min(n, 5)) === b.slice(0, Math.min(n, 5)));
+  // Duas palavras compridas têm de ser quase iguais: "entrecosto" não é "entremeada" nem "entrecôte".
+  const c = n >= 9 ? 8 : Math.min(n, 5);
+  return a === b || (n >= 4 && a.slice(0, c) === b.slice(0, c));
 };
 /**
  * Parecença (0 a 1) entre um nome da fatura e um artigo. `principal` é o nome no catálogo: a primeira palavra diz o que
@@ -296,6 +300,10 @@ export function alvoDoCupao(texto, artigos) {
 
 // Preenchimento automático ao criar um produto: [palavras, corredor, unidade, quantidade, peso escorrido].
 const PALPITES = [
+  [/^pota em cald|^cogumelos em lata/, "mercearia", "kg", 0.3, true], [/^salteado/, "congelados", "kg", 0.4],
+  [/^(espetada|almondega|pato|figado|cacao|choco|pota|sapateira)s?\b/, "talho-peixaria", "kg", 0.5], [/^pessego|^nectarina|^salada embalada|^ervas/, "fruta-legumes", "kg", 0.5],
+  [/^sidra|^sangria/, "bebidas", "L", 1], [/^bebidas? vegeta/, "laticinios-ovos", "L", 1], [/^pudim(?! em po)|^mousse/, "laticinios-ovos", "kg", 0.4], [/^gelatina|^pure/, "mercearia", "kg", 0.4],
+  [/^bol(inh)?os?\b/, "padaria", "kg", 0.4], [/^limpeza/, "limpeza-casa", "L", 0.75],
   [/^gelados?\b/, "congelados", "L", 0.9], [/(camarao|lulas?|pota|polvo|choco|peixe|pescada|salmao|bacalhau) .*congelad/, "congelados", "kg", 0.5, true],
   [/congelad|^douradinhos|^nuggets|^batatas pre-fritas/, "congelados", "kg", 0.5],
   [/^queijo creme|^quark/, "laticinios-ovos", "kg", 0.2], [/^ameixa seca|^polpa de tomate|^cappuccino/, "mercearia", "kg", 0.3],
@@ -330,7 +338,9 @@ const PALPITES = [
 /** O que se sabe de um produto só pelo nome. */
 export function adivinharProduto(nome, categorias) {
   const t = semAcentos(nome.trim());
-  const [, categoria, metrica, quantidade, escorrido] = PALPITES.find(([r]) => r.test(t)) ?? [null, "mercearia", "kg", 1];
+  const ids = reconhecerNome(nome).map((x) => x.produto_id);
+  const conhecido = PALPITE[/conserva|congelad/.test(t) ? ids.find((id) => PALPITE[id]) : ids.every((id) => PALPITE[id]) ? ids[0] : null];
+  const [, categoria, metrica, quantidade, escorrido] = conhecido ? [null, ...conhecido] : PALPITES.find(([r]) => r.test(t)) ?? [null, "mercearia", "kg", 1];
   return { categoria: (categorias.find((c) => c.id === categoria) ?? categorias[0])?.id, metrica, quantidade, usa_peso_escorrido: !!escorrido };
 }
 

@@ -1,6 +1,6 @@
 import { html, numero, lerNumero, nomeCompleto, nomeUnidade, semAcentos } from "../util.js";
 import { estado, alterar, loja, produto, novoItem, chaveItem } from "../estado.js";
-import { imagem } from "../imagem.js";
+import { imagem, linhaGuardada } from "../imagem.js";
 import { abrirDialogo, toast } from "../dialogos.js";
 import { formProduto } from "./catalogo.js";
 import { faixaLista } from "./listas.js";
@@ -32,8 +32,12 @@ function quantidade(i, p, varias) {
     </select></div>`;
 }
 
+const feitas = new WeakMap();
 function linha(p) {
   const itens = estado.lista.filter((i) => i.produto_id === p.id);
+  return itens.length ? fazerLinha(p, itens) : linhaGuardada(feitas, p, "", () => fazerLinha(p, itens));
+}
+function fazerLinha(p, itens) {
   return html`<li class="produto ${itens.length ? "ativo" : ""} ${p.favorito?.length ? "favorito" : ""}" data-nome="${semAcentos(`${p.nome} ${p.variantes.join(" ")}`)}">
     <button class="estrela" data-acao="favorito" data-id="${p.id}" aria-pressed="${p.favorito?.length ? "true" : "false"}" aria-label="Favorito: ${p.nome}">${p.favorito?.length ? "★" : "☆"}</button>
     <button class="ir-site" data-acao="sites" data-id="${p.id}" aria-label="Ver ${p.nome} nos sites das lojas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3.5 6 3.5 9s-.5 6-3.5 9c-3-3-3.5-6-3.5-9S9 6 12 3z"/></svg></button>

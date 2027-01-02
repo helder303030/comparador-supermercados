@@ -235,7 +235,8 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [ ] Confirmar com o utilizador, na página verdadeira, que o site manda a categoria de cada artigo
 - [x] v105: atalho com os dados comprimidos, para a app não fechar com 700 produtos (confirmado no telemóvel do utilizador: 741 lidos, 438 reconhecidos, 584 na categoria Queijos)
 - [x] v106: o atalho traz até 2000 produtos por página
-- [ ] Produtos ainda por ensinar, medidos nos nomes do Auchan e do Pingo Doce (encontram-se só pelo nome): cerveja, refrigerantes, sobremesas, requeijão, sopas, molhos, bolos, croissants, mais bolachas, chocolates, batatas fritas de pacote, grão e feijão em lata, lixívia, limpa-vidros, papas de bebé, arroz carolino, iogurte líquido, queijos raclette/burrata/provolone
+- [x] v111: mais cerca de 280 produtos no catálogo (carnes, peixe, fruta, legumes, congelados, massas, bebidas, bolachas, chocolates, sopas, molhos, latas, papas, limpeza), com regras em `motor/regras-mais.js`; erros da página de massa corrigidos; o aviso ao guardar diz que todos ficam com preço
+- [ ] Depois da próxima leitura, ver se os produtos novos têm preço no Auchan e no Pingo Doce e se o `precos.json` não ficou pesado
 - [x] v110: fiambre, enchidos (chouriço, chourição, presunto, mortadela, salame, paio) e pizzas reconhecidos (página do utilizador: 60 em 91); o aviso do artigo esperado só aparece na página dele
 - [x] v109: separador "Produtos do Continente" (Dados), com fotografia, preço e código de barras
 - [ ] Pedidos ao ChatGPT com o nome exato do Continente, tirado dessa base (mandar o texto ao utilizador primeiro)

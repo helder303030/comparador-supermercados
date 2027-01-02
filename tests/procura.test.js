@@ -54,7 +54,7 @@ test("cada produto do catálogo tem regra, com as mesmas variantes", () => {
 test("reconhece o produto pelo endereço e recusa parecidos", () => {
   const PD = "https://www.pingodoce.pt/home/produtos/";
   assert.deepEqual(reconhecer(`${PD}leite-e-bebidas-vegetais/leite/leite-uht-meio-gordo-pingo-doce-1234.html`), [{ produto_id: "leite", variante: "Meio-Gordo" }]);
-  assert.deepEqual(reconhecer(`${PD}leite-e-bebidas-vegetais/leite/leite-uht-meio-gordo-sem-lactose-1234.html`), []);
+  assert.deepEqual(reconhecer(`${PD}leite-e-bebidas-vegetais/leite/leite-uht-meio-gordo-sem-lactose-1234.html`), [{ produto_id: "leite-sem-lactose", variante: "Meio-Gordo" }]); // nunca conta como leite normal
   assert.equal(reconhecer("https://www.auchan.pt/pt/alimentacao/mercearia/arroz-e-massa/arroz/arroz-agulha-xx-1kg/77.html")[0].produto_id, "arroz-agulha");
 });
 test("ofertas: preço estranho sai e o preço à mão antigo dá lugar ao lido", () => {

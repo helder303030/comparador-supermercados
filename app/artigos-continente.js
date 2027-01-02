@@ -1,6 +1,7 @@
 // Todos os artigos do Continente que a pessoa já trouxe com o atalho, para se encontrarem pelo nome como os das outras
 // lojas, mesmo sem produto no catálogo. São muitos: ficam fora do estado da app (que se grava a cada toque) e, no
 // Firestore, em poucos blocos. O índice diz que blocos mudaram, para se lerem só esses.
+import { MAIS } from "../motor/regras-mais.js";
 import { alterar, estado, gravarOferta, recalcular } from "./estado.js";
 import { hoje } from "./util.js";
 import { criarArtigo, ofertasRevistas } from "../motor/ofertas-lidas.js";
@@ -126,6 +127,7 @@ const REVER = {
   8: ["queijo-curado", "queijo-fatiado", "queijo-ilha"],
   9: ["pao-forma", "pao-rustico", "pao-de-cereais", "pao-integral", "pao-de-centeio", "pao-de-hamburguer", "pao-de-cachorro", "pao-de-leite", "broa-de-milho"],
   10: ["fiambre", "fiambre-de-peru", "cubos-de-fiambre", "chourico", "chouricao", "presunto", "mortadela", "salame", "paio", "mini-pizzas", "pizza-de-fiambre-e-cogumelos", "pizza-de-queijo", "pizza-de-pepperoni"],
+  11: [...Object.keys(MAIS), "massa", "pao-rustico", "pao-de-forma-brioche", "noodles-de-galinha"],
 };
 /** Os que já cá estavam só pelo nome passam a contar no seu produto, sem a pessoa ter de os trazer outra vez. Uma só vez. */
 export async function reverArtigos() {

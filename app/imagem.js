@@ -13,6 +13,18 @@ const DESENHOS = [[/arroz/, "🍚"], [/massa|esparguete/, "🍝"], [/farinha/, "
 const POR_CORREDOR = { "fruta-legumes": "🥗", "talho-peixaria": "🥩", "laticinios-ovos": "🥛", padaria: "🥖", mercearia: "🥫", bebidas: "🧃", "limpeza-casa": "🧽", "higiene-pessoal": "🧴" };
 const fotoSegura = (f) => (/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(f ?? "") ? f : null);
 
+/**
+ * Linhas já feitas, por produto: são centenas em cada ecrã e quase nunca mudam. `alterar()` troca o objeto do produto
+ * quando ele muda; do resto, `muda` diz tudo o que a linha mostra.
+ */
+export function linhaGuardada(feitas, p, muda, fazer) {
+  const f = feitas.get(p);
+  const chave = `${imagemDoSite(p) ?? ""}|${muda}`;
+  if (f?.chave === chave) return f.linha;
+  const linha = fazer();
+  feitas.set(p, { chave, linha });
+  return linha;
+}
 export function imagem(p, item) {
   const foto = fotoSegura(p.foto);
   if (foto) return html`<span class="imagem"><img src="${foto}" alt=""></span>`;

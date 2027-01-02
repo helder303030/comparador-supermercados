@@ -85,7 +85,8 @@ export function lerConteudo({ nome, medida, preco, por_medida, por_kg }) {
 const POR_LAVAGEM = new Set(["detergente-roupa", "amaciador", "detergente-loica", "detergente-maquina-loica"]);
 /** Ofertas de um artigo lido: uma por produto do catálogo a que corresponda. */
 export function criarOfertas(artigo, produtos, data) {
-  return ofertasDe(artigo, artigo.url ? reconhecer(artigo.url) : reconhecerNome(artigo.nome), produtos, data);
+  const congelado = artigo.setor === "congelados" || undefined;
+  return ofertasDe(artigo, artigo.url ? reconhecer(artigo.url, congelado) : reconhecerNome(artigo.nome, congelado), produtos, data);
 }
 /** O mesmo, quando já se sabe que produtos são: [{ produto_id, variante }]. */
 export function ofertasDe(artigo, quais, produtos, data, c = lerConteudo(artigo)) {
@@ -137,7 +138,7 @@ export function ofertasDaMarca(pedidos, artigos, produtos, data) {
     if (!a.url || !(preco > 0)) return [];
     const destas = marcas.filter((m) => marcaServe({ so_marca: m }, {}, a));
     if (!destas.length) return [];
-    const quais = reconhecer(a.url).filter((r) => destas.some((m) => quer.has(`${r.produto_id}|${m}`)));
+    const quais = reconhecer(a.url, a.setor === "congelados" || undefined).filter((r) => destas.some((m) => quer.has(`${r.produto_id}|${m}`)));
     return quais.length ? ofertasDe({ ...a, preco, preco_normal: a.preco_imediato ? a.preco_normal : null }, quais, produtos, a.lido ?? data,
       { embalagem: a.embalagem, a_peso: a.a_peso, garrafa: a.embalagem?.volume_l ? a.embalagem.volume_l / (a.embalagem.unidades || 1) : null }) : [];
   });

@@ -1,5 +1,7 @@
 // Liga cada produto do catálogo aos artigos das lojas, pelo endereço (corredor + nome, sem acentos).
 // [corredor, tem de ter, não pode ter, { variante: expressão }]. As variantes são testadas pela ordem indicada.
+import { MAIS } from "./regras-mais.js";
+
 const BIO = "bio|biologic";
 export const REGRAS = {
   // Fruta e legumes
@@ -42,7 +44,7 @@ export const REGRAS = {
   leite: ["leite", "^leite-", "lactose|achoc|chocol|proteic|calcio|cond|coco|evap|infantil|crescim|omega|po-|cabra|kefir|morango|baunilh|aveia|cola|" + BIO, { "Meio-Gordo": "meio-gordo|m-g", Magro: "magro", Gordo: "gordo|inteiro" }],
   ovos: ["ovos|biologic", "^ovos?-", "codorniz|chocolate|pascoa|clara|cozid|liquid", { "M/L": "(classe|cl)-m-?(e-)?l\\b", XL: "xl", L: "(classe|cl|solo|premium)-l\\b", M: "(classe|cl|solo)-m\\b" }],
   "queijo-fatiado": ["queijo", "queijo.*fatia|fatias", "ralad|vegan|fundid|snack|protei|-pro(-|$)|raclett?e|cubos", { Cabra: "cabra", Light: "light|magro|leve|-50|50-(gordura|mg)|menos-50", Flamengo: "flameng|limiano|casteloes|terra-nostra", Gouda: "gouda", Emmental: "emm?ent[ah]l", Mozzarella: "mozz?arell?a", Cheddar: "cheddar", Edam: "edam", "Açores": "acor(es|ian)|milhafre|ilha|sao-jorge", Curado: "curad|ovelha" }], manteiga: ["manteiga", "^manteiga-", "magra|light|amend|cacau|vegeta|alho|lactose", { "Sem sal": "sem-sal|s-sal", "Com sal": "" }],
-  iogurtes: ["iogurt", "^iogurtes?-", "liquid|proteic|bifid|soja|infant|skyr|lactose|kefir|vegeta|beber", { Grego: "greg", Natural: "natura", Pedaços: "pedac", Aromas: "aroma|morango|banana|baunilh|pessego|coco|limao|frut" }],
+  iogurtes: ["iogurt", "^iogurtes?-", "yopro|lindahls|proteina|danonino|estrelitas|smarties|pedacos-cereais|liquid|proteic|bifid|soja|infant|skyr|lactose|kefir|vegeta|beber", { Grego: "greg", Natural: "natura", Pedaços: "pedac", Aromas: "aroma|morango|banana|baunilh|pessego|coco|limao|frut" }],
   "natas-light": ["nata|bechamel|culin|leite|manteig", "^natas?-.*(light|leve|magr|ligeir)", "pastel|vegeta|soja"], natas: ["nata|bechamel|culin|leite|manteig", "^natas?-", "light|leve|magr|ligeir|pastel|vegeta|soja|acid|lactose"],
   "iogurte-proteico-morango": ["iogurt|protei", "^iogurte.*(protei.*morang|morang.*prote)", "liquid|beber|pudim|leite|barra"], "iogurte-skyr-natural": ["iogurt|protei", "skyr.*natur", "liquid|beber"], "iogurte-liquido-magro": ["iogurt", "^iogurte.*(liquid.*magr|magr.*liquid)", "protei|soja|infant"],
   "queijo-mozzarella-ralado": ["queijo", "(mozz?arell?a.*ralad|ralad.*mozz?arell?a)", "vegan|mistura|4-queij"], "queijo-flamengo-ralado": ["queijo", "(flameng.*ralad|ralad.*flameng)", "vegan"], "manteiga-magra": ["manteiga|barrar", "manteiga-.*(magra|light|leve)", "amend"],
@@ -62,7 +64,7 @@ export const REGRAS = {
   "quark-de-framboesa": ["iogurt|queijo|protei|sobrem", "quark.*framb", ""], "quark-de-baunilha": ["iogurt|queijo|protei|sobrem", "quark.*baun", ""], "bebida-de-aveia-e-chocolate": ["bebida|veget", "aveia.*(choco|cacau)", "bolach|barra|granola"],
   // Padaria
   "pao-forma": ["pao|padaria|tosta", "^pao-(de-)?forma", "sem-(codea|crosta)|s-codea|brioche|gluten|protei", { Integral: "integr", Centeio: "centeio", Cereais: "cereais|sementes|multigr", Trigo: "" }], "pao-mistura": ["pao|padaria", "^pao-.*mistura", ""],
-  "pao-rustico": ["pao|padaria", "^(pao|paes)-.*(rustic|massa-mae|rio-maior|saloio|alentejan|da-avo|caseir)", "^pao-(de-)?forma|mistura|mafra|gluten|protei|noz|sultana|chouric|queijo|hamb|hot-dog|leite|deus|(^|-)lo(-|$)|alho|azeitona", { Cereais: "cereais|sementes|graos", Integral: "integr", Centeio: "centeio", Alentejano: "alentejan", Trigo: "" }],
+  "pao-rustico": ["pao|padaria", "^(pao|paes)-.*(rustic|massa-mae|rio-maior|saloio|alentejan|da-avo|caseir)", "^pao-(de-)?forma|mistura|mafra|gluten|protei|noz|sultana|chouric|queijo|hamb|hot-dog|leite|deus|(^|-)lo(-|$)|alho|azeitona|brioche|forma(-|$)", { Cereais: "cereais|sementes|graos", Integral: "integr", Centeio: "centeio", Alentejano: "alentejan", Trigo: "" }],
   "pao-de-cereais": ["pao|padaria", "^pao-.*(cereais|multigraos|sementes)", "^pao-(de-)?forma|rustic|massa-mae|gluten|protei|hamb|hot-dog|centeio|mistura|brioche|alfarroba"],
   "pao-integral": ["pao|padaria", "^pao-.*integral", "^pao-(de-)?forma|rustic|massa-mae|gluten|mistura|cereais|sementes|centeio|protei|hamb|hot-dog|leite|brioche"],
   "pao-de-centeio": ["pao|padaria", "^pao-.*centeio", "^pao-(de-)?forma|rustic|massa-mae|gluten|mistura|trigo|protei"],
@@ -73,13 +75,13 @@ export const REGRAS = {
   "argolas-de-chocolate-branco": ["bolach|chocol|bolo", "argolas?.*branc", ""], "pao-de-alho-congelado": ["congel|pao|padaria", "(pao|baguete)-.*alho", "tosta|crouton|ralado|queijo"], "pao-de-forma-brioche": ["pao|padaria|tosta", "pao.*brioche|brioche.*(fatia|forma)", "hamb|mini|pepitas|recheado|hot|preparado|gluten"], madalenas: ["bol|padaria|pastel", "^madalenas?", "recheada|gluten"], "bolachas-sabor-belga": ["bolach", "^bolach.*(belga|speculoos|lotus)", "creme|gelado|cobert"],
   // Mercearia
   "arroz-agulha": ["arroz", "arroz-.*agulha", "integr|cozid|" + BIO], "arroz-basmati": ["arroz", "arroz-.*basmati", "integr|cozid|refeic|minut|" + BIO], "arroz-integral": ["arroz", "arroz-.*integr", "cozid|tortit|minut|" + BIO],
-  massa: ["massa", "", "integr|gluten|fresca|recheada|" + BIO + "|lasanh|noodle|molho|ovo|instant", { Esparguete: "esparguete|spaghet", "Fusilli tricolor": "(fusil|espiral|espirais).*tricol|tricol.*(fusil|espira)", "Laços tricolor": "(lacos|lacinhos|farfalle).*tricol|tricol.*(lac|farf)", Fusilli: "fusil|espiral|espirais", Laços: "lacos|lacinhos|farfalle", Penne: "penn[eo]|penas", Conchas: "conch|buzio", Cotovelos: "cotovel", Macarrão: "macarr" }],
+  massa: ["massa|^(esparguete|spaghetti|fusilli|penne|linguine|macarrao|macarronete|farfalle|cotovel|espirais|aletria|rigatoni)", "^(massas?|esparguete|spaghetti|fusilli|penne|linguine|macarrao|macarronete|farfalle|cotovel\\w*|espirais|aletria|rigatoni)(-|$)", "integr|gluten|fresca|recheada|" + BIO + "|lasanh|canel+on|noodle|molho|(^|-)ovos?(-|$)|instant|-com-|bolonh|carbonar|parmes|curget|cogumel|bonduelle|refeic|knorr|queijo|trufa|pizza|folhad|quebrad|areada|tenra|filo|past(el|eis)|piment|alho|malagueta|koka|(^|-)mae(-|$)|crepe|kebab|tarte|empad|chamuc|bulgur|cusc|gnoc|ravio|tortel|fina-pasta|konjac|arroz|cook-it|box|wok|go-tan|salada|sopa-|tomate-|modelar|brisa|hamburg|pao-|moldar|vinha|nissin|banzai|indomie|ramen|udon|soba|lentilh|grao|ervilha|proteic|churros|farturas|tigelada|taiyaki", { Esparguete: "esparguete|spaghet", "Fusilli tricolor": "(fusil|espiral|espirais).*tricol|tricol.*(fusil|espira)", "Laços tricolor": "(lacos|lacinhos|farfalle).*tricol|tricol.*(lac|farf)", Fusilli: "fusil|espiral|espirais", Laços: "lacos|lacinhos|farfalle", Penne: "penn[eo]|penas", Conchas: "conch|buzio", Cotovelos: "cotovel", Macarrão: "macarr", Linguine: "linguin|bavette", Tagliatelle: "tagliat|fettuc|talhar|papard|nid|ninho", "Aletria e meada": "aletria|meada|capel+in|cabelo", "Para sopa": "bagos|pevid|letr|estrel|stel+in|risoni|risone|massinha|cuscuz|conchinh|alfabet", Rigatoni: "rigat|manich|tortigl", Outras: "" }],
   "massa-espirais-integral": ["massa|integr", "(espira|fusil).*integr|integr.*(espira|fusil)", "gluten"], cuscuz: ["", "^(cuscuz|cuscus|cous-?cous|massa-cusc)", "cuscuzeira|salada|refeic|preparad|" + BIO], "azeite-virgem-extra": ["azeite", "azeite-.*virgem-extra|azeite-.*extra-virgem", BIO + "|spray|trufa|aromat"], oleo: ["mercearia|azeite", "^oleo-", "coco|sesam|" + BIO + "|amend|linha|azeitona"],
   farinha: ["farinha", "farinha-.*(trigo|tipo|fina|branca|fermento)", "integr|milho|centeio|" + BIO + "|gluten|amido|mandioca|espelta|aveia|arroz|grao|amendoa|coco|hero|lactea|preparado|pizza", { "Com fermento": "com-fermento|c-fermento", "Sem fermento": "" }], acucar: ["acucar", "^acucar-", "mascav|amarelo|baunilh|po-|em-po|coco|" + BIO + "|cana|saquet|cubos|stick|stevia|demerara|moreno|gelificante"],
   sal: ["sal-|sal/|temper", "^sal-", "rosa|himal|ervas|alho|maquina|flor|limao|picante|loica", { Fino: "fino|mesa|refinad", Grosso: "gross" }], atum: ["atum", "^atum-", "salada|pate|fresco|pasta|bife|gato|tomate|picante|molho|ovas", { "Ao natural": "natural|agua", Água: "agua", Azeite: "azeite", Óleo: "oleo|vegetal|girassol" }],
   "tomate-conserva": ["conserv|polpa|tomate", "tomate", "ketchup|cebola|manjer|basil|cherry|seco|molho|pesto|sopa", { Pelado: "pelad", Triturado: "tritur|picad|pedac|cubos", Polpa: "polpa|concentr|passata" }], "polpa-de-tomate-com-cebola-e-alho": ["conserv|polpa|tomate|molho", "tomate.*(cebola|alho)", "sopa|manjer"],
-  "cereais-aveia": ["cerea|floco", "", "barra|gluten|bebe", { "Flocos de aveia": "flocos.*aveia|aveia.*flocos", Cereais: "corn-flakes|flocos-(de-)?milho" }], "cereais-de-chocolate": ["cereais-(infantis|crianca)", "choc|nesquik", "barra|granola|muesli|branco|" + BIO], "barras-de-cereais": ["barra", "^barras?-.*cereais", "protei|gluten|bebe"],
-  cafe: ["cafe", "^cafe-", "capsula|descaf|pastilha|bebida|latte|frio|cappuc|mocha|galao", { Solúvel: "soluv|liofiliz", Grão: "grao", Moído: "moid" }], "achocolatado-em-po": ["achocolatados", "achocolatad|nesquik|cola-cao|colacao|suchard|em-po", "liquid|pronto|barra|gelad|garrafa|200ml|capsula|cafe|tablete|culinaria|quente"], "cappuccino-em-saquetas": ["cafe|capp|soluv", "cappuc", "capsula|frio|latte|dolce|copo|bebida|\\d-?ml"], "chicoria-soluvel": ["cafe|cereais|bebidas|cevada", "chicoria", "capsula"],
+  "cereais-aveia": ["cerea|floco", "", "corn-?flakes|barra|gluten|bebe", { "Flocos de aveia": "flocos.*aveia|aveia.*flocos", Cereais: "corn-flakes|flocos-(de-)?milho" }], "cereais-de-chocolate": ["cereais-(infantis|crianca)", "choc|nesquik", "barra|granola|muesli|branco|" + BIO], "barras-de-cereais": ["barra", "^barras?-.*cereais", "protei|gluten|bebe"],
+  cafe: ["cafe", "^cafe-", "capsula|descaf|pastilha|bebida|latte|frio|cappuc|mocha|galao", { Solúvel: "soluv|liofiliz", Grão: "grao", Moído: "moid" }], "achocolatado-em-po": ["achocolatados", "achocolatad|nesquik|cola-cao|colacao|suchard|(^|-)em-po(-|$)", "^cacau|^chas?-|^infus|liquid|pronto|barra|gelad|garrafa|200ml|capsula|cafe|tablete|culinaria|quente"], "cappuccino-em-saquetas": ["cafe|capp|soluv", "cappuc", "capsula|frio|latte|dolce|copo|bebida|\\d-?ml"], "chicoria-soluvel": ["cafe|cereais|bebidas|cevada", "chicoria", "capsula"],
   "pastilhas-elasticas-de-menta": ["pastilh", "^pastilhas.*(menta|spearmint|hortela|mint)", "rebucado|gelado"], "mini-pizzas": ["pizz|congel", "^(mini-pizzas?|.*piccolin)", "base|massa", { "Fiambre e queijo": "fiambre|prosciut", Queijo: "queij|mozzarella", Salame: "salam|pepperoni", Outras: "" }],
   "pizza-de-fiambre-e-cogumelos": ["pizz", "^pizzas?-.*((fiambre|prosciutto|presunto).*(cogum|funghi)|(cogum|funghi).*(fiambre|prosciutto|presunto))", "mini|gluten"],
   "pizza-de-queijo": ["pizz", "^pizzas?-.*([2-5]-?queij|quatro-queij|tres-queij|quattro-formag|formaggi|margh?erita|mozzarella)", "fiambre|prosciut|presunto|mini|gluten|pepperoni|salam|atum|frango|bacon|cogum|legum|espinaf|pesto"],
@@ -97,7 +99,7 @@ export const REGRAS = {
   "papel-higienico": ["papel|higien", "papel-higienico", "humid|toalhit"], "papel-higienico-humido": ["papel|higien|toalhit", "(papel-higienico.*humid|toalhitas?.*(wc|higienic))", "bebe"], "papel-cozinha": ["cozinha|papel|rolo", "(rolo|papel)s?-(de-)?cozinha", "vegetal|aluminio|suporte"], "sacos-lixo": ["saco|lixo|limpeza|casa", "sacos?-.*lixo", "cao|dejet", Object.fromEntries([5, 10, 20, 30, 50, 100, 120].map((n) => [`${n}L`, `(^|\\D)${n}-?l(?![a-z])`]))],
   "gel-sanitario-com-lixivia": ["wc|casa-de-banho|limpeza|lixiv", "(gel|wc|sanit).*lixiv|lixiv.*(gel|wc)", "roupa|toalhit"], "bloco-sanitario": ["wc|casa-de-banho|limpeza", "bloco", "cera|recarga-ambi"], "percarbonato-de-sodio": ["", "percarb", ""], "limpa-tudo-em-spray": ["limpeza|multiu", "(multiusos|limpa-tudo|multi-?superf).*(spray|pistola)|spray.*multi", "madeira|vidro|recarga|nodoa|textil|vanish"],
   // Higiene
-  "gel-banho": ["banho|sabonete|corpo", "gel-(de-)?(banho|duche)", "bebe|crianca|infant|pack|coffret"], champo: ["champo", "champo", "caspa|seco|bebe|crianca|cao|gato|kids|infant|solido"], "champo-anticaspa": ["champo", "champo.*caspa|caspa.*champo|head", "2em1-pack"], "pasta-dentes": ["dent|oral", "(pastas?-|dentifric)", "bebe|crianca|kids|junior|escova|protese|corega|pizza|massa"],
+  "gel-banho": ["banho|sabonete|corpo", "gel-(de-)?(banho|duche)", "bebe|crianca|infant|pack|coffret"], champo: ["champo", "champo", "caspa|seco|bebe|crianca|cao|gato|kids|infant|solido"], "champo-anticaspa": ["champo", "champo.*caspa|caspa.*champo|head", "2em1-pack"], "pasta-dentes": ["dent|oral", "(pastas?-|dentifric)", "bebe|crianca|kids|junior|escova|protese|corega|pizza|massa|pasta-do-dia|^pasta-(al-|com-|di-|bolonh|pesto|carbon)|pesto|azeiton|amendoim|grao|alho|caril|malte|cao|gato|fresca|cook"],
   desodorizante: ["desodor", "", "ambient|calcado|wc|pes", { "Roll-on": "roll", Spray: "spray|aero|vapor|deo-sp", Stick: "stick", Creme: "creme" }], toalhitas: ["toalhit|fralda|bebe", "toalhitas?", "desmaq|wc|higienic|chao|limpeza|oculos|intim|resguard"], fraldas: ["fralda|bebe", "fraldas?", "cueca|pants|toalhit|incont|banho|adult|praia|noite", Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [`T${n}`, `(t|tamanho-|tam-|nature-)${n}(?!\\d)`]))],
   "agua-micelar": ["rosto|corpo|face|limpeza|desmaq|creme", "micelar", "toalhit|pack|gel"], "sabonete-liquido": ["sabonete|banho|maos", "sabonete-liquido|sabao-liquido", "intim|bebe|roupa"], cotonetes: ["algod|cotonet|higien|saude|primeir", "cotonet", ""], compressas: ["saude|primeir|algod|penso", "^compressas?-", "gel|frio"], "alcool-96": ["saude|primeir|limpeza", "alcool.*96", "gel|sem-alcool|toalhit|vinho|cerveja"],
   "gel-intimo": ["intim|higien", "(gel|emulsao|solucao|higiene).*intim|intim.*gel", "toalhit|lubrif|creme"], "laminas-descartaveis": ["barb|depil|lamin", "(laminas?|maquinas?).*descart", "recarga|creme|espuma|eletric|cera"], "pensos-higienicos": ["penso|feminina|higien", "^pensos?-.*higienic", "diari|incont|reutiliz|tampo"],
@@ -111,32 +113,37 @@ export function partirEndereco(url) {
   if (/^\d+$/.test(p.at(-1))) p.pop(); // no Auchan o número vem à parte
   return { nome: p.pop()?.replace(/-\d{4,}$/, "") ?? "", corredor: p.join("/") + "/" };
 }
-const compiladas = Object.entries(REGRAS).map(([id, [corredor, sim, nao, variantes]]) => ({ id, corredor: new RegExp(corredor), sim: new RegExp(sim), nao: nao ? new RegExp(nao) : null,
+Object.assign(REGRAS, MAIS);
+/** Só se preparam quando fazem falta: abrir a app não espera por elas. */
+let prontas = null;
+const compiladas = () => prontas ??= Object.entries(REGRAS).map(([id, [corredor, sim, nao, variantes]]) => ({ id, mais: id in MAIS, corredor: new RegExp(corredor), sim: new RegExp(sim), nao: nao ? new RegExp(nao) : null,
   variantes: variantes ? Object.entries(variantes).map(([v, r]) => [v, new RegExp(r)]) : null }));
 const FORA = /^(pt\/)?(animalia|garrafeira)\b|animais|bebe-e-crianca\/alimentacao|alimentacao-infantil/;
 
 /** Produtos do catálogo a que este artigo pode corresponder: [{ produto_id, variante }]. */
-export function reconhecer(url) {
+export function reconhecer(url, congelado) {
   const { nome, corredor } = partirEndereco(url);
-  if (/^https:\/\/www\.continente\.pt\//.test(url)) return aplicar(nome, null); // o endereço não diz o corredor
+  if (/^https:\/\/www\.continente\.pt\//.test(url)) return aplicar(nome, null, congelado); // o endereço não diz o corredor
   // Secções sem corredor (a marca da loja, as promoções): vai só pelo nome.
-  return FORA.test(corredor) ? [] : aplicar(nome, /(as-nossas-marcas|promocoes)\//.test(corredor) ? null : corredor);
+  return FORA.test(corredor) && !/bebe-e-crianca\/alimentacao\/papas/.test(corredor) ? [] : aplicar(nome, /(as-nossas-marcas|promocoes)\//.test(corredor) ? null : corredor);
 }
 /** O mesmo só pelo nome, sem saber o corredor (texto copiado de uma página). A pessoa confirma sempre. */
-export const reconhecerNome = (nome) => aplicar(semAcentos(nome).replace(/[^a-z0-9%&']+/g, "-").replace(/^-|-$/g, ""), null);
+export const reconhecerNome = (nome, congelado) => aplicar(semAcentos(nome).replace(/[^a-z0-9%&']+/g, "-").replace(/^-|-$/g, ""), null, congelado);
 
-function aplicar(nome, corredor) {
+function aplicar(nome, corredor, congelado = /congelad|ultracong/.test(corredor ?? "")) {
+  // O corredor dos congelados diz o que o nome às vezes cala ("Polvo Limpo 1 kg").
+  const comFrio = congelado && !/congel/.test(nome) ? `${nome}-congelado` : nome;
   // Só pelo nome: comida para animais não é comida, e "sandes de queijo" ou "snack com queijo" não são queijo.
   if (corredor == null && /(^|-)(gatos?|cao|caes|racao)(-|$)/.test(nome) && !/linguas?-de-gato/.test(nome)) return [];
   const levaQueijo = corredor == null && /-(com|de|e|a|ao|sabor)-(creme-de-)?queijo/.test(nome) && !/^(fatias|cubos|barra|bola|creme|palitos|coracao)-/.test(nome);
-  return compiladas.flatMap((r) => {
+  return compiladas().flatMap((r) => {
     if (levaQueijo && r.id.startsWith("queijo")) return [];
     // Sem corredor, o nome tem de dizer o que é: "cereais" ou uma palavra do corredor.
-    if (!(corredor == null ? nome.includes(r.id.split("-")[0].replace(/s$/, "").slice(0, 5)) || (r.corredor.source !== "(?:)" && r.corredor.test(nome)) : r.corredor.test(corredor)) || !r.sim.test(nome) || r.nao?.test(nome)) return [];
+    if (!(corredor == null ? nome.includes(r.id.split("-")[0].replace(/s$/, "").slice(0, 5)) || (r.corredor.source !== "(?:)" && r.corredor.test(nome)) : r.corredor.test(corredor)) || !r.sim.test(r.mais ? comFrio : nome) || r.nao?.test(r.mais ? comFrio : nome)) return [];
     if (!r.variantes) return [{ produto_id: r.id, variante: null }];
     // Os ovos "M/L" trazem dos dois tamanhos: servem a quem pede M e a quem pede L.
     if (r.id === "ovos" && /(classe|cl)-m-?(e-)?l\b/.test(nome)) return ["M/L", "M", "L"].map((variante) => ({ produto_id: r.id, variante }));
-    const v = r.variantes.find(([, x]) => x.test(nome));
+    const v = r.variantes.find(([, x]) => x.test(r.mais ? comFrio : nome));
     if (!v) return [];
     // Atum "ao natural" e "em água" é o mesmo produto.
     const iguais = r.id === "atum" && v[0] === "Ao natural" ? ["Ao natural", "Água"] : [v[0]];

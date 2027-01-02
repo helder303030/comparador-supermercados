@@ -244,13 +244,15 @@ function comMarca() {
   const daLista = estado.lista.flatMap((i) => { const p = estado.db.produtos.find((x) => x.id === i.produto_id); return p && i.so_marca ? [{ produto: p, marca: i.so_marca }] : []; });
   return [...estado.db.produtos.filter((p) => p.so_marca).map((p) => ({ produto: p, marca: p.so_marca })), ...estado.db.produtos.filter((p) => p.espera?.so_marca && !p.espera.comprado).map((p) => ({ produto: p, marca: p.espera.so_marca })), ...daLista].filter((x) => !eProprio(x.produto));
 }
+const deQuem = { produtos: null, lista: null, ps: [], marcas: [] };
 function ofertasProprias() {
   if (!estado) return NADA;
   if (nome.prontos && nome.carimbo !== carimbo) nome.prontos = todosArtigos();
   const mudou = nome.produtos !== estado.db.produtos || nome.daLista !== estado.lista || nome.carimbo !== carimbo;
   if (!mudou && (nome.prontos ? nome.gerado : nome.servida) === lidos.gerado && lidos.gerado) return nome.lista;
-  const ps = estado.db.produtos.filter((p) => eProprio(p) && p.nome);
-  const marcas = comMarca();
+  // Chamado por cada linha do ecrã: a procura só se refaz quando a lista ou os produtos mudam.
+  if (deQuem.produtos !== estado.db.produtos || deQuem.lista !== estado.lista) Object.assign(deQuem, { produtos: estado.db.produtos, lista: estado.lista, ps: estado.db.produtos.filter((p) => eProprio(p) && p.nome), marcas: comMarca() });
+  const { ps, marcas } = deQuem;
   if (!ps.length && !marcas.length) return NADA;
   if (!nome.prontos || nome.gerado !== lidos.gerado) {
     // Ao abrir: o que se encontrou da última vez serve, sem voltar a ler todos os artigos das lojas.

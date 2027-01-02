@@ -1,8 +1,8 @@
 import { html, descricao, emGrande, euro, numero, dataPt, hoje, novoId, uid, urlSegura, semAcentos } from "../util.js";
 import { estado, alterar, categorias, produto, loja, novoItem, gravarOferta, apagarProduto, mudarVariantes } from "../estado.js";
 import { abrirDialogo, campo, escolha, visto, valorNumero, toast } from "../dialogos.js";
-import { imagem, reduzirFoto } from "../imagem.js";
-import { imagemSegura, ofertas, propriasProntas } from "../precos.js";
+import { imagem, linhaGuardada, reduzirFoto } from "../imagem.js";
+import { imagemSegura, ofertas, ofertasDoProduto, propriasProntas } from "../precos.js";
 import { eProprio, unidadeValida } from "../../motor/index.js";
 import { adivinharProduto } from "../leitura.js";
 import { etiquetaOnde } from "./onde.js";
@@ -19,6 +19,7 @@ const outrosCampos = (p) => Object.keys(ROTULO).filter((k) => !camposPrincipais(
 const textoEmbalagem = (o) => (o.a_peso ? "vendido ao peso" : Object.entries(o.embalagem ?? {})
   .map(([k, v]) => `${numero(v)} ${{ peso_kg: "kg", peso_escorrido_kg: "kg escorrido", volume_l: "L" }[k] ?? k}`).join(" · "));
 
+const feitas = new WeakMap();
 export function desenhar(ui) {
   const p = ui.produto && produto(ui.produto);
   return p ? ficha(p) : html`
@@ -27,10 +28,11 @@ export function desenhar(ui) {
       <button class="btn" data-acao="gerir-categorias">Categorias</button></div>
     <span class="com-x"><input type="search" id="pesquisa" placeholder="Procurar produto" aria-label="Procurar produto" value="${ui.pesquisa}"><button type="button" class="limpar" data-limpar aria-label="Apagar o que escrevi">✕</button></span>
     ${corredores(ui, { nota: (ps) => ps.length, linha: (x) => {
-        const precos = ofertas().filter((o) => o.produto_id === x.id);
-        return html`<li data-nome="${semAcentos(`${x.nome} ${x.variantes.join(" ")}`)}"><button class="linha" data-acao="abrir-produto" data-id="${x.id}">
+        const precos = ofertasDoProduto(x.id);
+        const lojas = estado.db.lojas.filter((l) => precos.some((o) => o.loja === l.id));
+        return linhaGuardada(feitas, x, `${precos.length}|${lojas.map((l) => l.id + l.nome)}`, () => html`<li data-nome="${semAcentos(`${x.nome} ${x.variantes.join(" ")}`)}"><button class="linha" data-acao="abrir-produto" data-id="${x.id}">
           ${imagem(x)}<span>${x.nome}<small>${precos.length ? `${precos.length} ${precos.length === 1 ? "preço" : "preços"}` : "Sem preços"}</small></span>
-          <span class="pontos">${estado.db.lojas.filter((l) => precos.some((o) => o.loja === l.id)).map((l) => html`<i class="loja ${l.id}" title="${l.nome}"></i>`)}</span></button></li>`;
+          <span class="pontos">${lojas.map((l) => html`<i class="loja ${l.id}" title="${l.nome}"></i>`)}</span></button></li>`);
     } })}
     <section class="cartao" id="das-lojas" aria-live="polite" hidden></section>
     <div class="vazio" id="sem-resultados" hidden><p>Ainda não tens nenhum produto com esse nome.</p><button class="btn principal" data-acao="criar-produto">+ Criar</button></div>`;
