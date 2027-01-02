@@ -6,7 +6,7 @@ export { dividirTaloes, retornoPatamar } from "./taloes.js";
 export { cupaoValido } from "./descontos.js";
 export { cashbackRestante, cashbackGanho } from "./cartoes.js";
 export { chaveProduto } from "./util.js";
-export { eProprio, ofertasPorNome, prepararNomes, procurar, raiz, porqueGanha, pouparPorArtigo, sugerir, termoDe, precosPorMedida } from "./procura.js";
+export { eProprio, ofertasPorNome, prepararNomes, procurar, raiz, porqueGanha, maisPelaQuantidade, pouparPorArtigo, sugerir, termoDe, precosPorMedida } from "./procura.js";
 export { eMarcaPropria, lojasDoItem, marcaDoItem, marcaServe, podeNaLoja, tamanhoDoItem } from "./escolhas.js";
 export { chaveArtigo, comPrecoVisto, porConfirmar } from "./na-hora.js";
 export { avisosDeEspera, destaVez, diasAte, itemDeEspera, promocoesDe, QUASE } from "./espera.js";

@@ -27,7 +27,7 @@ export function precosNasLojas(item) {
   return html`<div class="nas-lojas" role="group" aria-label="Preço em cada loja">${r.opcoes.map((o) => html`<div class="${o.loja === r.melhor ? "mais-barata" : ""}">
     <span class="loja ${o.loja}">${loja(o.loja).nome}</span><b>${aprox(o)}${euro(o.total)}</b>${r.por_medida && o.unitario ? html`<small class="medida">${euro(o.unitario)}/${o.metrica}</small>` : ""}${o.leva ? html`<small class="medida">traz ${numero(o.leva)} ${NOME_UNIDADE[item.unidade]}</small>` : ""}${o.loja === r.melhor ? html`<small>${r.por_medida ? `mais barato por ${o.metrica}` : "mais barato"}</small>` : ""}</div>`)}
     ${r.opcoes.length > 1 && !r.melhor ? html`<small class="igual">mesmo preço</small>` : ""}
-    ${semPreco(r).map((l) => html`<div><span class="loja ${l}">${loja(l).nome}</span><small>sem preço</small></div>`)}${r.porque ? html`<small class="porque">${textoPorque(r.porque, (l) => loja(l).nome)}</small>` : ""}</div>`;
+    ${semPreco(r).map((l) => html`<div><span class="loja ${l}">${loja(l).nome}</span><small>sem preço</small></div>`)}${r.porque ? html`<small class="porque">${textoPorque(r.porque, (l) => loja(l).nome)}</small>` : ""}${r.mais.filter((j) => j.igual).map((j) => html`<small class="porque">${textoPorque(j, (l) => loja(l).nome)}</small>`)}</div>`;
 }
 
 /** Frase curta para quando se junta um produto. */

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { emMetrica, escolherVencedor, lerPack, maisBaratos, nasLojas, packsDe, porqueGanha, unidadeValida } from "../motor/index.js";
+import { emMetrica, escolherVencedor, lerPack, maisBaratos, maisPelaQuantidade, nasLojas, packsDe, porqueGanha, unidadeValida } from "../motor/index.js";
 import { nomeUnidade, textoPorque } from "../app/util.js";
 
 const leite = { id: "leite", nome: "Leite", metrica: "L", variantes: [], usa_peso_escorrido: false };
@@ -72,7 +72,7 @@ test("diz porque ganha um artigo mais caro na etiqueta", () => {
   const op = (loja, total, traz) => ({ loja, total, traz, valor: total / traz });
   const j = porqueGanha({ metrica: "L", opcoes: [op("auchan", 3.39, 3.5), op("continente", 3.6, 4)] });
   assert.deepEqual([j.loja, j.mais, j.traz, j.outra.loja, j.outra.traz], ["continente", 0.21, 4, "auchan", 3.5]);
-  assert.match(textoPorque(j, (l) => l), /Pagas mais 0,21.*trazes 4 L em vez de 3,5\. Cada litro sai a 0,90.*em vez de 0,969/);
+  assert.match(textoPorque(j, (l) => l), /Pagas mais 0,21.*trazes 4 L em vez de 3,5 L\. Cada litro sai a 0,90.*em vez de 0,969/);
   assert.equal(porqueGanha({ metrica: "L", opcoes: [op("auchan", 3.39, 3.5), op("continente", 5.4, 4)] }), null, "ganha o mais barato na etiqueta: não é preciso explicar");
   assert.equal(porqueGanha({ metrica: null, opcoes: [op("auchan", 1, 1), op("continente", 2, 3)] }), null);
   const l = escolherVencedor(item(1, "L"), leite, [of("um", 1, 1), of("maior", 1.1, 1.2)]);
@@ -98,4 +98,13 @@ test("porquê: ganha por causa de um cupão do produto, e o total com descontos 
   assert.equal(r.melhor, "continente");
   assert.deepEqual([r.porque.total, r.porque.fica, r.porque.outra.total], [5, 3, 4]);
   assert.match(textoPorque(r.porque, (l) => l), /custa 5,00.*com o desconto deste artigo.*fica a 3,00/);
+});
+test("ao quilo é igual, mas numa loja traz mais: diz porque a conta sobe", () => {
+  const op = (loja, total, traz) => ({ loja, total, traz, valor: total / traz });
+  const r = { metrica: "kg", opcoes: [op("pingo-doce", 0.99, 0.4), op("auchan", 0.99, 0.4), op("continente", 1.49, 0.6)] };
+  assert.equal(porqueGanha(r), null);
+  const [m, ...resto] = maisPelaQuantidade(r);
+  assert.deepEqual([m.loja, m.mais, m.igual, resto.length], ["continente", 0.5, true, 0]);
+  assert.equal(textoPorque(m, () => "Continente").replace(/\u00a0/g, " "), "No Continente pagas mais 0,50 € porque trazes mais: 600 g em vez de 400 g. Por quilo custa praticamente o mesmo (2,48 €).");
+  assert.deepEqual(maisPelaQuantidade({ metrica: "L", opcoes: [op("auchan", 3.39, 3.5), op("continente", 5.4, 4)] }), [], "se cada litro é mais caro, não é só da quantidade");
 });

@@ -60,7 +60,14 @@ export function tamanho(e, a_peso) {
 const POR_CADA = { kg: "quilo", L: "litro", dose: "dose", rolo: "rolo", un: "unidade" };
 const porCada = (v) => (v < 1 ? `${v.toLocaleString("pt-PT", { minimumFractionDigits: 2, maximumFractionDigits: 3 })} €` : euro(v));
 /** `porqueGanha` por palavras: custa mais, mas traz mais e cada litro sai mais barato. */
-export const textoPorque = (j, nome) => j.fica ? `Porquê o ${nome(j.loja)}? Na etiqueta custa ${euro(j.total)}, e no ${nome(j.outra.loja)} ${euro(j.outra.total)}, mas com o desconto deste artigo (cupão ou saldo em cartão) fica a ${euro(j.fica)}.` : `Porquê o ${nome(j.loja)}? Pagas mais ${euro(j.mais)} do que no ${nome(j.outra.loja)}, mas trazes ${numero(j.traz)} ${NOME_UNIDADE[j.metrica]} em vez de ${numero(j.outra.traz)}. Cada ${POR_CADA[j.metrica]} sai a ${porCada(j.cada)} em vez de ${porCada(j.outra.cada)}.`;
+/** "600 g", "3,5 L", "48 doses". */
+export const quanto = (v, m) => (m === "kg" && v < 1 ? `${Math.round(v * 1000)} g` : m === "L" && v < 1 ? `${Math.round(v * 100)} cl` : `${numero(v)} ${NOME_UNIDADE[m]}`);
+export function textoPorque(j, nome) {
+  if (j.fica) return `Porquê o ${nome(j.loja)}? Na etiqueta custa ${euro(j.total)}, e no ${nome(j.outra.loja)} ${euro(j.outra.total)}, mas com o desconto deste artigo (cupão ou saldo em cartão) fica a ${euro(j.fica)}.`;
+  const [traz, outra] = [quanto(j.traz, j.metrica), quanto(j.outra.traz, j.metrica)];
+  if (j.igual) return `No ${nome(j.loja)} pagas mais ${euro(j.mais)} porque trazes mais: ${traz} em vez de ${outra}. Por ${POR_CADA[j.metrica]} custa praticamente o mesmo (${porCada(j.cada)}).`;
+  return `Porquê o ${nome(j.loja)}? Pagas mais ${euro(j.mais)} do que no ${nome(j.outra.loja)}, mas trazes ${traz} em vez de ${outra}. Cada ${POR_CADA[j.metrica]} sai a ${porCada(j.cada)} em vez de ${porCada(j.outra.cada)}.`;
+}
 export const urlSegura = (u) => (/^https?:\/\//i.test(u ?? "") ? u : null);
 export const nomeCompleto = (p, variante) => (variante ? `${p.nome} (${variante})` : p.nome);
 /** O nome de um artigo com a marca, quando o nome não a diz ("Massa Esparguete · Continente"). */

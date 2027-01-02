@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { anotar, avisosDaHistoria, comHistoria, factos } from "../motor/historia.js";
+import { conteudo, embalagensNecessarias } from "../motor/ofertas.js";
 import { completarEscorrido, criarOfertas, lerConteudo } from "../motor/ofertas-lidas.js";
 import { calcularLoja, escolherVencedor } from "../motor/index.js";
 import { diferencas, fatias, aplicarOps, paraEstado } from "../app/sincronizacao.js";
@@ -119,4 +120,14 @@ test("um preço que baixou mesmo conta como promoção, com o preço que a loja 
   assert.deepEqual([de(h, "2026-12-30").preco_normal, de(h, "2026-12-30").preco_imediato], [2, 1.5]);
   assert.equal(de(h, "2027-01-20").preco_imediato, null); // já é o preço normal
   assert.equal(de(ler(["2026-12-01", 1.4], ["2026-12-20", 1.5]), "2026-12-30").preco_imediato, null);
+});
+
+test("peso escorrido: conta também nos produtos criados pela pessoa, sem marcar nada", () => {
+  const p = { id: "u1", nome: "Feijão Encarnado em Lata Pingo Doce", metrica: "kg", variantes: [] };
+  const o = { embalagem: { peso_kg: 0.42, peso_escorrido_kg: 0.26 } };
+  assert.equal(conteudo(o, "kg", p), 0.26);
+  assert.equal(embalagensNecessarias({ quantidade: 0.26, unidade: "kg" }, o, p).n, 1);
+  assert.equal(embalagensNecessarias({ quantidade: 0.42, unidade: "kg" }, o, p).n, 1, "pedir o peso da lata é pedir uma lata");
+  assert.equal(embalagensNecessarias({ quantidade: 0.84, unidade: "kg" }, o, p).n, 2);
+  assert.equal(embalagensNecessarias({ quantidade: 0.52, unidade: "kg" }, o, p).n, 2);
 });

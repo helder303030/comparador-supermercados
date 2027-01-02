@@ -229,3 +229,16 @@ export function porqueGanha({ opcoes, metrica }, k = "valor", t = "total") {
   const c = opcoes.filter((x) => x !== a && x[t] < a[t] - 0.005 && x[k] > a[k] * 1.0005).sort((x, y) => x[t] - y[t])[0];
   return c && t === "total" && a.fica < a.total - 0.005 ? { loja: a.loja, total: a.total, fica: a.fica, outra: { loja: c.loja, total: c.total } } : null;
 }
+
+/**
+ * Lojas onde a conta sobe só porque a embalagem traz mais: por kg, litro, dose… custa o mesmo (até 1% de diferença).
+ * Cebola: 400 g a 0,99 € e 600 g a 1,49 €. Não repete a que já ganha (`porqueGanha`).
+ */
+export function maisPelaQuantidade(r) {
+  const { opcoes, metrica } = r;
+  if (!metrica || opcoes.length < 2) return [];
+  const b = opcoes.reduce((x, y) => (y.total < x.total - 0.005 ? y : x));
+  const ganha = porqueGanha(r)?.loja;
+  return opcoes.filter((a) => a !== b && a.loja !== ganha && a.total > b.total + 0.005 && b.traz > 0 && a.traz > b.traz * 1.02 && a.valor <= b.valor * 1.01)
+    .map((a) => ({ igual: a.valor > b.valor * 0.99, metrica, loja: a.loja, mais: Math.round((a.total - b.total) * 100) / 100, traz: a.traz, cada: a.valor, outra: { loja: b.loja, traz: b.traz, cada: b.valor } }));
+}

@@ -102,7 +102,7 @@ export function confirmarCodigo({ codigo, artigo = {}, p = null, variante = null
       alterar((e) => {
         let alvo = produto(g("existente") || jaHa?.id, e);
         if (!alvo) {
-          const [chave, metrica] = [["doses", "dose"], ["rolos", "rolo"], ["volume_l", "L"], ["peso_kg", "kg"], ["unidades", "un"]].find(([k]) => embalagem[k] > 0) ?? ["", "kg"];
+          const [chave, metrica] = [["doses", "dose"], ["rolos", "rolo"], ["volume_l", "L"], ["peso_escorrido_kg", "kg"], ["peso_kg", "kg"], ["unidades", "un"]].find(([k]) => embalagem[k] > 0) ?? ["", "kg"];
           // O artigo da loja e os iguais das outras contam para os preços, mesmo com outro nome.
           const juntos = artigo.loja && artigo.embalagem ? [artigo, ...equivalentes(artigo, todosArtigos()).map((x) => x.artigo)].map(numeroDe) : [];
           alvo = novoProduto(e, completo, { metrica, quantidade_padrao: embalagem[chave] ?? 1, ...(juntos.length && { artigos_juntos: juntos }) });

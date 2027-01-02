@@ -20,7 +20,8 @@ export function conteudo(oferta, unidade, produto = {}) {
     const total = positivo(e[CAMPO[pack.metrica]]);
     return total && total / pack.total;
   }
-  if (unidade === "kg" && produto.usa_peso_escorrido) {
+  // O líquido nunca conta: se a embalagem diz o peso escorrido, vale esse, também nos produtos criados pela pessoa.
+  if (unidade === "kg") {
     return positivo(e.peso_escorrido_kg) ?? positivo(e.peso_kg);
   }
   return positivo(e[CAMPO[unidade]]);
@@ -52,6 +53,9 @@ export function embalagensNecessarias(item, oferta, produto) {
     const litros = conteudo(oferta, "L");
     if (litros) c = litros * produto.doses_por_litro;
   }
+  // Quem pediu 420 g de uma lata de 420 (260) g pediu uma lata, e não duas.
+  const inteira = unidade === "kg" && !produto.usa_peso_escorrido && positivo(oferta.embalagem?.peso_escorrido_kg) ? quantidade / (positivo(oferta.embalagem.peso_kg) ?? c) : null;
+  if (inteira >= 1 - EPS && Math.abs(inteira - Math.round(inteira)) < 0.01) c = quantidade / Math.round(inteira);
   if (!c) return { n: 1, estimado: true };
   const n = quantidade / c;
   return { n: oferta.a_peso ? n : Math.max(1, Math.ceil(n - EPS)), estimado: false };
