@@ -29,17 +29,40 @@ function apanhar(app) {
     linhas = Object.keys(fica).map(Number).sort((a, b) => a - b).map((n) => t[n]).filter(Boolean).slice(0, 600);
   }
   if (!lista.length && !linhas.length) { alert("Não vi produtos com preço nesta página do Continente."); return; }
-  const endereco = () => `${app}#continente=${encodeURIComponent(JSON.stringify({ v: 3, lista, texto: linhas.join("\n") }))}`;
-  // O Chrome não abre endereços com mais de 2 milhões de letras: nesse caso vão sem as imagens.
-  if (endereco().length > 1900000) lista.forEach((x) => { x[7] = ""; });
-  location.href = endereco();
+  // O Android fecha a app se o endereço for muito grande (700 produtos eram 400 mil letras): vai comprimido.
+  const json = () => JSON.stringify({ v: 4, lista, texto: linhas.join("\n") });
+  const normal = () => {
+    if (encodeURIComponent(json()).length > 200000) lista.forEach((x) => { x[7] = ""; });
+    while (encodeURIComponent(json()).length > 200000) lista.length = Math.floor(lista.length * 0.8);
+    location.href = `${app}#continente=${encodeURIComponent(json())}`;
+  };
+  if (typeof CompressionStream === "undefined") { normal(); return; }
+  new Response(new Blob([json()]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer().then((b) => {
+    let s = "";
+    new Uint8Array(b).forEach((x) => { s += String.fromCharCode(x); });
+    location.href = `${app}#continente=z${btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
+  }).catch(normal);
 }
 export const atalho = (app) => `javascript:(${apanhar.toString().replace(/^\s*\/\/.*$/gm, "").replace(/\/\*.*?\*\//g, "").replace(/\s*\n\s*/g, " ")})(${JSON.stringify(app)});void 0`.replace(/%/g, "%25");
 
+const MAXIMO = 5e6; // letras depois de descomprimido: muito acima de 1000 produtos
+async function descomprimir(t) {
+  const b = Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+  const leitor = new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate")).getReader();
+  const texto = new TextDecoder();
+  let r = "";
+  for (;;) {
+    const { done, value } = await leitor.read();
+    if (done) return r + texto.decode();
+    r += texto.decode(value, { stream: true });
+    if (r.length > MAXIMO) { leitor.cancel(); throw new Error("grande de mais"); }
+  }
+}
 /** O que veio do atalho → { artigos, texto }. Vem de fora: só passa o que tiver a forma esperada. */
-export function lerAtalho(hash) {
+export async function lerAtalho(hash) {
   let d;
-  try { d = JSON.parse(decodeURIComponent(hash.slice(MARCA.length))); } catch { return null; }
+  const dados = hash.slice(MARCA.length);
+  try { d = JSON.parse(dados.startsWith("z") ? await descomprimir(dados.slice(1)) : decodeURIComponent(dados)); } catch { return null; }
   if (!Array.isArray(d?.lista)) return null;
   const t = (x) => String(x ?? "").slice(0, 300);
   const artigos = d.lista.slice(0, 1000).filter((x) => Array.isArray(x) && /^\w{1,20}$/.test(x[0]) && x[1] && x[3] > 0 && x[3] < 10000).map(([id, nome, marca, preco, medida, por, url, imagem, categoria]) => {
@@ -50,6 +73,6 @@ export function lerAtalho(hash) {
     return { loja: "continente", id: t(id), nome: t(nome), marca: t(marca), preco: Number(preco), preco_normal: null, medida: quantidade || null, por_medida: por_kg ? null : por_medida, por_kg,
       endereco: /^https:\/\/www\.continente\.pt\/produto\/[^\s"'<>]+$/.test(url) ? url : null, imagem: /^https:\/\/www\.continente\.pt\/[^\s"'<>]+$/.test(imagem) ? imagem : null, categoria: t(categoria) || null };
   });
-  // O atalho guardado no Chrome antes de 02/01/2027 só trazia 200 de cada vez e não dizia a categoria.
-  return { artigos, antigo: d.lista.length > 0 && !(d.v >= 3), texto: String(d.texto ?? "").slice(0, 60000) };
+  // O atalho guardado no Chrome antes de 02/01/2027 só trazia 200 de cada vez; o seguinte, com muitos, fechava a app no Android.
+  return { artigos, antigo: d.lista.length > 0 && !(d.v >= 4), texto: String(d.texto ?? "").slice(0, 60000) };
 }

@@ -150,7 +150,7 @@ function receberLigacao() {
 }
 /** Preços que o atalho trouxe da página do Continente que a pessoa tinha aberta. */
 const doContinente = async (hash) => {
-  const r = lerAtalho(hash);
+  const r = await lerAtalho(hash);
   // A app acabou de abrir: espera um pouco pelos outros telemóveis e pelos produtos novos do catálogo, senão não os reconhecia.
   for (let i = 0; r && i < 32 && !emDia() && ["a_abrir", "a_ligar", "ligado"].includes(nuvem.fase); i++) { if (i === 2) toast("A ler os preços…"); await new Promise((f) => setTimeout(f, 250)); }
   if (emDia()) atualizarCatalogo();
