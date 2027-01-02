@@ -74,4 +74,8 @@ await abre();await w(400);await p.click('dialog [data-rever]');await w(700);cons
 ok(await vz.locator('input').isChecked()&&await vz.locator('[data-retirar]').isHidden(),'já guardado, com visto livre');await vz.locator('input').uncheck();ok(await vz.locator('[data-retirar]').isVisible(),'avisa que sai da app');
 ok((await CF()).length===7,'só sai ao guardar');await p.locator('dialog [type=submit]').click();await w(1200);ok((await CF()).join()===antes.filter(x=>!/Farfalle/.test(x)).join(),'saiu só esse');
 await abre();await w(400);await p.click('dialog [data-rever]');await w(700);await p.locator('dialog .visto').filter({hasText:'Farfalle'}).locator('input').check();await p.locator('dialog [type=submit]').click();await w(1200);ok((await CF()).join()===antes.join(),'volta a entrar');
+
+// se o Continente não der as imagens, vê-se a de outra loja e nunca um quadrado partido
+await p.route(/salesforce/,r=>r.abort());await p.evaluate(()=>document.querySelectorAll('dialog').forEach(d=>d.close()));await abre();await w(400);await p.click('dialog [data-rever]');await w(1200);
+const pt=await p.locator('dialog .visto img').evaluateAll(l=>l.map(x=>[x.naturalWidth,/salesforce/.test(x.src)]));ok(pt.length>0&&pt.every(x=>x[0]>0&&!x[1]),'sem imagens partidas ('+pt.length+')');
 await b.close();s.close()})().catch(e=>{console.log('PAROU',e.message.slice(0,300));process.exit(1)});

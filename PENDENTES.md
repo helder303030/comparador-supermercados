@@ -124,6 +124,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Continente: o visto pode tirar-se também aos já guardados (02/01/2027)
 - [x] Ensaios da app guardados no projeto, para se poderem repetir todos (02/01/2027)
 - [x] Continente: pedir a lista toda outra vez (02/01/2027)
+- [ ] As imagens do Continente não abrem no telemóvel: à espera de o utilizador abrir dois endereços para se saber porquê
 - [x] Imagens do Continente pelo ChatGPT (02/01/2027)
 - [x] Preços do Continente: voltar à última resposta, imagem do produto e ligação para o ver no site (02/01/2027)
 - [x] Pedido ao ChatGPT com nomes mais claros, tamanho e "não há" (02/01/2027)

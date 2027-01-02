@@ -8,6 +8,7 @@ import { chaveProduto, eProprio, escolherVencedor, ofertasPorNome, precoDe } fro
 import { diferencas } from "../../motor/mesmo-artigo.js";
 import { semPreferencia } from "../../motor/escolhas.js";
 import { favoritos } from "../listas.js";
+import { vigiarImagens } from "../imagem.js";
 import { imagemDoSite, imagemSegura, ofertasDoProduto } from "../precos.js";
 import { atalho } from "../atalho-continente.js";
 import { afinidade } from "../leitura.js";
@@ -103,6 +104,7 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
         <label class="campo"><span>Ou cola aqui o texto</span><textarea name="texto" rows="3"></textarea></label></details>`}
       <div data-lidos aria-live="polite"></div>`,
     aoAbrir: (form, { erro, fechar }) => {
+      vigiarImagens(form);
       form.querySelector("[data-seguinte]")?.addEventListener("click", () => { fechar(); seguinte(); });
       form.addEventListener("change", (e) => {
         if (e.target.dataset.guardado != null) e.target.closest(".visto").querySelector("[data-retirar]").hidden = e.target.checked;
@@ -123,8 +125,11 @@ export function colarContinente(faltam = [], aoGuardar = () => {}, recebido = nu
         const naLista = (o) => estado.lista.some((i) => i.produto_id === o.produto_id && (i.variante ?? null) === o.variante);
         ofertas.sort((a, b) => eAlvo(b) - eAlvo(a) || naLista(b) - naLista(a));
         // O ChatGPT não manda imagens: mostra-se a do teu produto, vista noutra loja.
-        const minha = (o, p, item) => (!imagemSegura(o.imagem) && recebido?.pedidos ? mini({ imagem: imagemDoSite(p, item) }) : mini(o));
-        const mini = (x) => (imagemSegura(x.imagem) ? html`<img class="mini" src="${x.imagem}" alt="" referrerpolicy="no-referrer">` : "");
+        const minha = (o, p, item) => {
+          const outra = recebido?.pedidos ? imagemSegura(ofertasDoProduto(p.id).find((x) => x.loja !== "continente" && x.imagem && (x.variante ?? null) === (o.variante ?? null))?.imagem) ?? imagemDoSite(p, item) : null;
+          return imagemSegura(o.imagem) ? mini(o, outra) : mini({ imagem: outra });
+        };
+        const mini = (x, outra) => (imagemSegura(x.imagem) ? html`<img class="mini" src="${x.imagem}" ${outra ? html`data-outra="${outra}"` : ""} alt="" referrerpolicy="no-referrer">` : "");
         form.querySelector("[data-lidos]").innerHTML = html`${artigos.length ? html`<p class="nota">Li ${artigos.length} ${artigos.length === 1 ? "produto" : "produtos"} e reconheci ${lidos.length - lidos.filter((x) => !x.ofertas.length).length}. Tira o visto aos que não estiverem certos.</p>${faltaAlvo ? html`<p class="alerta">${porDizer.length ? html`Não reconheci <b>${alvo.nome}</b>. Se estiver em baixo, diz que é ele.` : html`<b>${alvo.nome}</b> não está nesta página.`}</p>` : ""}` : html`<p class="alerta">${recebido?.pedidos ? "Não encontrei preços no que copiaste. Copia a resposta toda do ChatGPT e tenta outra vez." : "Não encontrei produtos com preço. Experimenta numa pesquisa ou num corredor do Continente."}</p>`}
           ${recebido?.notas ?? ""}
           ${recebido?.pedidos ? html`<p class="nota">O ChatGPT pode enganar-se: compara um ou dois com o site.${ofertas.every((o) => imagemSegura(o.imagem)) ? "" : " Enquanto não trouxeres as imagens do Continente, vês a do teu produto noutra loja."}</p>` : ""}

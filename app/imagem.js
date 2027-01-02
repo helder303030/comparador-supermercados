@@ -24,9 +24,12 @@ export function imagem(p, item) {
 }
 /** Marca uma imagem de um site com o desenho a mostrar se ela não abrir. */
 export const chaveOrigem = (desenho) => html`data-desenho="${desenho}"`;
-/** Sem internet, ou se a loja retirar a imagem, volta ao desenho. */
+/** Sem internet, ou se a loja não der a imagem, mostra a do produto noutra loja (`data-outra`) ou o desenho: nunca um quadrado partido. */
 export const vigiarImagens = (raiz) => raiz.addEventListener("error", (e) => {
-  if (e.target.dataset?.desenho) e.target.replaceWith(e.target.dataset.desenho);
+  const { outra, desenho } = e.target.dataset ?? {};
+  if (e.target.tagName !== "IMG") return;
+  if (outra && outra !== e.target.src) { delete e.target.dataset.outra; e.target.src = outra; return; }
+  if (desenho) e.target.replaceWith(desenho); else if (e.target.classList.contains("mini")) e.target.remove();
 }, true);
 
 /** Reduz a fotografia (240 px, cerca de 10 KB) para caber na sincronização e no telemóvel. */
