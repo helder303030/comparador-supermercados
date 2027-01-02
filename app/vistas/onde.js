@@ -1,5 +1,5 @@
 // Onde (loja e marca) e quando (à espera de promoção) se compra cada produto.
-import { html, euro, numero, dataPt, hoje, nomeCompleto, nomeUnidade } from "../util.js";
+import { html, descricao, euro, numero, dataPt, hoje, nomeCompleto, nomeUnidade } from "../util.js";
 import { estado, alterar, loja, produto, novoItem, chaveItem } from "../estado.js";
 import { abrirDialogo, campo, escolha, visto, valorNumero, toast } from "../dialogos.js";
 import { imagem, reduzirFoto } from "../imagem.js";
@@ -39,7 +39,7 @@ function formOnde(p) {
     const { so_lojas, so_marca } = ler(f);
     const item = { ...semCompra(itens[0] ?? novoItem(p)), so_lojas, so_marca };
     const a = artigoEscolhido(p, item);
-    return html`<div class="topo-espera">${imagem({ ...p, foto }, item)}<div>${a ? html`<b>${a.nome || a.marca || p.nome}</b><small>${loja(a.loja).nome} · ${euro(a.preco_imediato ?? a.preco_normal)}</small>`
+    return html`<div class="topo-espera">${imagem({ ...p, foto }, item)}<div>${a ? html`<b>${descricao(a) || p.nome}</b><small>${loja(a.loja).nome} · ${euro(a.preco_imediato ?? a.preco_normal)}</small>`
       : a === null ? html`<b>Ainda não conheço este artigo</b><small>${so_lojas.length === 1 && so_lojas[0] === "continente" ? "Procura-o no Continente e usa “Trazer preços do Continente”: vem o preço e a imagem." : "Não encontrei nenhum desta marca nos preços lidos."}</small>`
         : html`<small>A app escolhe o mais barato.</small>`}
       ${foto ? html`<small>Imagem escolhida por ti.</small>` : ""}</div></div>
@@ -107,7 +107,7 @@ function textoPromocao({ loja: l, oferta: o }) {
   const q = o.promocao_quantidade;
   return html`<b>${euro(agora)}</b>${desce ? html` em vez de ${euro(o.preco_normal)} (menos ${Math.round((1 - agora / o.preco_normal) * 100)}%)` : ""}
     ${q ? (q.tipo === "leve_pague" ? ` · Leve ${q.leve} Pague ${q.pague}` : ` · ${q.n}.ª unidade -${numero(q.desconto_pct)}%`) : ""}${o.retorno_cartao ? ` · ${euro(o.retorno_cartao)} em cartão` : ""}
-    <small>${loja(l).nome} · ${o.nome || o.marca || "sem marca"}</small>`;
+    <small>${loja(l).nome} · ${descricao(o) || "sem marca"}</small>`;
 }
 
 function cartaoEspera(p, { promocoes: ps, mais_barato: mb }) {

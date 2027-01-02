@@ -1,5 +1,5 @@
 import { linhaNaHora, naHoraLigado } from "../na-hora.js";
-import { html, euro, numero, nomeCompleto, dataPt, dataHora, urlSegura } from "../util.js";
+import { html, descricao, euro, numero, nomeCompleto, dataPt, dataHora, urlSegura } from "../util.js";
 import { estado, alterar, loja, produto } from "../estado.js";
 import { calculo } from "../calculo.js";
 import { lidos, ofertaPorId } from "../precos.js";
@@ -66,7 +66,7 @@ function lidosEm() {
 }
 const artigo = (x) => {
   const o = ofertaPorId(x.oferta_id);
-  const nome = `${x.nome || x.marca || ""}${o && !o.automatico ? `${x.nome || x.marca ? ", " : ""}preço de ${dataPt(o.data)}` : ""}`;
+  const nome = `${descricao(x)}${o && !o.automatico ? `${x.nome || x.marca ? ", " : ""}preço de ${dataPt(o.data)}` : ""}`;
   return !nome ? "" : urlSegura(o?.url) ? html`<a href="${o.url}" target="_blank" rel="noopener noreferrer">${nome}</a> · ` : `${nome} · `;
 };
 

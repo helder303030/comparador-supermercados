@@ -59,6 +59,8 @@ export function tamanho(e, a_peso) {
 }
 export const urlSegura = (u) => (/^https?:\/\//i.test(u ?? "") ? u : null);
 export const nomeCompleto = (p, variante) => (variante ? `${p.nome} (${variante})` : p.nome);
+/** O nome de um artigo com a marca, quando o nome não a diz ("Massa Esparguete · Continente"). */
+export const descricao = (o) => [o.nome, o.marca && !semAcentos(o.nome ?? "").includes(semAcentos(o.marca)) ? o.marca : ""].filter(Boolean).join(" · ");
 export const NOME_UNIDADE = { kg: "kg", L: "L", dose: "doses", rolo: "rolos", un: "un", emb: "embalagens" };
 /** Nome da unidade para mostrar: "L", "embalagens", "packs de 6 × 1 L", "packs de 12". */
 export function nomeUnidade(u, n = 2) {
