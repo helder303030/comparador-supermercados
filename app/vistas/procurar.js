@@ -13,7 +13,7 @@ let falhou = false;
 /** Artigos lidos dos sites e os preços escritos à mão pela pessoa. */
 function todos() {
   const nomes = new Map(estado.db.produtos.map((p) => [p.id, p.nome]));
-  const aMao = estado.db.ofertas.filter((o) => !lidos.lojas[o.loja]?.lido).map((o) => ({ ...o, nome: `${nomes.get(o.produto_id) ?? ""} ${o.variante ?? ""}`.trim(), a_mao: true }));
+  const aMao = estado.db.ofertas.filter((o) => !lidos.lojas[o.loja]?.lido).map((o) => ({ ...o, nome: o.nome || `${nomes.get(o.produto_id) ?? ""} ${o.variante ?? ""}`.trim(), a_mao: true }));
   return [...todosArtigos(), ...aMao];
 }
 const unitario = (v, m) => `${v < 0.2 ? numero(v) : euro(v).replace(/\s?€/, "")} €/${POR[m]}`;

@@ -1,8 +1,8 @@
 // Em casa, quando um produto está a acabar: ler o código de barras e pô-lo na lista ou à espera de promoção.
-import { html, emGrande, euro, hoje, nomeCompleto, NOME_UNIDADE, nomeUnidade, numero, semAcentos, tamanho } from "../util.js";
+import { html, dataPt, descricao, emGrande, euro, hoje, nomeCompleto, NOME_UNIDADE, nomeUnidade, numero, semAcentos, tamanho } from "../util.js";
 import { estado, alterar, categorias, chaveItem, loja, novoItem, produto } from "../estado.js";
 import { abrirDialogo, campo, escolha, visto, valorNumero, toast } from "../dialogos.js";
-import { artigoDoCodigo, nomeDoCodigo, marcaPropriaDoCodigo, carregarArtigos, carregarNomes, todosArtigos, unidades } from "../precos.js";
+import { artigoDoCodigo, artigosDoContinente, nomeDoCodigo, marcaPropriaDoCodigo, carregarArtigos, carregarNomes, todosArtigos, unidades } from "../precos.js";
 import { vigiarImagens } from "../imagem.js";
 import { adivinharProduto, encurtarAte, lerTamanho, nomeCurto } from "../leitura.js";
 import { favoritoNoLugar } from "../listas.js";
@@ -294,10 +294,10 @@ export function filtrarComLojas(raiz, ui) {
     const t = ui.pesquisa.trim();
     caixa.hidden = t.length < 2;
     if (caixa.hidden) return;
-    encontrados = sugerir(todosArtigos(), t, 12);
+    encontrados = sugerir([...artigosDoContinente(), ...todosArtigos()], t, 12);
     caixa.innerHTML = html`<h3>Nas lojas</h3>${encontrados.length ? html`<p class="nota">Toca num para o juntares à lista.</p>
-      <ul class="ladrilhos">${encontrados.map((a, i) => html`<li><button type="button" class="ladrilho sugestao" data-acao="juntar-da-loja" data-i="${i}">${foto(a)}<span class="nome">${a.nome}</span>
-        <small>${tamanho(a.embalagem, a.a_peso)}</small><small class="loja ${a.loja}">${loja(a.loja).nome}</small><b>${euro(a.preco_imediato ?? a.preco_normal)}${a.a_peso ? "/kg" : ""}</b></button></li>`)}</ul>`
+      <ul class="ladrilhos">${encontrados.map((a, i) => html`<li><button type="button" class="ladrilho sugestao" data-acao="juntar-da-loja" data-i="${i}">${foto(a)}<span class="nome">${a.guardado ? descricao(a) : a.nome}</span>
+        <small>${tamanho(a.embalagem, a.a_peso)}${a.guardado && a.data !== hoje() ? ` · preço de ${dataPt(a.data)}` : ""}</small><small class="loja ${a.loja}">${loja(a.loja).nome}</small><b>${euro(a.preco_imediato ?? a.preco_normal)}${a.a_peso ? "/kg" : ""}</b></button></li>`)}</ul>`
       : html`<p class="nota">${aCarregar ? "A procurar nas lojas…" : todosArtigos().length ? "Também não encontrei nas lojas. Experimenta uma palavra mais simples." : "Não consegui ir buscar os artigos das lojas. Confirma a internet."}</p>`}`;
   };
   const procurar = () => {
@@ -312,5 +312,5 @@ export function filtrarComLojas(raiz, ui) {
 export const acoes = {
   "codigo-lista": () => ler(),
   "codigo-catalogo": () => ler(true),
-  "juntar-da-loja": (el) => { const a = encontrados[el.dataset.i]; if (a) comArtigo(null, a); },
+  "juntar-da-loja": (el) => { const a = encontrados[el.dataset.i]; if (a?.guardado) formJuntar({ codigo: null, p: produto(a.produto_id), variante: a.variante ?? null }); else if (a) comArtigo(null, a); },
 };

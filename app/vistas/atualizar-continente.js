@@ -54,9 +54,9 @@ function juntarImagens(texto) {
 }
 export const haResposta = () => !!ultima();
 /** Primeiro os que ainda não se abriram hoje. */
-function fila() {
+function fila(todos = false) {
   const vistos = abertos();
-  return porAtualizar(estado, "continente", hoje()).map((x) => ({ ...x, igual: igualNoContinente(x.produto, x.item), nao_ha: naoHa().includes(chaveItem(x.item)), k: chaveItem(x.item), nome: nomeCompleto(x.produto, x.item.variante) }))
+  return porAtualizar(estado, "continente", hoje(), { todos }).map((x) => ({ ...x, igual: igualNoContinente(x.produto, x.item), nao_ha: naoHa().includes(chaveItem(x.item)), k: chaveItem(x.item), nome: nomeCompleto(x.produto, x.item.variante) }))
     .map((x) => ({ ...x, visto: vistos.indexOf(x.k) })).sort((a, b) => a.visto - b.visto);
 }
 /** Os que vale a pena pedir agora. */
@@ -75,9 +75,13 @@ const PEDIDO = "continente-pedido";
 function pedidos() {
   try { const x = JSON.parse(localStorage.getItem(PEDIDO)); return x?.dia === hoje() && Array.isArray(x.itens) ? x.itens : []; } catch { return []; }
 }
+function pedidoDeTodos() {
+  try { return pedidos().length > 0 && !!JSON.parse(localStorage.getItem(PEDIDO)).todos; } catch { return false; }
+}
 
 export function atualizarContinente(aoMudar = () => {}) {
   let primeiro = null;
+  let todos = pedidoDeTodos(); // um pedido da lista toda que ainda espera pela resposta
   abrirDialogo({
     titulo: "Atualizar Continente",
     corpo: html`<div data-ia></div>
@@ -105,11 +109,11 @@ export function atualizarContinente(aoMudar = () => {}) {
         if (ultima()) receber(ultima().texto, ultima().quem); else mostrar();
       };
       const copiar = async () => {
-        const f = fila();
-        const itens = (porPedir(f).length ? porPedir(f) : f).slice(0, POR_PEDIDO);
+        const f = fila(todos);
+        const itens = (!todos && porPedir(f).length ? porPedir(f) : f).slice(0, POR_PEDIDO);
         const texto = escreverPedido(itens.map((x) => ({ ...x, certo: artigoCerto(x.produto, x.item), tipo: TIPO[tamanhoDoItem(x.item, x.produto)] })));
         try { await navigator.clipboard.writeText(texto); } catch { return d.erro("O telemóvel não deixou copiar o pedido."); }
-        try { localStorage.setItem(PEDIDO, JSON.stringify({ dia: hoje(), itens: itens.map((x) => ({ produto_id: x.produto.id, variante: x.item.variante ?? null })) })); } catch { /* reconhece-se pelo nome */ }
+        try { localStorage.setItem(PEDIDO, JSON.stringify({ dia: hoje(), todos, itens: itens.map((x) => ({ produto_id: x.produto.id, variante: x.item.variante ?? null })) })); } catch { /* reconhece-se pelo nome */ }
         itens.forEach((x) => marcar(x.k));
         toast("Pedido copiado. Agora abre o ChatGPT");
         form.querySelector("[data-copiar]").classList.remove("principal");
@@ -126,11 +130,13 @@ export function atualizarContinente(aoMudar = () => {}) {
         caixa.focus();
       };
       const mostrar = () => {
-        const f = fila();
+        const f = fila(todos);
+        const inteira = todos ? 0 : fila(true).length;
+        const pedirTodos = inteira > f.length ? html`<button type="button" class="btn largo" data-todos>↻ Pedir a lista toda outra vez (${inteira})</button>` : "";
         const [x, ...resto] = f;
         primeiro = x;
-        const pedir = porPedir(f);
-        const sem = f.filter((y) => y.nao_ha);
+        const pedir = todos ? f : porPedir(f);
+        const sem = todos ? [] : f.filter((y) => y.nao_ha);
         const n = Math.min(pedir.length || f.length, POR_PEDIDO);
         const pedido = pedidos().length > 0;
         form.querySelector("[data-um]").hidden = !x;
@@ -138,10 +144,11 @@ export function atualizarContinente(aoMudar = () => {}) {
         const verImagens = fotos ? html`<details><summary>Trazer as imagens do Continente</summary><p class="nota">Depois dos preços: copia esta mensagem, cola-a na <b>mesma conversa</b> do ChatGPT e envia. Copia a resposta e toca em “Colar imagens”. Só é preciso uma vez por artigo.</p>
           <button type="button" class="btn largo" data-imagens>Copiar mensagem das imagens</button><button type="button" class="btn largo" data-colar-resposta>Colar imagens</button></details>` : "";
         const caixaTexto = html`<label class="campo" data-caixa hidden><span>Cola aqui o texto</span><textarea name="resposta" rows="4"></textarea></label>`;
-        form.querySelector("[data-ia]").innerHTML = !x ? html`<p><b>✓ Está tudo atualizado.</b></p><p class="nota">Os artigos da tua lista já têm preço de hoje no Continente.</p>${ultima() ? html`<button type="button" class="btn largo" data-rever>↩ Ver outra vez a última resposta</button>` : ""}${verImagens}${caixaTexto}`
-          : html`<p class="nota">${!pedir.length ? "Está tudo pedido." : pedir.length === 1 ? "Falta 1 artigo da tua lista." : `Faltam ${pedir.length} artigos da tua lista.`}${sem.length ? ` Não há no Continente: ${sem.map((y) => y.nome).join(", ")}.` : ""}${pedir.length > n ? ` Vão ${n} de cada vez.` : ""}</p>
+        form.querySelector("[data-ia]").innerHTML = !x ? html`<p><b>✓ Está tudo atualizado.</b></p><p class="nota">Os artigos da tua lista já têm preço de hoje no Continente.</p>${pedirTodos}${ultima() ? html`<button type="button" class="btn largo" data-rever>↩ Ver outra vez a última resposta</button>` : ""}${verImagens}${caixaTexto}`
+          : html`<p class="nota">${todos ? `A lista toda: ${f.length === 1 ? "1 artigo" : `${f.length} artigos`}, também os que já têm preço de hoje.` : !pedir.length ? "Está tudo pedido." : pedir.length === 1 ? "Falta 1 artigo da tua lista." : `Faltam ${pedir.length} artigos da tua lista.`}${sem.length ? ` Não há no Continente: ${sem.map((y) => y.nome).join(", ")}.` : ""}${pedir.length > n ? ` Vão ${n} de cada vez.` : ""}</p>
           <h3>Todos de uma vez, com o ChatGPT</h3>
           <button type="button" class="btn largo ${pedido || !pedir.length ? "" : "principal"}" data-copiar>${pedir.length ? "1. Copiar pedido" : "Perguntar outra vez"} (${n})</button>
+          ${pedirTodos}
           <a class="btn largo" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">2. Abrir o ChatGPT</a>
           <p class="nota">Escreve <b>@</b>, escolhe <b>Continente</b>, cola o pedido e envia. Quando responder, copia a resposta e volta aqui.</p>
           <button type="button" class="btn largo ${pedido ? "principal" : ""}" data-colar-resposta>3. Colar resposta</button>
@@ -160,6 +167,7 @@ export function atualizarContinente(aoMudar = () => {}) {
       form.addEventListener("click", (ev) => {
         const a = ev.target.closest("[data-abrir]");
         if (a) marcar(a.dataset.abrir);
+        if (ev.target.closest("[data-todos]")) { todos = true; try { localStorage.removeItem(PEDIDO); } catch { /* nada */ } mostrar(); }
         if (ev.target.closest("[data-copiar]")) copiar();
         if (ev.target.closest("[data-insistir]")) navigator.clipboard.writeText(PEDIDO_INCOMPLETO).then(() => toast("Mensagem copiada. Cola-a na mesma conversa"), () => d.erro("O telemóvel não deixou copiar a mensagem."));
         if (ev.target.closest("[data-imagens]")) navigator.clipboard.writeText(PEDIDO_IMAGENS).then(() => toast("Mensagem copiada. Cola-a na mesma conversa"), () => d.erro("O telemóvel não deixou copiar a mensagem."));

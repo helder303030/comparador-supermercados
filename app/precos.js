@@ -1,7 +1,7 @@
 // Preços lidos dos sites várias vezes por dia (ramo "precos" do repositório). São só preços de prateleira:
 // ficam neste aparelho e não entram na sincronização nem nos backups.
 import { estado, recalcular } from "./estado.js";
-import { hoje } from "./util.js";
+import { hoje, semAcentos } from "./util.js";
 import { eIlha, naRegiao, artigosDoCodigo, completarEscorrido, lojaDaMarcaPropria, chaveArtigo, comPrecoVisto, eProprio, escolherVencedor, juntarPrecos, lojasDoItem, marcaDoItem, marcaServe, ofertasDaMarca, completarJuntos, ofertasPorNome, packsDe, podeNaLoja, prepararNomes, tamanhoDoItem, unidadeValida } from "../motor/index.js";
 import { lerOpenFoodFacts } from "./leitura.js";
 
@@ -313,7 +313,17 @@ function artigoMostrado(p, item) {
       for (const k of [`${o.produto_id}|${o.variante ?? ""}`, o.produto_id]) if (!memoria.imagens.mapa.has(k)) memoria.imagens.mapa.set(k, o);
     }
   }
-  return memoria.imagens.mapa.get(`${p.id}|${item?.variante ?? p.variante_padrao ?? ""}`) ?? memoria.imagens.mapa.get(p.id) ?? null;
+  return memoria.imagens.mapa.get(`${p.id}|${item?.variante ?? p.variante_padrao ?? ""}`) ?? memoria.imagens.mapa.get(p.id)
+    ?? ofertasDoProduto(p.id).find((o) => o.imagem && (o.variante ?? null) === (item?.variante ?? p.variante_padrao ?? null)) ?? null; // só há a do Continente
+}
+/** Artigos do Continente que a pessoa já trouxe, para aparecerem também nas pesquisas. */
+export function artigosDoContinente() {
+  const feitos = new Map();
+  for (const o of estado.db.ofertas) if (o.loja === "continente" && o.nome && estado.db.produtos.some((p) => p.id === o.produto_id)) {
+    const k = semAcentos(`${o.nome}|${o.marca ?? ""}|${JSON.stringify(o.embalagem ?? {})}`);
+    if (!(feitos.get(k)?.data >= o.data)) feitos.set(k, { ...o, guardado: true });
+  }
+  return [...feitos.values()];
 }
 export const imagemDoSite = (p, item) => imagemSegura(artigoMostrado(p, item)?.imagem);
 /**
