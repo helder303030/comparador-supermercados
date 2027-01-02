@@ -300,6 +300,7 @@ export function alvoDoCupao(texto, artigos) {
 
 // Preenchimento automático ao criar um produto: [palavras, corredor, unidade, quantidade, peso escorrido].
 const PALPITES = [
+  [/^massa de (pimentao|alho)/, "mercearia", "kg", 0.2], [/^miudos/, "talho-peixaria", "kg", 0.5], [/^canelone|^folhados? salgad|^massas? pronta|^refeic.*pronta/, "congelados", "kg", 0.4],
   [/^pota em cald|^cogumelos em lata/, "mercearia", "kg", 0.3, true], [/^salteado/, "congelados", "kg", 0.4],
   [/^(espetada|almondega|pato|figado|cacao|choco|pota|sapateira)s?\b/, "talho-peixaria", "kg", 0.5], [/^pessego|^nectarina|^salada embalada|^ervas/, "fruta-legumes", "kg", 0.5],
   [/^sidra|^sangria/, "bebidas", "L", 1], [/^bebidas? vegeta/, "laticinios-ovos", "L", 1], [/^pudim(?! em po)|^mousse/, "laticinios-ovos", "kg", 0.4], [/^gelatina|^pure/, "mercearia", "kg", 0.4],

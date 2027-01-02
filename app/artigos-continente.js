@@ -129,12 +129,21 @@ const REVER = {
   10: ["fiambre", "fiambre-de-peru", "cubos-de-fiambre", "chourico", "chouricao", "presunto", "mortadela", "salame", "paio", "mini-pizzas", "pizza-de-fiambre-e-cogumelos", "pizza-de-queijo", "pizza-de-pepperoni"],
   11: [...Object.keys(MAIS), "massa", "pao-rustico", "pao-de-forma-brioche", "noodles-de-galinha"],
   12: ["pasta-dentes"],
+  13: [...Object.keys(MAIS), "massa", "ovos", "carne-picada", "salsicha-fresca", "vitelao-pa-e-acem", "noodles-de-galinha", "queijo-curado", "queijo-cabra", "queijo-azul", "queijo-ralado"],
 };
 /** O catálogo tem de já ter os produtos novos. */
-const CATALOGO = 11;
+const CATALOGO = 12;
 /** Ligações erradas que a app fez (página de massa, 02/01/2027): saem do produto, e o artigo fica na mesma nos do Continente. */
-const ERRADAS = [["pasta-dentes", /^(massa|quadradinhos|pasta (al|do dia)\b)/], ["massa", /bolonhesa|curgete|parmesana|com molho|folhad|quebrad|tenra|pizza/], ["pao-rustico", /brioche/]];
-export const ligacaoErrada = (o) => o.id.startsWith("auto-continente-") && ERRADAS.some(([id, r]) => o.produto_id === id && r.test(semAcentos(o.nome ?? "")));
+const ERRADAS = [["pasta-dentes", /^(massa|quadradinhos|pasta (al|do dia)\b|noodles|sandes|wrap)|\bpot\b/], ["massa", /bolonhesa|curgete|parmesana|com molho|folhad|quebrad|tenra|pizza|polir|limpeza|tinta de choco/], ["pao-rustico", /brioche/],
+  // Da lista que o utilizador copiou em 02/01/2027.
+  ["massa-fresca", /confia|bolonhesa|iglo/], ["pescada", /^massa/], ["arroz-integral", /^massa/], ["noodles", /arroz integral/], ["cha", /novilho/], ["bolachas-marinheiras", /queijo/], ["bombons", /bovino/],
+  ["peixe-panado", /porco/], ["batatas", /gratin/], ["kefir", /queijo/], ["claras", /proteina|zumub/], ["polpa-de-tomate-com-cebola-e-alho", /bolacha/], ["molho-pesto", /^pasta/], ["nachos", /pickers/],
+  ["nuggets-de-frango", /pickers/], ["costeletas-de-porco", /peru/], ["empadas", /empadao/], ["rolinhos-primavera", /folhado/], ["quinoa", /massa/], ["baguete", /rabanada/], ["aperitivos", /burgo de arias/], ["picanha", /borrego/],
+  ["queijo-creme", /fundid|cottage|boursin|camembert|ovelha|de mistura|kefir/], ["queijo-curado", /para barrar/], ["queijo-brie", /fundid/], ["queijo-fresco", /boursin/], ["queijo-flamengo-inteiro", /fundid/],
+  ["queijo-fundido", /pickers|^queijo fresco/], ["queijo-pedaco", /babybel/], ["queijo-cabra", /creme de chevre/]];
+/** `setor`: a secção de onde o artigo veio, para não deixar hambúrgueres frescos nos congelados. */
+export const ligacaoErrada = (o, setor) => o.id.startsWith("auto-continente-") && (ERRADAS.some(([id, r]) => o.produto_id === id && r.test(semAcentos(o.nome ?? "")))
+  || (o.produto_id === "hamburgueres-congelados" && !!setor && setor !== "congelados" && !/congel|iglo/i.test(o.nome ?? "")));
 /** Os que já cá estavam só pelo nome passam a contar no seu produto, sem a pessoa ter de os trazer outra vez. Uma só vez. */
 export async function reverArtigos() {
   await abrir();
@@ -144,9 +153,10 @@ export async function reverArtigos() {
   if (!mapa.size || !faltam.length || (d.catalogo_versao ?? 1) < CATALOGO) return;
   const ja = new Set(estado.db.ofertas.map((o) => o.id));
   const novas = ofertasRevistas(artigosDoAtalho(), faltam, new Map(estado.db.produtos.map((p) => [p.id, p]))).filter((o) => !ja.has(o.id));
-  const erradas = estado.db.ofertas.some(ligacaoErrada);
+  const errada = (o) => ligacaoErrada(o, mapa.get(/^auto-continente-(\d+)-/.exec(o.id)?.[1])?.[8]);
+  const erradas = estado.db.ofertas.some(errada);
   alterar((e) => {
-    if (erradas) e.db.ofertas = e.db.ofertas.filter((o) => !ligacaoErrada(o));
+    if (erradas) e.db.ofertas = e.db.ofertas.filter((o) => !errada(o));
     novas.forEach((o) => gravarOferta(e, o, { soSeMudou: true }));
     e.db.definicoes.continente_revisto = ultima;
   });

@@ -39,5 +39,7 @@ export function setorDe({ nome, categoria, por_medida, por_kg }, produtos = new 
   if (d) return d;
   return DO_PRODUTO[produtos.get(reconhecerNome(nome)[0]?.produto_id)?.categoria] ?? "outros";
 }
+// Estes o site arruma-os nos snacks ou nas refeições, e são mesmo isto.
+const DE_TODO_O_LADO = new Set(["tabua-de-queijos", "queijo-snack", "ovos-cozidos", "omeletes-e-tortilhas"]);
 /** Um produto de leite, queijo ou ovos não pode vir de outra categoria ("batata frita de queijo"). */
-export const combina = (setor, produto) => !["animais", "casa"].includes(setor) && !(produto?.categoria === "laticinios-ovos" && ["snacks", "refeicoes", "padaria", "bebidas", "mercearia", "higiene", "limpeza"].includes(setor));
+export const combina = (setor, produto) => !["animais", "casa"].includes(setor) && !(produto?.categoria === "laticinios-ovos" && !DE_TODO_O_LADO.has(produto.id) && ["snacks", "refeicoes", "padaria", "bebidas", "mercearia", "higiene", "limpeza"].includes(setor));

@@ -130,5 +130,6 @@ Se o site publicar códigos de barras, os ficheiros `ean/` só têm hoje o Aucha
 - **O mesmo produto com outro nome** (02/01/2027): "Cebola aos Cubos", "Cebola Picada": antes de dizer que a loja não tem, procurar pelos nomes das outras.
 - **Peso escorrido** (02/01/2027): "420 g (260 g escorrido)" conta sempre 260 g, em todos os produtos, mesmo sem marcar "Usar peso escorrido".
 - **Uma categoria inteira** (02/01/2027, queijos): passar todos os nomes da categoria pelo `reconhecerNome` e ver os que não encaixam em nenhum produto; os tipos correntes que faltem entram no catálogo (`novidades`) e nas regras.
+- **Palavras dentro de palavras** (02/01/2027): "cao" também está em "seleção", "produção" e "proteção", e "porco" em "porções"; nas regras, palavras curtas levam sempre limites (`(^|-)cao(-|$)`). Depois de mudar regras, comparar o antes e o depois com todos os nomes das lojas, para nada se perder.
 - **Pesquisa que traz de tudo** (02/01/2027): usar a categoria que o site dá a cada artigo (`motor/setores.js`), e nunca só a palavra procurada.
 - **Palavras que enganam** (02/01/2027, massas): "massa folhada", "pasta do dia" e "massa à bolonhesa" não são massa nem pasta de dentes; biológico, integral e sem glúten são produtos à parte. Correr os nomes verdadeiros da loja por `reconhecerNome` e ver os que caem em dois produtos.
