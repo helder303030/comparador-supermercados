@@ -3,7 +3,7 @@
 // Firestore, em poucos blocos. O índice diz que blocos mudaram, para se lerem só esses.
 import { MAIS } from "../motor/regras-mais.js";
 import { alterar, estado, gravarOferta, recalcular } from "./estado.js";
-import { hoje } from "./util.js";
+import { hoje, semAcentos } from "./util.js";
 import { criarArtigo, ofertasRevistas } from "../motor/ofertas-lidas.js";
 
 const CACHE = "precos-lidos";
@@ -128,17 +128,25 @@ const REVER = {
   9: ["pao-forma", "pao-rustico", "pao-de-cereais", "pao-integral", "pao-de-centeio", "pao-de-hamburguer", "pao-de-cachorro", "pao-de-leite", "broa-de-milho"],
   10: ["fiambre", "fiambre-de-peru", "cubos-de-fiambre", "chourico", "chouricao", "presunto", "mortadela", "salame", "paio", "mini-pizzas", "pizza-de-fiambre-e-cogumelos", "pizza-de-queijo", "pizza-de-pepperoni"],
   11: [...Object.keys(MAIS), "massa", "pao-rustico", "pao-de-forma-brioche", "noodles-de-galinha"],
+  12: ["pasta-dentes"],
 };
+/** O catálogo tem de já ter os produtos novos. */
+const CATALOGO = 11;
+/** Ligações erradas que a app fez (página de massa, 02/01/2027): saem do produto, e o artigo fica na mesma nos do Continente. */
+const ERRADAS = [["pasta-dentes", /^(massa|quadradinhos|pasta (al|do dia)\b)/], ["massa", /bolonhesa|curgete|parmesana|com molho|folhad|quebrad|tenra|pizza/], ["pao-rustico", /brioche/]];
+export const ligacaoErrada = (o) => o.id.startsWith("auto-continente-") && ERRADAS.some(([id, r]) => o.produto_id === id && r.test(semAcentos(o.nome ?? "")));
 /** Os que já cá estavam só pelo nome passam a contar no seu produto, sem a pessoa ter de os trazer outra vez. Uma só vez. */
 export async function reverArtigos() {
   await abrir();
   const d = estado.db.definicoes;
   const ultima = Math.max(...Object.keys(REVER));
   const faltam = Object.entries(REVER).filter(([v]) => v > (d.continente_revisto ?? 0)).flatMap(([, ids]) => ids);
-  if (!mapa.size || !faltam.length || (d.catalogo_versao ?? 1) < ultima) return;
+  if (!mapa.size || !faltam.length || (d.catalogo_versao ?? 1) < CATALOGO) return;
   const ja = new Set(estado.db.ofertas.map((o) => o.id));
   const novas = ofertasRevistas(artigosDoAtalho(), faltam, new Map(estado.db.produtos.map((p) => [p.id, p]))).filter((o) => !ja.has(o.id));
+  const erradas = estado.db.ofertas.some(ligacaoErrada);
   alterar((e) => {
+    if (erradas) e.db.ofertas = e.db.ofertas.filter((o) => !ligacaoErrada(o));
     novas.forEach((o) => gravarOferta(e, o, { soSeMudou: true }));
     e.db.definicoes.continente_revisto = ultima;
   });

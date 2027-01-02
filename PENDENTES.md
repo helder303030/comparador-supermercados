@@ -236,6 +236,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] v105: atalho com os dados comprimidos, para a app não fechar com 700 produtos (confirmado no telemóvel do utilizador: 741 lidos, 438 reconhecidos, 584 na categoria Queijos)
 - [x] v106: o atalho traz até 2000 produtos por página
 - [x] v111: mais cerca de 280 produtos no catálogo (carnes, peixe, fruta, legumes, congelados, massas, bebidas, bolachas, chocolates, sopas, molhos, latas, papas, limpeza), com regras em `motor/regras-mais.js`; erros da página de massa corrigidos; o aviso ao guardar diz que todos ficam com preço
+- [x] v112: botão para copiar os nomes do Continente (não reconhecidos, e os outros com o produto a que ficaram ligados); as ligações erradas da página de massa saem sozinhas
 - [ ] Depois da próxima leitura, ver se os produtos novos têm preço no Auchan e no Pingo Doce e se o `precos.json` não ficou pesado
 - [x] v110: fiambre, enchidos (chouriço, chourição, presunto, mortadela, salame, paio) e pizzas reconhecidos (página do utilizador: 60 em 91); o aviso do artigo esperado só aparece na página dele
 - [x] v109: separador "Produtos do Continente" (Dados), com fotografia, preço e código de barras

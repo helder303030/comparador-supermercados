@@ -2,10 +2,12 @@
 // não deixa ler sozinho, por isso enche-se com as páginas que a pessoa abre, e diz-se o que ainda falta trazer.
 import { html, dataPt, descricao, euro, hoje, semAcentos, tamanho, urlSegura } from "../util.js";
 import { abrirDialogo, toast } from "../dialogos.js";
+import { estado } from "../estado.js";
 import { carregarNomes, imagemSegura, todosArtigos } from "../precos.js";
 import { abrir, artigosDoAtalho, artigoComCodigo, carimbo, ligarCodigo, todosOsCodigos } from "../artigos-continente.js";
 import { codigosIguais, indiceDosCodigos } from "../../motor/codigos-iguais.js";
 import { codigoValido, SETORES } from "../../motor/index.js";
+import { reconhecer, reconhecerNome } from "../../motor/regras.js";
 import { lerCodigoDeBarras } from "./leitor.js";
 import { noChrome } from "./continente.js";
 
@@ -83,6 +85,7 @@ export function desenhar(ui) {
   return html`<section class="cartao" data-resumo>${resumo()}</section>${porTrazer(ui.abertos.has("continente-falta"))}
     <div class="barra"><span class="com-x"><input type="search" name="termo-continente" placeholder="Nome, marca ou código" aria-label="Procurar nos produtos do Continente" value="${vista.termo}" autocomplete="off" enterkeyhint="search"><button type="button" class="limpar" data-limpar aria-label="Apagar o que escrevi">✕</button></span>
       <button class="btn" data-acao="ler-continente" aria-label="Ler código de barras">Ler código</button></div>
+    ${artigosDoAtalho().length ? html`<button class="btn largo" data-acao="copiar-nomes">Copiar nomes para ensinar a app</button>` : ""}
     <div class="lado"><label class="campo"><span>Categoria</span><select data-muda="setor-continente"><option value="">Todas</option>${SETORES.filter((s) => contagem[s.id]).map((s) => html`<option value="${s.id}" ${s.id === vista.setor ? html`selected` : ""}>${s.nome} (${contagem[s.id].length})</option>`)}</select></label>
       <label class="campo"><span>Mostrar</span><select data-muda="filtro-continente">${[["", "Todos"], ["sem_codigo", "Sem código de barras"], ["sem_imagem", "Sem fotografia"], ["antigos", "Sem preço de hoje"]].map(([k, t]) => html`<option value="${k}" ${k === vista.filtro ? html`selected` : ""}>${t}</option>`)}</select></label></div>
     <section class="cartao" id="do-continente" aria-live="polite">${mostrarLista()}</section>`;
@@ -126,7 +129,55 @@ function verArtigo(id, ui, lido = "") {
     },
   });
 }
+/**
+ * Nomes dos artigos, para ensinar a app: os que não encaixam em nenhum produto, por categoria, e os outros com o produto a que
+ * ficaram ligados, para se verem os enganos (massa folhada na pasta de dentes). Só nomes: sem preços nem listas.
+ */
+function copiarNomes() {
+  let texto = "";
+  abrirDialogo({
+    titulo: "Nomes para ensinar a app", botao: "Copiar",
+    corpo: html`<p data-estado aria-live="polite">A ver os artigos…</p>
+      <p class="nota">Copia os nomes que a app não reconheceu e, nos outros, a que produto os ligou. Não leva preços, nem as tuas listas.</p>
+      <label class="campo"><span>Nomes</span><textarea name="nomes" rows="10" readonly></textarea></label>`,
+    aoAbrir: async (form) => {
+      await abrir();
+      const artigos = artigosDoAtalho().filter((a) => !a.animais);
+      const nomes = new Map(estado.db.produtos.map((p) => [p.id, p.nome]));
+      // O que já está guardado num produto, também quando foi a pessoa a escolher.
+      const guardados = new Map();
+      for (const o of estado.db.ofertas) {
+        if (!o.id.startsWith("auto-continente-") || !nomes.has(o.produto_id)) continue;
+        const id = o.id.slice(16, -o.produto_id.length - 1);
+        guardados.set(id, [...(guardados.get(id) ?? []), o.produto_id]);
+      }
+      const faltam = new Map(), ligados = new Map();
+      const juntar = (m, k, nome) => m.set(k, (m.get(k) ?? new Set()).add(nome));
+      for (let i = 0; i < artigos.length; i++) {
+        if (i % 40 === 39) await new Promise((f) => setTimeout(f)); // por partes, para o ecrã não prender
+        if (!form.isConnected) return;
+        const a = artigos[i];
+        const frio = a.setor === "congelados" || undefined;
+        const pelaRegra = reconhecer(a.url ?? "", frio);
+        const ids = new Set([...(guardados.get(a.id) ?? []), ...(pelaRegra.length ? pelaRegra : reconhecerNome(a.nome, frio)).map((x) => x.produto_id)].filter((id) => nomes.has(id)));
+        if (!ids.size) juntar(faltam, SINAL.get(a.setor)?.nome ?? "Outros", a.nome);
+        for (const id of ids) juntar(ligados, nomes.get(id), a.nome);
+      }
+      const contar = (m) => new Set([...m.values()].flatMap((x) => [...x])).size;
+      const escrever = (m) => [...m].sort(([a], [b]) => a.localeCompare(b, "pt")).map(([k, l]) => `${k}:\n${[...l].sort((a, b) => a.localeCompare(b, "pt")).join("\n")}`).join("\n\n");
+      texto = [faltam.size && `=== NÃO RECONHECIDOS (por categoria) ===\n${escrever(faltam)}`, ligados.size && `=== LIGADOS A UM PRODUTO (produto: artigos) ===\n${escrever(ligados)}`].filter(Boolean).join("\n\n");
+      form.elements.nomes.value = texto;
+      form.querySelector("[data-estado]").textContent = `${contar(faltam)} por reconhecer · ${contar(ligados)} ligados a um produto`;
+    },
+    guardar: async (f) => {
+      if (!texto) return "Ainda não há nomes para copiar.";
+      try { await navigator.clipboard.writeText(texto); } catch { f.nomes.select(); return "O telemóvel não deixou copiar. Carrega no texto, escolhe tudo e copia."; }
+      toast("Nomes copiados. Cola-os na conversa");
+    },
+  });
+}
 export const acoes = {
+  "copiar-nomes": copiarNomes,
   "artigo-continente": (el, ui) => verArtigo(el.dataset.id, ui),
   "mais-continente": (_, ui) => { vista.n += POR_VEZ; ui.redesenhar(); },
   "ler-continente": (_, ui) => lerCodigoDeBarras((c) => {
