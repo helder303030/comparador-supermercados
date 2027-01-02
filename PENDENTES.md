@@ -233,7 +233,8 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] v104: todos os artigos trazidos pelo atalho ficam na app, mesmo sem produto no catálogo, e passam para os outros telemóveis
 - [x] v104: o que vem na página do Continente separa-se por categoria, com um visto em cada uma
 - [ ] Confirmar com o utilizador, na página verdadeira, que o site manda a categoria de cada artigo
-- [x] v105: atalho com os dados comprimidos, para a app não fechar com 700 produtos (falta confirmar no telemóvel do utilizador)
+- [x] v105: atalho com os dados comprimidos, para a app não fechar com 700 produtos (confirmado no telemóvel do utilizador: 741 lidos, 438 reconhecidos, 584 na categoria Queijos)
 - [x] v106: o atalho traz até 2000 produtos por página
+- [ ] Queijos que ainda ficam só pelo nome (292): de cabra fatiado, de ovelha barrado, açoriano fatiado, de mistura, coração de queijo da ilha
 - [ ] Ver com o utilizador quantos queijos reconhece agora, e fazer o mesmo com outras páginas (fiambre, iogurtes…)
 - [ ] Experimentar com a despensa, num telemóvel real
