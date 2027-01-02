@@ -105,7 +105,7 @@ function textoPromocao({ loja: l, oferta: o }) {
   const agora = o.preco_imediato ?? o.preco_normal;
   const desce = agora < o.preco_normal;
   const q = o.promocao_quantidade;
-  return html`<b>${euro(agora)}</b>${desce ? html` em vez de ${euro(o.preco_normal)} (menos ${Math.round((1 - agora / o.preco_normal) * 100)}%)` : ""}
+  return html`<b>${euro(agora)}</b>${desce ? html` em vez de ${euro(o.preco_normal)} (menos ${Math.round((1 - agora / o.preco_normal) * 100)}%)` : o.antes > agora ? html` · antes ${euro(o.antes)}, diz a loja` : ""}
     ${q ? (q.tipo === "leve_pague" ? ` · Leve ${q.leve} Pague ${q.pague}` : ` · ${q.n}.ª unidade -${numero(q.desconto_pct)}%`) : ""}${o.retorno_cartao ? ` · ${euro(o.retorno_cartao)} em cartão` : ""}
     <small>${loja(l).nome} · ${descricao(o) || "sem marca"}</small>`;
 }
@@ -121,7 +121,7 @@ function cartaoEspera(p, { promocoes: ps, mais_barato: mb }) {
       ${mb ? html`<p class="nota">Atenção: ${mb.oferta.nome || mb.oferta.marca} no ${loja(mb.loja).nome} fica mais barato, mesmo sem promoção (${numero(Math.round(mb.por_medida * 100) / 100)} €/${mb.metrica}).</p>` : ""}
       ${quase ? html`<p class="alerta">${falta < 0 ? "Já devia ter acabado" : falta === 0 ? "Acaba hoje" : `Acaba daqui a ${falta} ${falta === 1 ? "dia" : "dias"}`}${ps.length ? "" : " e ainda não há promoção"}.</p>` : ""}
       <small>${[so, `à espera desde ${dataPt(p.espera.desde)}`, p.espera.ate && !quase && `dura até ${dataPt(p.espera.ate)}`].filter(Boolean).join(" · ")}</small>
-      ${aMao && !ps.length ? html`<small>A app não vê as promoções do Continente: confirma na loja.</small>` : ""}</div></div>
+      ${aMao && !ps.length ? html`<small>As promoções do Continente só se sabem com “Ver no Continente”.</small>` : ""}</div></div>
     <div class="acoes"><button class="btn ${ps.length || quase ? "principal" : ""}" data-acao="espera-lista" data-id="${p.id}">${ps.length ? "Pôr na lista" : "Está a acabar"}</button>
       <button class="btn" data-acao="espera-editar" data-id="${p.id}">Alterar</button></div></li>`;
 }
@@ -132,9 +132,11 @@ export function seccaoEspera(ui) {
   const primeiro = todos.filter((x) => x.r.promocoes.length || (x.d != null && x.d <= QUASE));
   const resto = todos.filter((x) => !primeiro.includes(x));
   const lista = (l) => html`<ul>${l.map((x) => cartaoEspera(x.p, x.r))}</ul>`;
+  const semContinente = todos.some(({ p }) => !estado.db.ofertas.some((o) => o.loja === "continente" && o.produto_id === p.id && o.data === hoje()));
   return html`<section class="cartao"><h2>À espera de promoção</h2>
     ${primeiro.length ? lista(primeiro) : html`<p class="nota">Ainda não há promoções no que está à espera.</p>`}
     ${resto.length ? html`<details data-det="espera" ${ui.abertos.has("espera") ? html`open` : ""}><summary>${primeiro.length ? "Sem promoção" : "Ver"} (${resto.length})</summary>${lista(resto)}</details>` : ""}
+    ${semContinente ? html`<div class="acoes"><button class="btn" data-acao="atualizar-continente">Ver no Continente</button></div>` : ""}
     ${avisos.fase === "desligados" ? html`<div class="acoes"><button class="btn" data-acao="ligar-avisos">🔔 Avisar-me neste telemóvel</button></div>`
       : html`<p class="nota">${avisos.fase === "ligados" ? "🔔 Avisos ligados neste telemóvel." : "Neste aparelho, os avisos só aparecem ao abrir a app."}</p>`}</section>`;
 }

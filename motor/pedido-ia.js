@@ -90,6 +90,8 @@ export function lerPedido(texto, quem = []) {
     // "420 g (260 g escorrido)" lê-se como nas etiquetas: "420(260) g".
     const quantidade = escrita.replace(/^(\d+(?:[.,]\d+)?)\s*(kg|gr?)\s*\(\s*(\d+(?:[.,]\d+)?)\s*\2\s*(?:de\s+)?(?:peso\s+)?escorrid[oa]s?\s*\)$/i, "$1($3) $2");
     const preco = euros(promocao) ?? euros(normal);
+    // O preço antigo pode ser só o recomendado: não entra nas contas, serve para dizer que há promoção.
+    const antes = euros(normal) > preco ? euros(normal) : null;
     if (!(preco > 0 && preco < 10000)) continue;
     const por = porMedida(medida.replace(/\/\s*([a-z]+)/i, (t, u) => `/${POR[u.toLowerCase()] ?? u}`));
     // "Quant. mínima 510 g (3 un) | 1,69 € | 1,69 €/kg": vende-se a peso, e o preço é o do kg.
@@ -97,7 +99,7 @@ export function lerPedido(texto, quem = []) {
     if (por && !ao_peso && !confere(preco, quantidade, por)) { fora.push(nome); continue; }
     const endereco = link.match(/https:\/\/www\.continente\.pt\/produto\/[^\s"'<>)\]?#]+/)?.[0] ?? null;
     const id = endereco?.match(/-(\d{3,})\.html$/)?.[1] ?? `ia-${simples(`${nome} ${marca} ${quantidade}`).slice(0, 80)}`;
-    artigos.push({ loja: "continente", id, nome: nome.slice(0, 300), marca: /^[-—–]?$/.test(marca) ? "" : marca.slice(0, 100), preco, preco_normal: null, medida: ao_peso ? null : quantidade.slice(0, 100) || null,
+    artigos.push({ loja: "continente", id, nome: nome.slice(0, 300), marca: /^[-—–]?$/.test(marca) ? "" : marca.slice(0, 100), preco, preco_normal: null, ...(antes && { antes }), medida: ao_peso ? null : quantidade.slice(0, 100) || null,
       por_medida: ao_peso ? null : por, por_kg: ao_peso, endereco, imagem: imagemPara(imagens, nome, n, marca), quem: (n && !DO_CARRINHO.test(link) && quem[n - 1]) || null });
   }
   return { artigos, fora, nao_ha };

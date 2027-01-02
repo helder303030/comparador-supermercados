@@ -125,6 +125,7 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 - [x] Ensaios da app guardados no projeto, para se poderem repetir todos (02/01/2027)
 - [x] Continente: pedir a lista toda outra vez (02/01/2027)
 - [ ] Texto do pedido ao Continente: outros nomes do mesmo produto ("cebola picada ou aos cubos") e o tamanho certo da garrafa; à espera de o utilizador o experimentar no ChatGPT
+- [x] Produtos à espera de promoção entram no pedido ao Continente, e as promoções de lá são assinaladas (02/01/2027)
 - [x] Diz porquê quando o recomendado custa mais na etiqueta, mas traz mais (02/01/2027)
 - [x] Packs: outro tamanho conta pela medida (litro, kg) e é sugerido quando sai mais barato (02/01/2027)
 - [x] Em cada supermercado, "Pagas na caixa" e "Com descontos" lado a lado (02/01/2027)

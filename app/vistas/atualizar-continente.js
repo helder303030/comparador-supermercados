@@ -137,6 +137,8 @@ export function atualizarContinente(aoMudar = () => {}) {
         primeiro = x;
         const pedir = todos ? f : porPedir(f);
         const sem = todos ? [] : f.filter((y) => y.nao_ha);
+        const espera = pedir.filter((y) => y.espera).length;
+        const comEspera = espera ? ` ${espera === 1 ? "1 está" : `${espera} estão`} à espera de promoção.` : "";
         const n = Math.min(pedir.length || f.length, POR_PEDIDO);
         const pedido = pedidos().length > 0;
         form.querySelector("[data-um]").hidden = !x;
@@ -145,7 +147,7 @@ export function atualizarContinente(aoMudar = () => {}) {
           <button type="button" class="btn largo" data-imagens>Copiar mensagem das imagens</button><button type="button" class="btn largo" data-colar-resposta>Colar imagens</button></details>` : "";
         const caixaTexto = html`<label class="campo" data-caixa hidden><span>Cola aqui o texto</span><textarea name="resposta" rows="4"></textarea></label>`;
         form.querySelector("[data-ia]").innerHTML = !x ? html`<p><b>✓ Está tudo atualizado.</b></p><p class="nota">Os artigos da tua lista já têm preço de hoje no Continente.</p>${pedirTodos}${ultima() ? html`<button type="button" class="btn largo" data-rever>↩ Ver outra vez a última resposta</button>` : ""}${verImagens}${caixaTexto}`
-          : html`<p class="nota">${todos ? `A lista toda: ${f.length === 1 ? "1 artigo" : `${f.length} artigos`}, também os que já têm preço de hoje.` : !pedir.length ? "Está tudo pedido." : pedir.length === 1 ? "Falta 1 artigo da tua lista." : `Faltam ${pedir.length} artigos da tua lista.`}${sem.length ? ` Não há no Continente: ${sem.map((y) => y.nome).join(", ")}.` : ""}${pedir.length > n ? ` Vão ${n} de cada vez.` : ""}</p>
+          : html`<p class="nota">${todos ? `A lista toda: ${f.length === 1 ? "1 artigo" : `${f.length} artigos`}, também os que já têm preço de hoje.` : !pedir.length ? "Está tudo pedido." : pedir.length === 1 ? "Falta 1 artigo da tua lista." : `Faltam ${pedir.length} artigos da tua lista.`}${comEspera}${sem.length ? ` Não há no Continente: ${sem.map((y) => y.nome).join(", ")}.` : ""}${pedir.length > n ? ` Vão ${n} de cada vez.` : ""}</p>
           <h3>Todos de uma vez, com o ChatGPT</h3>
           <button type="button" class="btn largo ${pedido || !pedir.length ? "" : "principal"}" data-copiar>${pedir.length ? "1. Copiar pedido" : "Perguntar outra vez"} (${n})</button>
           ${pedirTodos}
