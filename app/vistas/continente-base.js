@@ -85,7 +85,7 @@ export function desenhar(ui) {
   return html`<section class="cartao" data-resumo>${resumo()}</section>${porTrazer(ui.abertos.has("continente-falta"))}
     <div class="barra"><span class="com-x"><input type="search" name="termo-continente" placeholder="Nome, marca ou código" aria-label="Procurar nos produtos do Continente" value="${vista.termo}" autocomplete="off" enterkeyhint="search"><button type="button" class="limpar" data-limpar aria-label="Apagar o que escrevi">✕</button></span>
       <button class="btn" data-acao="ler-continente" aria-label="Ler código de barras">Ler código</button></div>
-    ${artigosDoAtalho().length ? html`<button class="btn largo" data-acao="copiar-nomes">Copiar nomes para ensinar a app</button>` : ""}
+    ${artigosDoAtalho().length ? html`<button class="btn largo" data-acao="copiar-nomes">Nomes para ensinar a app</button>` : ""}
     <div class="lado"><label class="campo"><span>Categoria</span><select data-muda="setor-continente"><option value="">Todas</option>${SETORES.filter((s) => contagem[s.id]).map((s) => html`<option value="${s.id}" ${s.id === vista.setor ? html`selected` : ""}>${s.nome} (${contagem[s.id].length})</option>`)}</select></label>
       <label class="campo"><span>Mostrar</span><select data-muda="filtro-continente">${[["", "Todos"], ["sem_codigo", "Sem código de barras"], ["sem_imagem", "Sem fotografia"], ["antigos", "Sem preço de hoje"]].map(([k, t]) => html`<option value="${k}" ${k === vista.filtro ? html`selected` : ""}>${t}</option>`)}</select></label></div>
     <section class="cartao" id="do-continente" aria-live="polite">${mostrarLista()}</section>`;
@@ -136,11 +136,17 @@ function verArtigo(id, ui, lido = "") {
 function copiarNomes() {
   let texto = "";
   abrirDialogo({
-    titulo: "Nomes para ensinar a app", botao: "Copiar",
+    titulo: "Nomes para ensinar a app", botao: "Guardar documento",
     corpo: html`<p data-estado aria-live="polite">A ver os artigos…</p>
-      <p class="nota">Copia os nomes que a app não reconheceu e, nos outros, a que produto os ligou. Não leva preços, nem as tuas listas.</p>
+      <p class="nota">Leva os nomes que a app não reconheceu e, nos outros, a que produto os ligou. Não leva preços, nem as tuas listas.</p>
+      <p class="nota">O documento fica nas Transferências do telemóvel. Depois é só juntá-lo à conversa.</p>
+      <button type="button" class="btn largo" data-copiar-nomes>Copiar o texto</button>
       <label class="campo"><span>Nomes</span><textarea name="nomes" rows="10" readonly></textarea></label>`,
     aoAbrir: async (form) => {
+      form.querySelector("[data-copiar-nomes]").addEventListener("click", async () => {
+        if (!texto) return toast("Ainda não há nomes para copiar.");
+        try { await navigator.clipboard.writeText(texto); toast("Nomes copiados. Cola-os na conversa"); } catch { form.elements.nomes.select(); toast("O telemóvel não deixou copiar. Carrega no texto, escolhe tudo e copia."); }
+      });
       await abrir();
       const artigos = artigosDoAtalho().filter((a) => !a.animais);
       const nomes = new Map(estado.db.produtos.map((p) => [p.id, p.nome]));
@@ -169,10 +175,15 @@ function copiarNomes() {
       form.elements.nomes.value = texto;
       form.querySelector("[data-estado]").textContent = `${contar(faltam)} por reconhecer · ${contar(ligados)} ligados a um produto`;
     },
-    guardar: async (f) => {
-      if (!texto) return "Ainda não há nomes para copiar.";
-      try { await navigator.clipboard.writeText(texto); } catch { f.nomes.select(); return "O telemóvel não deixou copiar. Carrega no texto, escolhe tudo e copia."; }
-      toast("Nomes copiados. Cola-os na conversa");
+    guardar: async () => {
+      if (!texto) return "Ainda não há nomes para guardar.";
+      const a = document.createElement("a");
+      // O sinal do início diz a quem abre o documento que tem acentos.
+      a.href = URL.createObjectURL(new Blob(["\ufeff", texto], { type: "text/plain;charset=utf-8" }));
+      a.download = `nomes-continente-${hoje()}.txt`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      toast("Documento guardado nas Transferências");
     },
   });
 }
