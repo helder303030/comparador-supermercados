@@ -205,7 +205,7 @@ input[type=checkbox].juntar:checked { background: var(--acento); border-color: v
 .ladrilhos .quantidade { flex-wrap: wrap; justify-content: center; gap: 6px; }
 .ladrilhos .quantidade .qual { flex: 0 0 100%; font-weight: 600; font-size: .9rem; }
 .ladrilhos .quantidade .qtd { flex: 1; min-width: 36px; width: 36px; } .ladrilhos .quantidade select { width: 100%; flex: 1 0 100%; }
-.foto { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .foto .imagem { width: 84px; }
+.foto { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .foto .imagem { width: 84px; } .foto > .mini + .campo { flex: 1; min-width: 0; }
 
 .btn.largo { width: 100%; margin-bottom: 10px; }
 .escolhas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

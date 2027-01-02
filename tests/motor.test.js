@@ -541,3 +541,15 @@ test("ovos: a marca da loja reconhece-se sem corredor, M/L serve aos dois, e esc
   db.ofertas.push(ovo("d", PD, "Ovos de Solo Classe M", 2.99, 12));
   assert.equal(ver().melhor, null);
 });
+
+test("queijos: cada tipo vai para o seu produto (página de queijos do Continente, 02/01/2027)", async () => {
+  const { reconhecerNome: r } = await import("../motor/regras.js");
+  const de = (n) => r(n).map((x) => `${x.produto_id}|${x.variante ?? ""}`).join();
+  for (const [nome, certo] of [
+    ["Queijo de Mistura Curado Amanteigado Limiano", "queijo-curado|Amanteigado"], ["Queijo Flamengo Quarto A Nossa Queijaria", "queijo-flamengo-inteiro|"],
+    ["Queijo Mozzarella Fresca Galbani", "queijo-mozzarella-fresca|"], ["Queijo Mozzarella Ralado", "queijo-mozzarella-ralado|"], ["Queijo Fresco de Cabra", "queijo-cabra|Fresco"],
+    ["Queijo da Ilha São Jorge DOP 4 Meses", "queijo-ilha|São Jorge"], ["Queijo de Azeitão DOP", "queijo-serra|Azeitão"], ["Queijo Roquefort DOP", "queijo-azul|Roquefort"],
+    ["Queijo Gouda Cunha", "queijo-pedaco|Gouda"], ["Queijo Gouda Fatiado Continente", "queijo-fatiado|Gouda"], ["Queijo Emmental Ralado", "queijo-ralado|Emmental"],
+    ["Queijo Mini Babybel Light", "queijo-mini|Light"], ["Queijo Gouda com Nozes", ""],
+  ]) assert.equal(de(nome), certo, nome);
+});

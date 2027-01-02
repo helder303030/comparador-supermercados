@@ -2604,9 +2604,165 @@
         "Amanteigado",
         "Ovelha",
         "Cabra",
-        "Mistura"
+        "Mistura",
+        "Vaca"
       ],
       "variante_padrao": "Amanteigado",
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "queijo-mozzarella-fresca",
+      "nome": "Queijo mozzarella fresca",
+      "categoria": "laticinios-ovos",
+      "metrica": "kg",
+      "quantidade_padrao": 0.125,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "queijo-cabra",
+      "nome": "Queijo de cabra",
+      "categoria": "laticinios-ovos",
+      "metrica": "kg",
+      "quantidade_padrao": 0.18,
+      "variantes": [
+        "Fresco",
+        "Rolo"
+      ],
+      "variante_padrao": "Fresco",
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "queijo-ilha",
+      "nome": "Queijo da ilha",
+      "categoria": "laticinios-ovos",
+      "metrica": "kg",
+      "quantidade_padrao": 0.3,
+      "variantes": [
+        "São Jorge",
+        "São Miguel"
+      ],
+      "variante_padrao": "São Jorge",
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "queijo-serra",
+      "nome": "Queijo da Serra e Azeitão",
+      "categoria": "laticinios-ovos",
+      "metrica": "kg",
+      "quantidade_padrao": 0.25,
+      "variantes": [
+        "Serra da Estrela",
+        "Azeitão"
+      ],
+      "variante_padrao": "Serra da Estrela",
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "queijo-azul",
+      "nome": "Queijo azul ou roquefort",
+      "categoria": "laticinios-ovos",
+      "metrica": "kg",
+      "quantidade_padrao": 0.1,
+      "variantes": [
+        "Azul",
+        "Roquefort",
+        "Gorgonzola"
+      ],
+      "variante_padrao": "Azul",
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "queijo-mascarpone",
+      "nome": "Queijo mascarpone",
+      "categoria": "laticinios-ovos",
+      "metrica": "kg",
+      "quantidade_padrao": 0.25,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "queijo-ricotta",
+      "nome": "Queijo ricotta",
+      "categoria": "laticinios-ovos",
+      "metrica": "kg",
+      "quantidade_padrao": 0.25,
+      "variantes": [],
+      "variante_padrao": null,
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "queijo-mini",
+      "nome": "Mini queijos Babybel",
+      "categoria": "laticinios-ovos",
+      "metrica": "kg",
+      "quantidade_padrao": 0.12,
+      "variantes": [
+        "Normal",
+        "Light"
+      ],
+      "variante_padrao": "Normal",
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "queijo-pedaco",
+      "nome": "Queijo em pedaço",
+      "categoria": "laticinios-ovos",
+      "metrica": "kg",
+      "quantidade_padrao": 0.3,
+      "variantes": [
+        "Gouda",
+        "Emmental",
+        "Cheddar",
+        "Edam"
+      ],
+      "variante_padrao": "Gouda",
+      "usa_peso_escorrido": false,
+      "excluido_campanha": false,
+      "enchimento_patamar": false,
+      "permite_congelar": false
+    },
+    {
+      "id": "queijo-ralado",
+      "nome": "Queijo ralado (outros)",
+      "categoria": "laticinios-ovos",
+      "metrica": "kg",
+      "quantidade_padrao": 0.15,
+      "variantes": [
+        "Emmental",
+        "Vários queijos",
+        "Da ilha"
+      ],
+      "variante_padrao": "Emmental",
       "usa_peso_escorrido": false,
       "excluido_campanha": false,
       "enchimento_patamar": false,
@@ -3045,6 +3201,26 @@
       "variantes": {
         "queijo-fatiado": [
           "Emmental"
+        ]
+      }
+    },
+    {
+      "versao": 7,
+      "produtos": [
+        "queijo-mozzarella-fresca",
+        "queijo-cabra",
+        "queijo-ilha",
+        "queijo-serra",
+        "queijo-azul",
+        "queijo-mascarpone",
+        "queijo-ricotta",
+        "queijo-mini",
+        "queijo-pedaco",
+        "queijo-ralado"
+      ],
+      "variantes": {
+        "queijo-curado": [
+          "Vaca"
         ]
       }
     }

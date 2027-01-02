@@ -228,4 +228,6 @@ Checklist por fases. Atualizar sempre que uma tarefa for concluída.
 
 - [x] Confirmar códigos de barras no Catálogo (produto, marca, tamanho, marca própria e loja), sem nada de compras
 - [x] Etiquetas da balança: ensinar uma vez que artigo é, com o peso lido do código
+- [x] v102: atalho com a página de queijos do Continente (200 lidos, 69 reconhecidos): a app espera pelo catálogo novo antes de reconhecer; mais 10 tipos de queijo
+- [ ] Ver com o utilizador quantos queijos reconhece agora, e fazer o mesmo com outras páginas (fiambre, iogurtes…)
 - [ ] Experimentar com a despensa, num telemóvel real

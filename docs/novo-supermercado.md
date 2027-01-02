@@ -125,3 +125,4 @@ Se o site publicar códigos de barras, os ficheiros `ean/` só têm hoje o Aucha
 - **Outro tamanho não é falta** (02/01/2027): se a loja só tiver o artigo noutro tamanho, conta na mesma, pela medida (kg, litro, dose, rolo, unidade), e sugere-se se for mais barato.
 - **O mesmo produto com outro nome** (02/01/2027): "Cebola aos Cubos", "Cebola Picada": antes de dizer que a loja não tem, procurar pelos nomes das outras.
 - **Peso escorrido** (02/01/2027): "420 g (260 g escorrido)" conta sempre 260 g, em todos os produtos, mesmo sem marcar "Usar peso escorrido".
+- **Uma categoria inteira** (02/01/2027, queijos): passar todos os nomes da categoria pelo `reconhecerNome` e ver os que não encaixam em nenhum produto; os tipos correntes que faltem entram no catálogo (`novidades`) e nas regras.
